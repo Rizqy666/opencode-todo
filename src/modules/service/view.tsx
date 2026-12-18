@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/empty";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import {
   getServiceStatus,
@@ -37,30 +38,39 @@ type PendingAction = ServiceAction | null;
 const ACTIONS: {
   action: ServiceAction;
   label: string;
+  busyLabel: string;
   danger: boolean;
   message: string;
   icon: typeof PlayIcon;
+  onlineOnly?: boolean;
+  offlineOnly?: boolean;
 }[] = [
   {
     action: "start",
     label: "Start",
+    busyLabel: "Starting…",
     danger: false,
     message: "Start service hop sekarang?",
     icon: PlayIcon,
+    offlineOnly: true,
   },
   {
     action: "restart",
     label: "Restart",
+    busyLabel: "Restarting…",
     danger: true,
     message: "Restart service hop? Sesi hop yang berjalan akan terputus sebentar.",
     icon: RotateCwIcon,
+    onlineOnly: true,
   },
   {
     action: "stop",
     label: "Stop",
+    busyLabel: "Stopping…",
     danger: true,
     message: "Stop service hop? Chat dan todo yang berjalan akan berhenti.",
     icon: SquareIcon,
+    onlineOnly: true,
   },
 ];
 
@@ -68,15 +78,19 @@ export default function ServiceView() {
   const [status, setStatus] = useState<ServiceStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<ServiceAction | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const refresh = useCallback(async () => {
+    setRefreshing(true);
     try {
       const next = await getServiceStatus();
       setStatus(next);
       setError(null);
     } catch (err: unknown) {
       setError(String(err));
+    } finally {
+      setRefreshing(false);
     }
   }, []);
 
@@ -91,7 +105,7 @@ export default function ServiceView() {
 
   const runAction = async (action: ServiceAction) => {
     setPending(null);
-    setBusy(true);
+    setBusyAction(action);
     try {
       const result = await runServiceAction(action);
       if (result.ok) {
@@ -102,18 +116,25 @@ export default function ServiceView() {
     } catch (err: unknown) {
       toast.add({ title: "Service gagal", description: String(err), type: "error" });
     } finally {
-      setBusy(false);
+      setBusyAction(null);
       void refresh();
     }
   };
 
   const pendingMeta = ACTIONS.find((a) => a.action === pending);
+  const visibleActions = status
+    ? ACTIONS.filter((item) => (status.online ? !item.offlineOnly : !item.onlineOnly))
+    : [];
 
   return (
-    <div className="flex max-w-4xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageHeader title="Service" description="Status service hop lokal dan kontrol lifecycle.">
-        <Button variant="outline" size="sm" onClick={() => void refresh()}>
-          <RefreshCwIcon data-icon="inline-start" />
+        <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={refreshing}>
+          {refreshing ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <RefreshCwIcon data-icon="inline-start" />
+          )}
           Refresh
         </Button>
       </PageHeader>
@@ -131,7 +152,13 @@ export default function ServiceView() {
             <ServerIcon className="size-4 text-muted-foreground" />
             Service hop
             {status && (
-              <Badge variant={status.online ? "default" : "destructive"}>
+              <Badge variant={status.online ? "default" : "destructive"} className="gap-1.5">
+                <span className="relative flex size-2">
+                  {status.online && (
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-60" />
+                  )}
+                  <span className="relative inline-flex size-2 rounded-full bg-current" />
+                </span>
                 {status.online ? "Online" : "Offline"}
               </Badge>
             )}
@@ -153,19 +180,33 @@ export default function ServiceView() {
                 </Alert>
               )}
               <Separator />
-              <div className="flex flex-wrap gap-2">
-                {ACTIONS.map((item) => (
-                  <Button
-                    key={item.action}
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => setPending(item.action)}
-                  >
-                    <item.icon data-icon="inline-start" />
-                    {item.label}
-                  </Button>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                {visibleActions.map((item) => {
+                  const isBusy = busyAction === item.action;
+                  return (
+                    <Button
+                      key={item.action}
+                      variant={item.action === "stop" ? "destructive" : "outline"}
+                      size="sm"
+                      disabled={busyAction !== null}
+                      onClick={() => setPending(item.action)}
+                    >
+                      {isBusy ? (
+                        <Spinner data-icon="inline-start" />
+                      ) : (
+                        <item.icon data-icon="inline-start" />
+                      )}
+                      {isBusy ? item.busyLabel : item.label}
+                    </Button>
+                  );
+                })}
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {busyAction
+                    ? "Menunggu service…"
+                    : status.online
+                      ? "Service siap menerima request"
+                      : "Service sedang berhenti"}
+                </span>
               </div>
             </>
           )}
@@ -188,7 +229,7 @@ export default function ServiceView() {
           </Empty>
         )}
         {status?.online && status.providers.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {status.providers.map((p) => (
               <Card key={p.id} size="sm">
                 <CardHeader>

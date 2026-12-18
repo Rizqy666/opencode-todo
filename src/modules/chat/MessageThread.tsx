@@ -1,6 +1,13 @@
-import { MessageSquareIcon } from "lucide-react";
+import { BotIcon, MessageSquareIcon, UserIcon } from "lucide-react";
 
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import {
+  CodeBlock,
+  CodeBlockContent,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "@/components/ui/code-block";
 import {
   Empty,
   EmptyDescription,
@@ -8,7 +15,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Message, MessageContent, MessageFooter } from "@/components/ui/message";
+import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -19,12 +26,39 @@ import {
 } from "@/components/ui/message-scroller";
 import { Spinner } from "@/components/ui/spinner";
 import type { ChatMessage } from "@/lib/invoke";
-import { formatClock } from "./format";
+import { formatClock, splitCodeBlocks } from "./format";
 
 type MessageThreadProps = {
   messages: ChatMessage[];
   waiting: boolean;
 };
+
+function MessageBody({ text, isUser }: { text: string; isUser: boolean }) {
+  if (isUser) {
+    return <p className="whitespace-pre-wrap">{text || "(tanpa teks)"}</p>;
+  }
+  const segments = splitCodeBlocks(text);
+  return (
+    <div className="flex flex-col gap-2">
+      {segments.map((segment, index) =>
+        segment.type === "code" ? (
+          <CodeBlock key={index} size="sm">
+            <CodeBlockHeader>
+              <CodeBlockTitle>{segment.lang ?? "text"}</CodeBlockTitle>
+            </CodeBlockHeader>
+            <CodeBlockContent>{segment.content.trimEnd()}</CodeBlockContent>
+          </CodeBlock>
+        ) : (
+          segment.content.trim() && (
+            <p key={index} className="whitespace-pre-wrap">
+              {segment.content}
+            </p>
+          )
+        ),
+      )}
+    </div>
+  );
+}
 
 export function MessageThread({ messages, waiting }: MessageThreadProps) {
   if (messages.length === 0) {
@@ -52,17 +86,28 @@ export function MessageThread({ messages, waiting }: MessageThreadProps) {
               return (
                 <MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor={isUser}>
                   <Message align={isUser ? "end" : "start"}>
+                    <MessageAvatar>
+                      <Avatar className="size-7">
+                        <AvatarFallback className="bg-muted text-muted-foreground">
+                          {isUser ? (
+                            <UserIcon className="size-3.5" />
+                          ) : (
+                            <BotIcon className="size-3.5" />
+                          )}
+                        </AvatarFallback>
+                      </Avatar>
+                    </MessageAvatar>
                     <MessageContent>
                       <Bubble
-                        variant={isUser ? "default" : "muted"}
+                        variant={isUser ? "secondary" : "ghost"}
                         align={isUser ? "end" : "start"}
                       >
                         <BubbleContent>
-                          <p className="whitespace-pre-wrap">{message.text || "(tanpa teks)"}</p>
+                          <MessageBody text={message.text} isUser={isUser} />
                         </BubbleContent>
                       </Bubble>
                       <MessageFooter>
-                        {formatClock(message.createdAt)}
+                        <span>{formatClock(message.createdAt)}</span>
                         {isLast && waiting && (
                           <span className="ml-2 inline-flex items-center gap-1.5">
                             <Spinner className="size-3" />

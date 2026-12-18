@@ -1,7 +1,7 @@
 use tauri::AppHandle;
 
 use crate::core::error::AppError;
-use crate::modules::chat::models::{ChatMessage, ChatSession};
+use crate::modules::chat::models::{ChatAgent, ChatMessage, ChatSession};
 use crate::modules::chat::service;
 
 #[tauri::command]
@@ -21,12 +21,27 @@ pub async fn chat_messages(
 }
 
 #[tauri::command]
+pub async fn chat_agents(app: AppHandle) -> Result<Vec<ChatAgent>, AppError> {
+    service::list_agents(&app).await
+}
+
+#[tauri::command]
 pub async fn chat_create_session(
     app: AppHandle,
     title: Option<String>,
     directory: Option<String>,
+    agent: Option<String>,
 ) -> Result<ChatSession, AppError> {
-    service::create_session(&app, title, directory).await
+    service::create_session(&app, title, directory, agent).await
+}
+
+#[tauri::command]
+pub async fn chat_set_agent(
+    app: AppHandle,
+    session_id: String,
+    agent: String,
+) -> Result<(), AppError> {
+    service::set_agent(&app, &session_id, &agent).await
 }
 
 #[tauri::command]

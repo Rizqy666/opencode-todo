@@ -94,7 +94,7 @@ export default function OverviewView() {
 
   if (loading || !info || !status || !todos) {
     return (
-      <div className="flex max-w-4xl flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <Skeleton className="h-10 w-56" />
         <div className="grid gap-3 sm:grid-cols-3">
           <Skeleton className="h-24" />
@@ -111,7 +111,7 @@ export default function OverviewView() {
   const done = todos.filter((t) => t.status === "done").length;
 
   return (
-    <div className="flex max-w-4xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Overview"
         description={`${info.name} v${info.version} — desktop modular untuk opencode-hop.`}

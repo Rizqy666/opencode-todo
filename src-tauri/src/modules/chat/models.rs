@@ -13,6 +13,16 @@ pub struct ChatSession {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ChatAgent {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub mode: Option<String>,
+    pub hidden: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ChatMessage {
     pub id: String,
     pub role: String,

@@ -1,4 +1,4 @@
-import { MessageSquareIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { FolderPlusIcon, MessageSquareIcon, PlusIcon, SearchIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +23,7 @@ type SessionListProps = {
   onSearchChange: (value: string) => void;
   onSelect: (id: string) => void;
   onNew: () => void;
+  onNewWithFolder: () => void;
 };
 
 export function SessionList({
@@ -33,14 +34,14 @@ export function SessionList({
   onSearchChange,
   onSelect,
   onNew,
+  onNewWithFolder,
 }: SessionListProps) {
   return (
     <div className="flex w-72 shrink-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-semibold tracking-tight">Chat</h1>
-        <Button size="sm" onClick={onNew}>
-          <PlusIcon data-icon="inline-start" />
-          Sesi baru
+        <Button size="icon-sm" variant="outline" onClick={onNew} aria-label="Chat baru">
+          <PlusIcon />
         </Button>
       </div>
       <div className="relative">
@@ -72,16 +73,16 @@ export function SessionList({
       )}
       {!loading && sessions.length > 0 && (
         <ScrollArea className="min-h-0 flex-1">
-          <div className="flex flex-col gap-1 pr-1">
+          <div className="flex flex-col gap-1 pr-2">
             {sessions.map((session) => (
               <button
                 key={session.id}
                 type="button"
                 onClick={() => onSelect(session.id)}
                 className={cn(
-                  "flex w-full flex-col gap-0.5 rounded-lg px-2.5 py-2 text-left transition-colors",
+                  "flex w-full flex-col gap-0.5 rounded-lg border border-transparent px-2.5 py-2 text-left transition-colors",
                   session.id === activeId
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    ? "border-primary/20 bg-primary/10 text-foreground"
                     : "hover:bg-muted",
                 )}
               >
@@ -95,6 +96,15 @@ export function SessionList({
           </div>
         </ScrollArea>
       )}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="justify-start text-muted-foreground"
+        onClick={onNewWithFolder}
+      >
+        <FolderPlusIcon data-icon="inline-start" />
+        Sesi dengan folder…
+      </Button>
     </div>
   );
 }

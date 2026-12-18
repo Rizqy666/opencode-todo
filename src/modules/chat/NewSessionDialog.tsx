@@ -11,17 +11,28 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import type { ChatAgent } from "@/lib/invoke";
 
 type NewSessionDialogProps = {
   open: boolean;
+  agents: ChatAgent[];
   onClose: () => void;
-  onCreate: (title: string | null, directory: string | null) => Promise<void>;
+  onCreate: (title: string | null, directory: string | null, agent: string | null) => Promise<void>;
 };
 
-export function NewSessionDialog({ open, onClose, onCreate }: NewSessionDialogProps) {
+export function NewSessionDialog({ open, agents, onClose, onCreate }: NewSessionDialogProps) {
   const [title, setTitle] = useState("");
   const [directory, setDirectory] = useState("");
+  const [agent, setAgent] = useState("build");
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -29,7 +40,7 @@ export function NewSessionDialog({ open, onClose, onCreate }: NewSessionDialogPr
     if (busy) return;
     setBusy(true);
     try {
-      await onCreate(title.trim() || null, directory.trim() || null);
+      await onCreate(title.trim() || null, directory.trim() || null, agent || null);
       setTitle("");
       setDirectory("");
       onClose();
@@ -43,7 +54,9 @@ export function NewSessionDialog({ open, onClose, onCreate }: NewSessionDialogPr
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Sesi baru</DialogTitle>
-          <DialogDescription>Buat sesi percakapan baru dengan hop.</DialogDescription>
+          <DialogDescription>
+            Buat sesi percakapan baru dengan folder project tertentu.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
           <FieldGroup className="gap-3">
@@ -66,6 +79,26 @@ export function NewSessionDialog({ open, onClose, onCreate }: NewSessionDialogPr
                 placeholder="D:\\laragon\\www\\app"
               />
               <FieldDescription>Kosongkan untuk memakai folder default service.</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel>Agent</FieldLabel>
+              <Select
+                value={agent}
+                onValueChange={(next) => typeof next === "string" && setAgent(next)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Pilih agent" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {agents.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </Field>
           </FieldGroup>
           <DialogFooter>

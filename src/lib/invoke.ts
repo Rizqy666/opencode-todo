@@ -128,6 +128,14 @@ export type ChatSession = {
   updatedAt: number;
 };
 
+export type ChatAgent = {
+  id: string;
+  name: string;
+  description: string | null;
+  mode: string | null;
+  hidden: boolean;
+};
+
 export type ChatMessage = {
   id: string;
   role: "user" | "assistant" | string;
@@ -143,11 +151,20 @@ export function chatMessages(sessionId: string): Promise<ChatMessage[]> {
   return invoke<ChatMessage[]>("chat_messages", { sessionId });
 }
 
+export function chatAgents(): Promise<ChatAgent[]> {
+  return invoke<ChatAgent[]>("chat_agents");
+}
+
 export function chatCreateSession(
   title: string | null,
   directory: string | null,
+  agent: string | null,
 ): Promise<ChatSession> {
-  return invoke<ChatSession>("chat_create_session", { title, directory });
+  return invoke<ChatSession>("chat_create_session", { title, directory, agent });
+}
+
+export function chatSetAgent(sessionId: string, agent: string): Promise<void> {
+  return invoke<void>("chat_set_agent", { sessionId, agent });
 }
 
 export function chatSend(sessionId: string, text: string): Promise<void> {

@@ -4,7 +4,7 @@ use crate::core::error::AppError;
 use crate::core::http::HopClient;
 use crate::core::paths::AppPaths;
 use crate::core::service_info::ServiceInfo;
-use crate::modules::chat::models::{ChatMessage, ChatSession};
+use crate::modules::chat::models::{ChatAgent, ChatMessage, ChatSession};
 
 const MAX_PROMPT_CHARS: usize = 20_000;
 
@@ -63,6 +63,34 @@ fn parse_session(value: &Value) -> Option<ChatSession> {
         model,
         created_at: created,
         updated_at: updated,
+    })
+}
+
+fn parse_agent(value: &Value) -> Option<ChatAgent> {
+    let id = value.get("id")?.as_str()?.to_string();
+    let name = value
+        .get("name")
+        .and_then(|n| n.as_str())
+        .unwrap_or(&id)
+        .to_string();
+    let description = value
+        .get("description")
+        .and_then(|d| d.as_str())
+        .map(|s| s.to_string());
+    let mode = value
+        .get("mode")
+        .and_then(|m| m.as_str())
+        .map(|s| s.to_string());
+    let hidden = value
+        .get("hidden")
+        .and_then(|h| h.as_bool())
+        .unwrap_or(false);
+    Some(ChatAgent {
+        id,
+        name,
+        description,
+        mode,
+        hidden,
     })
 }
 
@@ -157,12 +185,30 @@ pub async fn list_messages(
         .collect())
 }
 
+pub async fn list_agents(app: &tauri::AppHandle) -> Result<Vec<ChatAgent>, AppError> {
+    let client = client(app)?;
+    let body = client.get_json("/api/agent", &[]).await?;
+    let items = body
+        .get("data")
+        .and_then(|d| d.as_array())
+        .cloned()
+        .unwrap_or_default();
+    Ok(items.iter().filter_map(parse_agent).collect())
+}
+
 pub async fn create_session(
     app: &tauri::AppHandle,
     title: Option<String>,
     directory: Option<String>,
+    agent: Option<String>,
 ) -> Result<ChatSession, AppError> {
     let mut body = serde_json::Map::new();
+    if let Some(agent) = agent
+        .map(|a| a.trim().to_string())
+        .filter(|a| !a.is_empty())
+    {
+        body.insert("agent".to_string(), json!(agent));
+    }
     if let Some(title) = title
         .map(|t| t.trim().to_string())
         .filter(|t| !t.is_empty())
@@ -209,6 +255,22 @@ pub async fn send_prompt(
     let client = client(app)?;
     let path = format!("/api/session/{session_id}/prompt");
     client.post_json(&path, &json!({ "text": trimmed })).await?;
+    Ok(())
+}
+
+pub async fn set_agent(
+    app: &tauri::AppHandle,
+    session_id: &str,
+    agent: &str,
+) -> Result<(), AppError> {
+    validate_session_id(session_id)?;
+    let agent = agent.trim();
+    if agent.is_empty() {
+        return Err(AppError::Invalid("agent tidak boleh kosong".to_string()));
+    }
+    let client = client(app)?;
+    let path = format!("/api/session/{session_id}/agent");
+    client.post_json(&path, &json!({ "agent": agent })).await?;
     Ok(())
 }
 
