@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { InfoIcon, MoonIcon, SunIcon, TriangleAlertIcon } from "lucide-react";
 
 import { AboutDialog } from "@/components/AboutDialog";
@@ -32,10 +32,19 @@ export default function App() {
     const saved = localStorage.getItem("opencode-todo.theme");
     return saved === "light" ? "light" : "dark";
   });
+  const firstThemeRun = useRef(true);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
+    const element = document.documentElement;
+    element.classList.toggle("dark", theme === "dark");
     localStorage.setItem("opencode-todo.theme", theme);
+    if (firstThemeRun.current) {
+      firstThemeRun.current = false;
+      return;
+    }
+    element.classList.add("theme-transition");
+    const timer = window.setTimeout(() => element.classList.remove("theme-transition"), 320);
+    return () => window.clearTimeout(timer);
   }, [theme]);
 
   useEffect(() => {

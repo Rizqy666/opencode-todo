@@ -6,39 +6,39 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #fafafa;
-  --foreground: #18181b;
-  --card: #ffffff;
-  --card-foreground: #18181b;
-  --popover: #ffffff;
-  --popover-foreground: #18181b;
-  --primary: #0f9d76;
-  --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #dc4c3e;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #0f9d76;
-  --warning: #b45309;
-  --chart-1: #0f9d76;
-  --chart-2: #71717a;
-  --chart-3: #b45309;
-  --chart-4: #dc4c3e;
-  --chart-5: #3f3f46;
+  --background: #f6f5f1;
+  --foreground: #242428;
+  --card: #fbfaf7;
+  --card-foreground: #242428;
+  --popover: #fdfcf9;
+  --popover-foreground: #242428;
+  --primary: #167a5f;
+  --primary-foreground: #f6fffb;
+  --secondary: #eeece6;
+  --secondary-foreground: #2b2b2f;
+  --muted: #eeece6;
+  --muted-foreground: #6d6d73;
+  --accent: #e9e7e0;
+  --accent-foreground: #242428;
+  --destructive: #c2544b;
+  --border: #e1dfd8;
+  --input: #dcdad2;
+  --ring: #167a5f;
+  --warning: #a2641f;
+  --chart-1: #167a5f;
+  --chart-2: #6d6d73;
+  --chart-3: #a2641f;
+  --chart-4: #c2544b;
+  --chart-5: #44444a;
   --radius: 0.5rem;
-  --sidebar: #f4f4f5;
-  --sidebar-foreground: #18181b;
-  --sidebar-primary: #0f9d76;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e4e4e7;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #0f9d76;
+  --sidebar: #efeee9;
+  --sidebar-foreground: #242428;
+  --sidebar-primary: #167a5f;
+  --sidebar-primary-foreground: #f6fffb;
+  --sidebar-accent: #e5e3dc;
+  --sidebar-accent-foreground: #242428;
+  --sidebar-border: #e1dfd8;
+  --sidebar-ring: #167a5f;
 }
 
 .dark {
@@ -163,5 +163,18 @@
   }
   ::-webkit-scrollbar-thumb:hover {
     background-color: color-mix(in oklch, var(--muted-foreground) 50%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-transition,
+  .theme-transition * {
+    transition:
+      background-color 220ms ease,
+      color 220ms ease,
+      border-color 220ms ease,
+      fill 220ms ease,
+      stroke 220ms ease,
+      box-shadow 220ms ease;
   }
 }

@@ -593,6 +593,7 @@ export default function ChatView() {
               </Button>
             </header>
             <MessageThread
+              key={activeId ?? "none"}
               messages={messages}
               waiting={waiting}
               loading={messagesLoading}

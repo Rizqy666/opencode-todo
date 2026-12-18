@@ -280,6 +280,8 @@ function MessageBody({ message }: { message: ChatMessage }) {
 
 export function MessageThread({ messages, waiting, loading = false, diff }: MessageThreadProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const atBottomRef = useRef(true);
+  const lastCountRef = useRef(0);
   const lastMessage = messages.at(-1);
   const signature = `${messages.length}:${
     lastMessage?.parts
@@ -289,14 +291,16 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
 
   useEffect(() => {
     const viewport = containerRef.current?.querySelector('[data-slot="message-scroller-viewport"]');
-    if (viewport instanceof HTMLElement) {
-      const timer = window.setTimeout(() => {
-        viewport.scrollTop = viewport.scrollHeight;
-      }, 60);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
-  }, [signature, waiting, loading]);
+    if (!(viewport instanceof HTMLElement)) return undefined;
+    const increased = messages.length > lastCountRef.current;
+    lastCountRef.current = messages.length;
+    if (!increased && !atBottomRef.current) return undefined;
+    const behavior: ScrollBehavior = increased ? "smooth" : "auto";
+    const timer = window.setTimeout(() => {
+      viewport.scrollTo({ top: viewport.scrollHeight, behavior });
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, [signature, waiting, loading, messages.length]);
 
   if (loading) {
     return (
@@ -331,9 +335,14 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
 
   return (
     <div ref={containerRef} className="flex min-h-0 flex-1 flex-col">
-      <MessageScrollerProvider autoScroll>
+      <MessageScrollerProvider autoScroll={false}>
         <MessageScroller className="min-h-0 flex-1">
-          <MessageScrollerViewport>
+          <MessageScrollerViewport
+            onScroll={(event) => {
+              const el = event.currentTarget;
+              atBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+            }}
+          >
             <MessageScrollerContent className="px-4 py-5">
               {messages.map((message, index) => {
                 const isUser = message.role === "user";
