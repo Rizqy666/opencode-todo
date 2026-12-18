@@ -458,3 +458,11 @@ export function getBackgroundProcesses(): Promise<ProcessSnapshot> {
 export function trendingSkillsSh(): Promise<SkillsShResult[]> {
   return invoke<SkillsShResult[]>("extensions_trending_skills");
 }
+
+export function settingsGet(key: string): Promise<string | null> {
+  return invoke<string | null>("settings_get", { key });
+}
+
+export function settingsSet(key: string, value: string): Promise<void> {
+  return invoke<void>("settings_set", { key, value });
+}

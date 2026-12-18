@@ -17,6 +17,8 @@ export type AppSettings = {
   preset: string;
   dailyBackup: boolean;
   budgetUsd: number;
+  resumeQueue: boolean;
+  autoRestartFarm: boolean;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -33,6 +35,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   preset: "comfortable",
   dailyBackup: true,
   budgetUsd: 0,
+  resumeQueue: true,
+  autoRestartFarm: true,
 };
 
 const STORAGE_KEY = "opencode-todo.settings.v1";
@@ -107,4 +111,16 @@ function subscribe(listener: () => void) {
 
 export function useAppSettings(): AppSettings {
   return useSyncExternalStore(subscribe, getSettings, getSettings);
+}
+
+export function hydrateSettings(raw: string | null) {
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    current = { ...DEFAULT_SETTINGS, ...current, ...parsed };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+    emit();
+  } catch {
+    // ignore invalid backup
+  }
 }

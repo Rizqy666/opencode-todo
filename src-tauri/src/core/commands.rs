@@ -1,5 +1,5 @@
 use chrono::Utc;
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
@@ -24,6 +24,29 @@ pub fn app_info(app: AppHandle) -> Result<AppInfo, AppError> {
         version: env!("CARGO_PKG_VERSION").to_string(),
         paths,
     })
+}
+
+#[tauri::command]
+pub fn settings_get(app: AppHandle, key: String) -> Result<Option<String>, AppError> {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+        row.get::<_, String>(0)
+    })
+    .optional()
+    .map_err(|e| AppError::Io(e.to_string()))
+}
+
+#[tauri::command]
+pub fn settings_set(app: AppHandle, key: String, value: String) -> Result<(), AppError> {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    conn.execute(
+        "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
+        params![key, value],
+    )
+    .map_err(|e| AppError::Io(e.to_string()))?;
+    Ok(())
 }
 
 #[tauri::command]

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   InfoIcon,
   KeyboardIcon,
@@ -38,9 +38,11 @@ import {
   getServiceStatus,
   isTauri,
   runServiceAction,
+  settingsGet,
+  settingsSet,
 } from "@/lib/invoke";
 import { hideBootSplash, setBootText } from "@/lib/boot";
-import { useAppSettings } from "@/lib/settings";
+import { hydrateSettings, useAppSettings } from "@/lib/settings";
 import { modules } from "@/modules/registry";
 
 export default function App() {
@@ -59,6 +61,14 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.fontSize = `${settings.fontSize}px`;
   }, [settings.fontSize]);
+
+  useEffect(() => {
+    if (!isTauri()) return undefined;
+    const timer = window.setTimeout(() => {
+      settingsSet("ui_settings", JSON.stringify(settings)).catch(() => {});
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [settings]);
 
   useEffect(() => {
     if (!settings.dailyBackup || !isTauri()) return undefined;
@@ -82,6 +92,9 @@ export default function App() {
     const bootstrap = async () => {
       try {
         if (!isTauri()) return;
+        setBootText("memuat pengaturan…");
+        const savedSettings = await settingsGet("ui_settings").catch(() => null);
+        if (savedSettings) hydrateSettings(savedSettings);
         setBootText("memeriksa layanan hop…");
         let status = await getServiceStatus();
         if (!status.online) {
@@ -272,7 +285,16 @@ export default function App() {
             )}
             <div className="min-h-0 flex-1 overflow-auto p-5">
               <ErrorBoundary>
-                <ActiveView />
+                <Suspense
+                  fallback={
+                    <div className="flex flex-col gap-3">
+                      <div className="h-8 w-48 animate-pulse rounded-md bg-muted" />
+                      <div className="h-32 w-full animate-pulse rounded-xl bg-muted" />
+                    </div>
+                  }
+                >
+                  <ActiveView />
+                </Suspense>
               </ErrorBoundary>
             </div>
           </div>

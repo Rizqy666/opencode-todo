@@ -24,6 +24,7 @@ import {
   type Todo,
 } from "@/lib/invoke";
 import { notify } from "@/lib/notify";
+import { useAppSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { COLUMNS, itemsForColumn, movePendingIds } from "./board";
 import { TodoCard } from "./TodoCard";
@@ -44,6 +45,9 @@ export default function TodoView() {
     () => localStorage.getItem("opencode-todo.todo.autoRun") === "1",
   );
   const previousStatus = useRef(new Map<string, string>());
+  const settings = useAppSettings();
+  const resumedRef = useRef(false);
+  const QUEUE_ACTIVE_KEY = "opencode-todo.todo.queueActive";
 
   const load = useCallback(async () => {
     if (!isTauri()) {
@@ -63,12 +67,26 @@ export default function TodoView() {
       setTodos(list);
       setQueue(snap);
       setError(null);
+      const hasPending = list.some((todo) => todo.status === "pending");
+      if (snap.running) localStorage.setItem(QUEUE_ACTIVE_KEY, "1");
+      else if (!hasPending) localStorage.removeItem(QUEUE_ACTIVE_KEY);
+      if (!resumedRef.current) {
+        resumedRef.current = true;
+        if (
+          settings.resumeQueue &&
+          !snap.running &&
+          hasPending &&
+          localStorage.getItem(QUEUE_ACTIVE_KEY) === "1"
+        ) {
+          await todoQueueStart();
+        }
+      }
     } catch (err: unknown) {
       setError(String(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [settings.resumeQueue]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -148,7 +166,10 @@ export default function TodoView() {
         <Button
           size="sm"
           disabled={queue.running || pendingCount === 0}
-          onClick={() => void run(() => todoQueueStart())}
+          onClick={() => {
+            localStorage.setItem(QUEUE_ACTIVE_KEY, "1");
+            void run(() => todoQueueStart());
+          }}
         >
           <PlayIcon data-icon="inline-start" />
           {queue.running ? (queue.paused ? "Dijeda" : "Berjalan…") : "Start antrean"}

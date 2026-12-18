@@ -1,5 +1,6 @@
-import type { ComponentType } from "react";
+import { lazy, type ComponentType } from "react";
 import {
+  KeyRound,
   LayoutDashboard,
   ListTodo,
   MessageSquare,
@@ -7,18 +8,17 @@ import {
   Server,
   SettingsIcon,
   Sprout,
-  KeyRound,
   type LucideIcon,
 } from "lucide-react";
 
-import ChatView from "./chat/view";
-import ExtensionsView from "./extensions/view";
-import FarmView from "./farm/view";
-import OverviewView from "./overview/view";
-import ServiceView from "./service/view";
-import PoolView from "./pool/view";
-import SettingsView from "./settings/view";
-import TodoView from "./todo/view";
+const OverviewView = lazy(() => import("./overview/view"));
+const ChatView = lazy(() => import("./chat/view"));
+const TodoView = lazy(() => import("./todo/view"));
+const PoolView = lazy(() => import("./pool/view"));
+const FarmView = lazy(() => import("./farm/view"));
+const ServiceView = lazy(() => import("./service/view"));
+const ExtensionsView = lazy(() => import("./extensions/view"));
+const SettingsView = lazy(() => import("./settings/view"));
 
 export type ModuleManifest = {
   id: string;

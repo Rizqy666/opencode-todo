@@ -152,13 +152,15 @@ pub struct RestartResult {
 
 pub async fn restart_runner() -> RestartResult {
     const SCRIPT: &str = r#"$ErrorActionPreference='SilentlyContinue'
-$json = Join-Path $env:USERPROFILE '.opencode-registrararm-runner.json'
+$task = Get-ScheduledTask -TaskName 'opencode-hop-farm-runner'
+if (-not $task) { Write-Error 'task opencode-hop-farm-runner tidak ditemukan'; exit 1 }
+$json = Join-Path $env:USERPROFILE '.opencode-registrar/farm-runner.json'
 if (Test-Path $json) {
   $j = Get-Content $json -Raw | ConvertFrom-Json
   if ($j.pid) { Stop-Process -Id $j.pid -Force }
   foreach ($s in $j.slots) { if ($s.pid) { Stop-Process -Id $s.pid -Force } }
 }
-$pidFile = Join-Path $env:USERPROFILE '.opencode-registrararm-runner.pid'
+$pidFile = Join-Path $env:USERPROFILE '.opencode-registrar/farm-runner.pid'
 if (Test-Path $pidFile) { $p = Get-Content $pidFile; if ($p) { Stop-Process -Id $p -Force } }
 Start-Sleep -Seconds 1
 Start-ScheduledTask -TaskName 'opencode-hop-farm-runner'

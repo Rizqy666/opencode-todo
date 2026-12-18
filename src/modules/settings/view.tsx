@@ -195,6 +195,18 @@ export default function SettingsView() {
                 />
               </div>
               <SwitchRow
+                label="Lanjutkan antrean tugas saat app dibuka"
+                description="Jika antrean sebelumnya aktif, tugas pending dilanjutkan otomatis."
+                checked={settings.resumeQueue}
+                onChange={(next) => setSetting("resumeQueue", next)}
+              />
+              <SwitchRow
+                label="Mulai ulang farm otomatis saat stagnan"
+                description="Restart runner otomatis (maks sekali per 5 menit) bila tidak ada ingest >10 menit."
+                checked={settings.autoRestartFarm}
+                onChange={(next) => setSetting("autoRestartFarm", next)}
+              />
+              <SwitchRow
                 label="Backup harian"
                 description="Simpan backup workspace & setting sekali sehari."
                 checked={settings.dailyBackup}

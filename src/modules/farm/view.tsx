@@ -18,6 +18,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { farmLogTail, farmRestartRunner, getFarmStatus, type FarmStatus } from "@/lib/invoke";
 import { notify } from "@/lib/notify";
+import { useAppSettings } from "@/lib/settings";
 
 function formatAge(seconds: number | null): string {
   if (seconds === null) return "—";
@@ -54,31 +55,52 @@ export default function FarmView() {
   const [logLines, setLogLines] = useState<string[]>([]);
   const [logLoading, setLogLoading] = useState(false);
   const stalledRef = useRef(false);
+  const settings = useAppSettings();
   const stalled = Boolean(
     status && (!status.runner?.running || (status.lastIngestAgeSeconds ?? 0) > 600),
   );
 
-  const load = useCallback(async (quiet = false) => {
-    if (quiet) setRefreshing(true);
-    try {
-      const next = await getFarmStatus();
-      setStatus(next);
-      const isStalled = !next.runner?.running || (next.lastIngestAgeSeconds ?? 0) > 600;
-      if (isStalled && !stalledRef.current) {
-        void notify(
-          "Farm stagnan",
-          "Runner tidak menambah akun lebih dari 10 menit. Buka Farm untuk restart.",
-        );
+  const load = useCallback(
+    async (quiet = false) => {
+      if (quiet) setRefreshing(true);
+      try {
+        const next = await getFarmStatus();
+        setStatus(next);
+        const isStalled = !next.runner?.running || (next.lastIngestAgeSeconds ?? 0) > 600;
+        if (isStalled && !stalledRef.current) {
+          void notify(
+            "Farm stagnan",
+            "Runner tidak menambah akun lebih dari 10 menit. Buka Farm untuk restart.",
+          );
+        }
+        stalledRef.current = isStalled;
+        if (isStalled && settings.autoRestartFarm) {
+          const lastAuto = Number(
+            localStorage.getItem("opencode-todo.farm.lastAutoRestart") ?? "0",
+          );
+          if (Date.now() - lastAuto > 5 * 60 * 1000) {
+            localStorage.setItem("opencode-todo.farm.lastAutoRestart", String(Date.now()));
+            void farmRestartRunner()
+              .then((result) => {
+                toast.add({
+                  title: result.ok ? "Farm direstart otomatis" : "Auto-restart gagal",
+                  description: result.message,
+                  type: result.ok ? "success" : "error",
+                });
+              })
+              .catch(() => {});
+          }
+        }
+        setError(null);
+      } catch (err: unknown) {
+        setError(String(err));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-      stalledRef.current = isStalled;
-      setError(null);
-    } catch (err: unknown) {
-      setError(String(err));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+    },
+    [settings.autoRestartFarm],
+  );
 
   useEffect(() => {
     const initial = window.setTimeout(() => void load(), 0);
@@ -87,7 +109,7 @@ export default function FarmView() {
       window.clearTimeout(initial);
       window.clearInterval(timer);
     };
-  }, [load]);
+  }, [load, settings.autoRestartFarm]);
 
   const restartRunner = async () => {
     setRestarting(true);

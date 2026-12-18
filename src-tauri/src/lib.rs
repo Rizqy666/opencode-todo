@@ -71,6 +71,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             core::commands::app_info,
+            core::commands::settings_get,
+            core::commands::settings_set,
             core::commands::backup_export,
             core::commands::backup_import,
             modules::service::commands::service_status,
