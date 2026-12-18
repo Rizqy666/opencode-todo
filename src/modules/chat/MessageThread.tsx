@@ -191,33 +191,54 @@ function PatchBlock({ part }: { part: MessagePart }) {
   const isWrite = part.name === "write";
   const path = part.text ?? "(unknown file)";
   const shortPath = path.split(/[\\/]/).slice(-3).join("/");
+  const removedLines = part.input ? part.input.split("\n").length : 0;
+  const addedLines = part.output ? part.output.split("\n").length : 0;
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-primary/25 bg-primary/5 p-2.5">
-      <TraceLine>
+    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-2.5">
+      <TraceLine className="flex-wrap">
         <TraceIcon>
           <FileCodeIcon />
         </TraceIcon>
         <TraceTitle className="font-mono text-xs">
           {isWrite ? "Created" : "Patched"} {shortPath}
         </TraceTitle>
+        {removedLines > 0 && (
+          <Badge
+            variant="outline"
+            className="border-destructive/40 font-mono text-[10px] text-destructive"
+          >
+            -{removedLines}
+          </Badge>
+        )}
+        {addedLines > 0 && (
+          <Badge variant="outline" className="border-primary/40 font-mono text-[10px] text-primary">
+            +{addedLines}
+          </Badge>
+        )}
         {part.status && <TraceDescription>{part.status}</TraceDescription>}
       </TraceLine>
-      {part.input && (
-        <CodeBlock size="sm">
-          <CodeBlockHeader>
-            <CodeBlockTitle>removed</CodeBlockTitle>
-          </CodeBlockHeader>
-          <CodeBlockContent className="max-h-48">{part.input}</CodeBlockContent>
-        </CodeBlock>
-      )}
-      {part.output && (
-        <CodeBlock size="sm">
-          <CodeBlockHeader>
-            <CodeBlockTitle>{isWrite ? "content" : "added"}</CodeBlockTitle>
-          </CodeBlockHeader>
-          <CodeBlockContent className="max-h-48">{part.output}</CodeBlockContent>
-        </CodeBlock>
-      )}
+      <div className="grid gap-2 md:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-[10px] font-medium tracking-wide text-destructive uppercase">
+            {isWrite ? "Tidak ada (file baru)" : "Removed"}
+          </span>
+          <CodeBlock size="sm" className="border-destructive/30">
+            <CodeBlockContent className="max-h-56 bg-destructive/5">
+              {part.input ?? "—"}
+            </CodeBlockContent>
+          </CodeBlock>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-[10px] font-medium tracking-wide text-primary uppercase">
+            Added
+          </span>
+          <CodeBlock size="sm" className="border-primary/30">
+            <CodeBlockContent className="max-h-56 bg-primary/5">
+              {part.output ?? "—"}
+            </CodeBlockContent>
+          </CodeBlock>
+        </div>
+      </div>
     </div>
   );
 }
