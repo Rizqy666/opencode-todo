@@ -1,0 +1,79 @@
+# opencode-todo
+
+Aplikasi desktop modular untuk [opencode-hop](https://github.com/TkgJamuKeliling/opencode-hop) — chat & riwayat sesi, kanban todo dengan antrean otomatis, kontrol layanan, pool akun, farm TokenHarbor, manajer ekstensi (skill, MCP, plugin, skills.sh), log viewer, dan pengaturan dalam satu app lokal Windows.
+
+Dibangun dengan **Tauri 2** (Rust core + WebView2) dan **React + TypeScript + Vite + Tailwind CSS v4 + shadcn/ui**. Ringan, lokal, tanpa telemetry.
+
+## Fitur
+
+- **Ringkasan** — status layanan hop, token in/out/cache/total, estimasi biaya, rincian per ruang kerja, budget per sesi + peringatan konteks.
+- **Chat** — sesi dikelompokkan per hari, pin/rename/hapus, pindah ruang kerja, streaming SSE realtime, pagination pesan lama, antrean pesan (steer/queue/naik/turun/batal), slash command, lampiran gambar (drag/paste), blok Thinking/execute/Patch collapsible dengan diff side-by-side, markdown termasuk tabel, badge token/konteks, proses latar (shell/PTY), pesan pemadatan konteks (compaction).
+- **Tugas** — kanban prioritas (Antrean / Berjalan / Selesai / Gagal), antrean dieksekusi hop otomatis berurutan di `projectDir`, resume antrean setelah restart.
+- **Pool Akun** — daftar key masked dari `tjk-pool.txt`, status guard.
+- **Farm** — status runner TokenHarbor (slot 1), watchdog berbasis `INGEST` terakhir, start/restart runner, tail log.
+- **Layanan** — status, start/stop/restart/reload service hop, daftar provider aktif.
+- **Ekstensi** — on/off skill (folder nonaktif milik app), connect/disconnect MCP, tambah MCP (remote URL / lokal command) via CLI resmi, on/off plugin config dengan backup + tulis atomik, katalog skills.sh (trending, cari, pagination, install) dengan audit keamanan sebelum pasang.
+- **Log** — tail log hop, farm runner, dan aplikasi (redacted), filter teks, auto-refresh.
+- **Pengaturan** — username, ukuran font, preset, tema terang/gelap, preferensi blok chat, budget, auto-restart farm, backup harian, pratinjau live; tersimpan di SQLite dan ikut backup/restore.
+- **Lainnya** — splash auto-bootstrap (menyalakan service hop + farm runner), command palette (`Ctrl+K`), shortcut (`Ctrl+/`), tray + notifikasi, error boundary + diagnostik, changelog di Tentang, cek pembaruan rilis GitHub.
+
+## Prasyarat
+
+- Windows 10/11 x64 dengan WebView2.
+- `opencode-hop.exe` di `~/bin/opencode-hop.exe` (atau `%USERPROFILE%\bin\opencode-hop.exe`) beserta service-nya.
+- Untuk build dari source: Node.js 20+ (npm) dan Rust (toolchain `x86_64-pc-windows-msvc` + Visual Studio Build Tools).
+
+## Unduh installer
+
+Ambil installer dari halaman [Releases](https://github.com/Rizqy666/opencode-todo/releases):
+
+- `opencode-todo_<versi>_x64-setup.exe` — installer NSIS.
+- `opencode-todo_<versi>_x64_en-US.msi` — installer MSI.
+
+## Build dari source
+
+```bash
+npm install
+npm run tauri dev     # jalankan app (Vite + Rust) untuk development
+npm run tauri build   # build installer release (NSIS + MSI) di src-tauri/target/release/bundle
+```
+
+Perintah lain:
+
+```bash
+npm run typecheck             # tsc --noEmit
+npm run lint                  # eslint
+npm test                      # vitest
+npm run build                 # tsc + vite build
+cd src-tauri; cargo clippy -- -D warnings
+cd src-tauri; cargo test
+```
+
+## Struktur
+
+```text
+src/                    # frontend React
+  app/                  # shell, sidebar, routing, bootstrap
+  modules/              # view per modul (overview, chat, todo, pool, farm, service, extensions, logs, settings)
+  components/           # komponen UI bersama (shadcn/ui base)
+  lib/                  # wrapper invoke, tipe share, settings
+src-tauri/src/
+  core/                 # paths, db, error, redact, http, state, commands, stream
+  modules/              # satu folder per modul (Rust: service, commands, models, ...)
+docs/                   # PRD, SCHEMA
+CHANGELOG.md
+```
+
+## Catatan keamanan & data
+
+- **Read-only ke data hop**: DB hop `~/.local/share/opencode/opencode-hop.db` dibaca read-only. State app (todo, pin, workshop, setting) ada di SQLite milik app.
+- **Secret tidak pernah dikirim ke renderer atau ditulis ke log**: password service hop dibaca Rust dari `~/.config/opencode/service-hop.json`; key akun selalu dimask (`…abcd`).
+- Penulisan `opencode.json` selalu backup (`opencode.json.bak-<timestamp>`) lalu tulis atomik; nonaktifkan plugin menyimpan entri di state app tanpa menghapus data asli.
+- Aksi destruktif memakai dialog konfirmasi; restart service hop hanya atas aksi eksplisit user.
+- Tidak ada telemetry/analytics; panggilan jaringan hanya ke service hop lokal, GitHub (cek versi), dan skills.sh (katalog skill).
+
+## Lisensi
+
+Belum ditentukan — hubungi pemilik repo.
+
+Lihat [CHANGELOG.md](CHANGELOG.md) untuk riwayat versi.
