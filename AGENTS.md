@@ -170,7 +170,8 @@ Ada **dua lapis modularitas** yang keduanya wajib:
   - **Agents/commands**: `~/.config/opencode/agents/` (dan folder terkait di config).
 - Aksi yang didukung: list (status aktif/nonaktif), tambah (import folder skill / tambah entri MCP / daftarkan plugin), on/off, hapus (dengan konfirmasi).
 - **Cara on/off yang benar**: jangan hapus data asli. Nonaktifkan dengan menyimpan salinan/entri di state aplikasi + menulis ulang config hop secara atomik setelah backup (`opencode.json.bak-<timestamp>`), atau memindahkan folder skill ke lokasi nonaktif yang dikelola app. Satu mekanisme dipilih dan didokumentasikan di `docs/ARCHITECTURE.md`; jangan campur dua mekanisme.
-- **Batasan hop yang wajib ditampilkan di UI**: config + plugin dibaca saat service start, belum ada hot-reload. Setelah on/off, UI harus bilang "butuh restart service hop" dan menawarkan restart hanya lewat aksi eksplisit user (dengan konfirmasi; jangan restart dari dalam proses hop).
+- **Solusi batasan restart (sudah diputuskan)**: config + plugin dibaca saat service start, belum ada hot-reload. Karena app desktop adalah **proses terpisah** dari service hop, setelah on/off app boleh memanggil `opencode-hop service restart` (CLI resmi; subcommand `start/restart/status/stop` ada) **hanya setelah konfirmasi user** dan menunggu service siap dengan polling `opencode-hop service status`. Toggle beruntun di-debounce jadi satu restart. Dilarang restart service hop dari proses yang dijalaninya.
+- **Pakai CLI resmi untuk mutasi** di mana tersedia: `opencode-hop mcp list/add`, `opencode-hop plugin list/add/remove`, `opencode-hop service ...`; jangan bikin ulang format config sendiri kalau CLI sudah bisa. Skill tidak punya CLI → kelola folder sendiri (pindah ke disabled dir).
 - Semua penulisan config: backup dulu, tulis atomik (temp file + rename), validasi JSON sebelum menyimpan, dan jangan pernah menimpa key lain yang tidak terkait.
 
 ### Batas Ukuran File
@@ -335,6 +336,7 @@ src/
     modules/            # satu folder per modul: manifest.ts, service.ts, ipc.ts
       chat/
       extensions/
+      todo/
       service/
       pool/
       rotation/
@@ -372,7 +374,8 @@ docs/
   - Perubahan config hop/plugin baru aktif setelah restart service.
 - **Roadmap modul (usulan, tunggu PRD):**
   0. `chat` — sesi percakapan hop (daftar sesi, stream jawaban, model/combo), inti "opencode desktop".
-  0b. `extensions` — list/tambah/on-off/hapus skills, MCP, plugins, agents; backup + atomic config rewrite + penanda butuh restart.
+  0b. `extensions` — list/tambah/on-off/hapus skills, MCP, plugins, agents; backup + atomic config rewrite + restart service terkonfirmasi.
+  0c. `todo` — antrean todo user (mis. "buatkan auth", "buatkan landing") yang dieksekusi hop otomatis berurutan: tabel `todos` di state app (SQLite/JSON di userData), kolom: id, title, prompt, projectDir, status (`pending/running/done/failed/blocked`), order, model/agent, sessionId, timestamps, error. Runner di main process menjalankan **1 todo pada satu waktu** via `opencode-hop run --session <id> --format json` di `projectDir`, stream progres, lalu lanjut ke pending berikutnya. Aksi: tambah, reorder, pause/resume antrean, retry, cancel, hapus (konfirmasi). Todo tidak boleh menyentuh/mengubah file di luar `projectDir`.
   1. `service` — status, start/stop/restart/reload (dengan konfirmasi), API provider aktif.
   2. `pool` — daftar key (masked), jumlah, status cooldown/aktif, sumber harvest.
   3. `rotation` — status plugin v2, guard state, force rotate, riwayat rotasi.
@@ -385,6 +388,7 @@ docs/
   - `docs/PRD.md` belum ada — modul mana yang masuk MVP (chat + extensions dulu, atau kontrol hop dulu)?
   - Mekanisme on/off ekstensi: tulis ulang `opencode.json` + pindah folder skill nonaktif (rekomendasi) vs overlay config terpisah?
   - Apakah chat memakai API/service hop yang sama (sesi yang sama dengan TUI) atau perlu sesi terpisah?
+  - Todo runner: concurrency 1 (rekomendasi — aman untuk limit akun) dan auto-run menyala otomatis setelah user tambah todo, atau tombol Start manual?
   - Apakah app boleh menulis ke pool file/hop (aksi mutasi) di MVP, atau read-only + kontrol proses dulu?
   - Desain/palet belum ditentukan.
 - **Desain** mengikuti `DESIGN.md` setelah dibuat.
