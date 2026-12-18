@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { PlugIcon, PuzzleIcon, RefreshCwIcon, SparklesIcon } from "lucide-react";
+import { PlugIcon, PuzzleIcon, RefreshCwIcon, SearchIcon, SparklesIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -16,14 +16,18 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import {
   getExtensionsStatus,
+  installSkillSh,
   runServiceAction,
+  searchSkillsSh,
   toggleMcp,
   toggleSkill,
   type ExtensionsStatus,
+  type SkillsShResult,
 } from "@/lib/invoke";
 
 const RESTART_MESSAGE = "Skill berubah di disk. Restart service hop agar terbaca.";
@@ -35,6 +39,10 @@ export default function ExtensionsView() {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [restartOpen, setRestartOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SkillsShResult[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [installing, setInstalling] = useState<string | null>(null);
 
   const load = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
@@ -81,6 +89,37 @@ export default function ExtensionsView() {
       toast.add({ title: "Gagal ubah MCP", description: String(err), type: "error" });
     } finally {
       setBusy(null);
+    }
+  };
+
+  const searchCatalog = async () => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) return;
+    setSearching(true);
+    try {
+      setResults(await searchSkillsSh(trimmed, 20));
+    } catch (err: unknown) {
+      toast.add({ title: "Search gagal", description: String(err), type: "error" });
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const install = async (item: SkillsShResult) => {
+    setInstalling(item.id);
+    try {
+      const result = await installSkillSh(item.source, item.skillId);
+      toast.add({
+        title: "Skill terpasang",
+        description: `${result.files} file → ${result.path}`,
+        type: "success",
+      });
+      await load(true);
+      setRestartOpen(true);
+    } catch (err: unknown) {
+      toast.add({ title: "Install gagal", description: String(err), type: "error" });
+    } finally {
+      setInstalling(null);
     }
   };
 
@@ -133,6 +172,7 @@ export default function ExtensionsView() {
             <TabsTrigger value="skills">Skills ({status.skills.length})</TabsTrigger>
             <TabsTrigger value="mcp">MCP ({status.mcp.length})</TabsTrigger>
             <TabsTrigger value="plugins">Plugins ({status.plugins.length})</TabsTrigger>
+            <TabsTrigger value="catalog">skills.sh</TabsTrigger>
           </TabsList>
 
           <TabsContent value="skills">
@@ -224,6 +264,72 @@ export default function ExtensionsView() {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="catalog">
+            <div className="flex flex-col gap-3">
+              <div className="flex gap-2">
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void searchCatalog();
+                    }
+                  }}
+                  placeholder="Cari skill di skills.sh… (mis. react, supabase)"
+                />
+                <Button
+                  variant="outline"
+                  disabled={searching || query.trim().length < 2}
+                  onClick={() => void searchCatalog()}
+                >
+                  {searching ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : (
+                    <SearchIcon data-icon="inline-start" />
+                  )}
+                  Cari
+                </Button>
+              </div>
+              {results === null && (
+                <p className="text-sm text-muted-foreground">
+                  Katalog diambil on-demand dari skills.sh supaya tidak membebani startup.
+                </p>
+              )}
+              {results !== null && results.length === 0 && (
+                <p className="text-sm text-muted-foreground">Tidak ada hasil.</p>
+              )}
+              {results !== null && results.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  {results.map((item) => {
+                    const installed = status.skills.some((skill) => skill.id === item.skillId);
+                    return (
+                      <Card key={item.id} size="sm">
+                        <CardContent className="flex items-center justify-between gap-3">
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="truncate text-sm font-medium">{item.name}</span>
+                            <span className="truncate font-mono text-[11px] text-muted-foreground">
+                              {item.source} · {item.installs.toLocaleString("en-US")} installs
+                            </span>
+                          </div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={installed || installing === item.id}
+                            onClick={() => void install(item)}
+                          >
+                            {installing === item.id && <Spinner data-icon="inline-start" />}
+                            {installed ? "Terpasang" : "Install"}
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="plugins">

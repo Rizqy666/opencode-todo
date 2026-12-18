@@ -13,6 +13,7 @@ function todo(id: string, status: Todo["status"]): Todo {
     agent: null,
     status,
     sortOrder: 1,
+    priority: 1,
     sessionId: null,
     outputSummary: null,
     error: null,

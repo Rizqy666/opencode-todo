@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { PinIcon, SparklesIcon } from "lucide-react";
+import { DownloadIcon, PinIcon, SparklesIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { toast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,8 @@ import {
 } from "@/lib/invoke";
 import { AdvancedDialog } from "./AdvancedDialog";
 import { ChatToolbar } from "./ChatToolbar";
+import { buildChatMarkdown } from "./format";
+import { notify } from "@/lib/notify";
 import { Composer } from "./Composer";
 import { DiffDialog } from "./DiffDialog";
 import { MessageThread } from "./MessageThread";
@@ -189,7 +192,10 @@ export default function ChatView() {
     if (!isTauri()) return;
     let disposed = false;
     let timer: number | undefined;
-    const unlisten = listen<{ type?: string }>("hop:event", () => {
+    const unlisten = listen<{ type?: string }>("hop:event", (event) => {
+      if (event.payload?.type === "session.idle") {
+        void notify("Sesi hop selesai", "Ada balasan baru dari hop.");
+      }
       if (timer) window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         if (disposed) return;
@@ -398,6 +404,21 @@ export default function ChatView() {
     setError(null);
   };
 
+  const exportChat = async () => {
+    if (!active) return;
+    try {
+      const markdown = buildChatMarkdown(messages, active.title);
+      await navigator.clipboard.writeText(markdown);
+      toast.add({
+        title: "Chat diekspor",
+        description: "Markdown disalin ke clipboard.",
+        type: "success",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Export gagal", description: String(err), type: "error" });
+    }
+  };
+
   const cancelInboxItem = async (inboxId: string) => {
     if (!activeId) return;
     try {
@@ -562,6 +583,14 @@ export default function ChatView() {
                   running
                 </Badge>
               )}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => void exportChat()}
+                aria-label="Export chat markdown"
+              >
+                <DownloadIcon />
+              </Button>
             </header>
             <MessageThread
               messages={messages}

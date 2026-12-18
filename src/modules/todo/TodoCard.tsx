@@ -43,7 +43,15 @@ export function TodoCard({
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-sm leading-snug font-medium break-words">{todo.title}</span>
-            <Badge variant={BADGE_VARIANT[todo.status]}>{todo.status}</Badge>
+            <span className="flex flex-wrap items-center gap-1">
+              <Badge variant={BADGE_VARIANT[todo.status]}>{todo.status}</Badge>
+              {todo.priority === 2 && (
+                <Badge variant="outline" className="border-warning/40 text-warning">
+                  tinggi
+                </Badge>
+              )}
+              {todo.priority === 0 && <Badge variant="outline">rendah</Badge>}
+            </span>
           </div>
           <div className="flex shrink-0 flex-col gap-1">
             {onMoveUp && onMoveDown && (

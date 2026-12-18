@@ -18,6 +18,10 @@ pub struct ChatSession {
     pub created_at: i64,
     pub updated_at: i64,
     pub pinned: bool,
+    pub cost: f64,
+    pub tokens_input: i64,
+    pub tokens_output: i64,
+    pub tokens_cache_read: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]

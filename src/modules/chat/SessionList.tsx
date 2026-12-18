@@ -109,7 +109,9 @@ export function SessionList({
           onValueChange={(next) => onWorkshopChange(next === "all" ? null : String(next))}
         >
           <SelectTrigger size="sm" className="flex-1">
-            <SelectValue placeholder="Semua workspace" />
+            <SelectValue placeholder="Semua workspace" className="truncate">
+              {workshops.find((workshop) => workshop.id === workshopId)?.name ?? "Semua workspace"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>

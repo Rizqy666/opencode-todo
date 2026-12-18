@@ -1,14 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
-import { RefreshCwIcon, SproutIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { RefreshCwIcon, SproutIcon, TriangleAlertIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { getFarmStatus, type FarmStatus } from "@/lib/invoke";
+import { toast } from "@/components/ui/toast";
+import { farmLogTail, farmRestartRunner, getFarmStatus, type FarmStatus } from "@/lib/invoke";
+import { notify } from "@/lib/notify";
 
 function formatAge(seconds: number | null): string {
   if (seconds === null) return "—";
@@ -40,11 +49,28 @@ export default function FarmView() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [restarting, setRestarting] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [logLines, setLogLines] = useState<string[]>([]);
+  const [logLoading, setLogLoading] = useState(false);
+  const stalledRef = useRef(false);
+  const stalled = Boolean(
+    status && (!status.runner?.running || (status.runnerAgeSeconds ?? 0) > 600),
+  );
 
   const load = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
     try {
-      setStatus(await getFarmStatus());
+      const next = await getFarmStatus();
+      setStatus(next);
+      const isStalled = !next.runner?.running || (next.runnerAgeSeconds ?? 0) > 600;
+      if (isStalled && !stalledRef.current) {
+        void notify(
+          "Farm stagnan",
+          "Runner tidak menambah akun lebih dari 10 menit. Buka Farm untuk restart.",
+        );
+      }
+      stalledRef.current = isStalled;
       setError(null);
     } catch (err: unknown) {
       setError(String(err));
@@ -62,6 +88,33 @@ export default function FarmView() {
       window.clearInterval(timer);
     };
   }, [load]);
+
+  const restartRunner = async () => {
+    setRestarting(true);
+    try {
+      const result = await farmRestartRunner();
+      toast.add({
+        title: result.ok ? "Runner direstart" : "Restart gagal",
+        description: result.message,
+        type: result.ok ? "success" : "error",
+      });
+      await load(true);
+    } finally {
+      setRestarting(false);
+    }
+  };
+
+  const openLog = async () => {
+    setLogOpen(true);
+    setLogLoading(true);
+    try {
+      setLogLines(await farmLogTail(120));
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal memuat log", description: String(err), type: "error" });
+    } finally {
+      setLogLoading(false);
+    }
+  };
 
   if (error) {
     return (
@@ -87,6 +140,35 @@ export default function FarmView() {
           Refresh
         </Button>
       </PageHeader>
+
+      {stalled && (
+        <Alert variant="destructive">
+          <TriangleAlertIcon />
+          <AlertTitle>Farm stagnan</AlertTitle>
+          <AlertDescription>
+            Runner {status?.runner?.running ? "jalan" : "berhenti"} dan update terakhir{" "}
+            {formatAge(status?.runnerAgeSeconds ?? null)}. Restart runner atau cek log.
+          </AlertDescription>
+          <div className="mt-2 flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={restarting}
+              onClick={() => void restartRunner()}
+            >
+              {restarting ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <RefreshCwIcon data-icon="inline-start" />
+              )}
+              Restart runner
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => void openLog()}>
+              Lihat log
+            </Button>
+          </div>
+        </Alert>
+      )}
 
       {loading || !status ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -164,6 +246,21 @@ export default function FarmView() {
           </Card>
         </>
       )}
+      <Dialog open={logOpen} onOpenChange={(next) => (next ? undefined : setLogOpen(false))}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Log farm runner</DialogTitle>
+            <DialogDescription>120 baris terakhir (secret dimask).</DialogDescription>
+          </DialogHeader>
+          {logLoading ? (
+            <p className="text-sm text-muted-foreground">Memuat…</p>
+          ) : (
+            <pre className="max-h-[60vh] overflow-auto rounded-lg bg-muted p-3 font-mono text-[11px] whitespace-pre-wrap">
+              {logLines.join("\n") || "(kosong)"}
+            </pre>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  chatListSessions,
   getAppInfo,
   getFarmStatus,
   getServiceStatus,
   isTauri,
   todoList,
   type AppInfo,
+  type ChatSession,
   type FarmStatus,
   type ServiceStatus,
   type Todo,
@@ -49,6 +51,7 @@ export default function OverviewView() {
   const [status, setStatus] = useState<ServiceStatus | null>(null);
   const [todos, setTodos] = useState<Todo[] | null>(null);
   const [farm, setFarm] = useState<FarmStatus | null>(null);
+  const [sessions, setSessions] = useState<ChatSession[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -59,16 +62,18 @@ export default function OverviewView() {
     }
     setLoading(true);
     try {
-      const [appInfo, serviceStatus, todoItems, farmStatus] = await Promise.all([
+      const [appInfo, serviceStatus, todoItems, farmStatus, chatSessions] = await Promise.all([
         getAppInfo(),
         getServiceStatus(),
         todoList(),
         getFarmStatus(),
+        chatListSessions().catch(() => [] as ChatSession[]),
       ]);
       setInfo(appInfo);
       setStatus(serviceStatus);
       setTodos(todoItems);
       setFarm(farmStatus);
+      setSessions(chatSessions);
       setError(null);
     } catch (err: unknown) {
       setError(String(err));
@@ -97,7 +102,7 @@ export default function OverviewView() {
     );
   }
 
-  if (loading || !info || !status || !todos || !farm) {
+  if (loading || !info || !status || !todos || !farm || !sessions) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-10 w-56" />
@@ -115,6 +120,35 @@ export default function OverviewView() {
   const pending = todos.filter((t) => t.status === "pending").length;
   const running = todos.filter((t) => t.status === "running").length;
   const done = todos.filter((t) => t.status === "done").length;
+  const totalCost = sessions.reduce((sum, session) => sum + session.cost, 0);
+  const totalTokens = sessions.reduce(
+    (sum, session) => sum + session.tokensInput + session.tokensOutput,
+    0,
+  );
+  const workspaceUsage = Array.from(
+    sessions.reduce((map, session) => {
+      const key = session.directory ?? "(tanpa workspace)";
+      const current = map.get(key) ?? { tokens: 0, cost: 0, sessions: 0 };
+      current.tokens += session.tokensInput + session.tokensOutput;
+      current.cost += session.cost;
+      current.sessions += 1;
+      map.set(key, current);
+      return map;
+    }, new Map<string, { tokens: number; cost: number; sessions: number }>()),
+  )
+    .map(([path, value]) => ({
+      path,
+      label: path.split(/[\\/]/).filter(Boolean).pop() ?? path,
+      ...value,
+    }))
+    .sort((a, b) => b.tokens - a.tokens)
+    .slice(0, 5);
+  const formatTokens = (value: number) =>
+    value >= 1_000_000
+      ? `${(value / 1_000_000).toFixed(1)}M`
+      : value >= 1_000
+        ? `${(value / 1_000).toFixed(1)}k`
+        : String(value);
 
   return (
     <div className="flex flex-col gap-5">
@@ -154,11 +188,43 @@ export default function OverviewView() {
           }
         />
         <StatCard
+          label="Token"
+          value={formatTokens(totalTokens)}
+          hint={`${sessions.length} sesi · cache ${formatTokens(sessions.reduce((sum, s) => sum + s.tokensCacheRead, 0))}`}
+        />
+        <StatCard label="Biaya" value={`$${totalCost.toFixed(4)}`} hint="total cost sesi hop" />
+        <StatCard
           label="Todo"
           value={`${pending + running}`}
           hint={`${pending} antre · ${running} jalan · ${done} selesai`}
         />
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Penggunaan per workspace</CardTitle>
+          <CardDescription>Token dan biaya 5 workspace teratas.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {workspaceUsage.length === 0 && (
+            <p className="text-sm text-muted-foreground">Belum ada sesi.</p>
+          )}
+          {workspaceUsage.map((row) => (
+            <div
+              key={row.path}
+              className="flex items-center justify-between gap-3 border-b py-2 text-sm last:border-b-0"
+            >
+              <span className="min-w-0 flex-1 truncate">{row.label}</span>
+              <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                {formatTokens(row.tokens)} tok
+              </span>
+              <span className="w-20 shrink-0 text-right font-mono text-xs">
+                $${row.cost.toFixed(4)}
+              </span>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

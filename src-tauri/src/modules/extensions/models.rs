@@ -29,6 +29,23 @@ pub struct PluginInfo {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SkillsShResult {
+    pub id: String,
+    pub name: String,
+    pub source: String,
+    pub skill_id: String,
+    pub installs: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallResult {
+    pub path: String,
+    pub files: usize,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ExtensionsStatus {
     pub skills: Vec<SkillInfo>,
     pub mcp: Vec<McpInfo>,

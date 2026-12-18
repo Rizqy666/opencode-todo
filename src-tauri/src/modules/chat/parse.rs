@@ -46,6 +46,21 @@ pub fn parse_session(value: &Value) -> Option<ChatSession> {
         .and_then(|location| location.get("directory"))
         .and_then(|dir| dir.as_str())
         .map(|dir| dir.to_string());
+    let cost = value.get("cost").and_then(|c| c.as_f64()).unwrap_or(0.0);
+    let tokens = value.get("tokens");
+    let tokens_input = tokens
+        .and_then(|t| t.get("input"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0);
+    let tokens_output = tokens
+        .and_then(|t| t.get("output"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0);
+    let tokens_cache_read = tokens
+        .and_then(|t| t.get("cache"))
+        .and_then(|c| c.get("read"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0);
     Some(ChatSession {
         id,
         title,
@@ -55,6 +70,10 @@ pub fn parse_session(value: &Value) -> Option<ChatSession> {
         created_at: created,
         updated_at: updated,
         pinned: false,
+        cost,
+        tokens_input,
+        tokens_output,
+        tokens_cache_read,
     })
 }
 

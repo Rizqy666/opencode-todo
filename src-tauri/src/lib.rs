@@ -3,7 +3,9 @@ mod modules;
 
 use std::sync::Mutex;
 
-use tauri::Manager;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{Manager, WindowEvent};
 
 use crate::core::state::AppState;
 use crate::modules::todo::runner::QueueControl;
@@ -11,6 +13,8 @@ use crate::modules::todo::runner::QueueControl;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
             let paths = core::paths::AppPaths::resolve(app.handle())?;
             let db_path = paths.app_data_dir.join("opencode-todo.db");
@@ -20,10 +24,55 @@ pub fn run() {
                 queue: Mutex::new(QueueControl::default()),
             });
             core::stream::start(app.handle().clone());
+
+            let show_item = MenuItem::with_id(app, "show", "Show", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
+            if let Some(icon) = app.default_window_icon().cloned() {
+                TrayIconBuilder::new()
+                    .icon(icon)
+                    .tooltip("opencode-todo")
+                    .menu(&menu)
+                    .on_menu_event(|app, event| match event.id.as_ref() {
+                        "show" => {
+                            if let Some(window) = app.get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                            }
+                        }
+                        "quit" => app.exit(0),
+                        _ => {}
+                    })
+                    .on_tray_icon_event(|tray, event| {
+                        if let TrayIconEvent::Click {
+                            button: MouseButton::Left,
+                            button_state: MouseButtonState::Up,
+                            ..
+                        } = event
+                        {
+                            if let Some(window) = tray.app_handle().get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                            }
+                        }
+                    })
+                    .build(app)?;
+            }
+            if let Some(window) = app.get_webview_window("main") {
+                let handle = window.clone();
+                window.on_window_event(move |event| {
+                    if let WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = handle.hide();
+                    }
+                });
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             core::commands::app_info,
+            core::commands::backup_export,
+            core::commands::backup_import,
             modules::service::commands::service_status,
             modules::service::commands::service_action,
             modules::chat::commands::chat_list_sessions,
@@ -48,12 +97,16 @@ pub fn run() {
             modules::chat::commands::chat_active,
             modules::chat::commands::chat_diff,
             modules::farm::commands::farm_status,
-            modules::workshops::commands::workshop_list,
-            modules::workshops::commands::workshop_add,
-            modules::workshops::commands::workshop_remove,
+            modules::farm::commands::farm_log_tail,
+            modules::farm::commands::farm_restart_runner,
             modules::extensions::commands::extensions_status,
             modules::extensions::commands::extensions_toggle_skill,
             modules::extensions::commands::extensions_toggle_mcp,
+            modules::extensions::commands::extensions_search_skills,
+            modules::extensions::commands::extensions_install_skill,
+            modules::workshops::commands::workshop_list,
+            modules::workshops::commands::workshop_add,
+            modules::workshops::commands::workshop_remove,
             modules::todo::commands::todo_list,
             modules::todo::commands::todo_add,
             modules::todo::commands::todo_delete,

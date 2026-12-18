@@ -11,6 +11,7 @@ pub struct Todo {
     pub agent: Option<String>,
     pub status: String,
     pub sort_order: i64,
+    pub priority: i64,
     pub session_id: Option<String>,
     pub output_summary: Option<String>,
     pub error: Option<String>,
@@ -27,6 +28,7 @@ pub struct NewTodo {
     pub project_dir: String,
     pub model: Option<String>,
     pub agent: Option<String>,
+    pub priority: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -24,10 +24,11 @@ fn row_to_todo(row: &rusqlite::Row<'_>) -> rusqlite::Result<Todo> {
         created_at: row.get(11)?,
         started_at: row.get(12)?,
         finished_at: row.get(13)?,
+        priority: row.get(14)?,
     })
 }
 
-const SELECT_COLS: &str = "id, title, prompt, project_dir, model, agent, status, sort_order, session_id, output_summary, error, created_at, started_at, finished_at";
+const SELECT_COLS: &str = "id, title, prompt, project_dir, model, agent, status, sort_order, session_id, output_summary, error, created_at, started_at, finished_at, priority";
 
 pub fn list(conn: &Connection) -> Result<Vec<Todo>, AppError> {
     let mut stmt = conn
@@ -78,10 +79,11 @@ pub fn add(conn: &Connection, input: NewTodo) -> Result<Todo, AppError> {
         .map_err(|e| AppError::Io(e.to_string()))?;
     let id = Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
+    let priority = input.priority.unwrap_or(1).clamp(0, 2);
     conn.execute(
-        "INSERT INTO todos (id, title, prompt, project_dir, model, agent, status, sort_order, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7, ?8)",
-        params![id, title, prompt, project_dir, input.model, input.agent, next_order, now],
+        "INSERT INTO todos (id, title, prompt, project_dir, model, agent, status, sort_order, created_at, priority)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7, ?8, ?9)",
+        params![id, title, prompt, project_dir, input.model, input.agent, next_order, now, priority],
     )
     .map_err(|e| AppError::Io(e.to_string()))?;
     get(conn, &id)?.ok_or_else(|| AppError::Io("todo tidak ditemukan setelah insert".to_string()))
@@ -136,7 +138,7 @@ pub fn retry(conn: &Connection, id: &str) -> Result<(), AppError> {
 pub fn next_pending(conn: &Connection) -> Result<Option<Todo>, AppError> {
     conn.query_row(
         &format!(
-            "SELECT {SELECT_COLS} FROM todos WHERE status = 'pending' ORDER BY sort_order ASC, created_at ASC LIMIT 1"
+            "SELECT {SELECT_COLS} FROM todos WHERE status = 'pending' ORDER BY priority DESC, sort_order ASC, created_at ASC LIMIT 1"
         ),
         [],
         row_to_todo,
@@ -174,6 +176,7 @@ mod tests {
             project_dir: std::env::temp_dir().to_string_lossy().to_string(),
             model: None,
             agent: None,
+            priority: None,
         }
     }
 

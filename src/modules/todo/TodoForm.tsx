@@ -11,6 +11,14 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { pickFolder } from "@/lib/dialog";
@@ -28,6 +36,7 @@ export function TodoForm({ open, onAdd, onClose }: TodoFormProps) {
   const [projectDir, setProjectDir] = useState("");
   const [model, setModel] = useState("");
   const [agent, setAgent] = useState("");
+  const [priority, setPriority] = useState("1");
   const [busy, setBusy] = useState(false);
 
   const canSubmit =
@@ -44,6 +53,7 @@ export function TodoForm({ open, onAdd, onClose }: TodoFormProps) {
         projectDir: projectDir.trim(),
         model: model.trim() || null,
         agent: agent.trim() || null,
+        priority: Number(priority),
       });
       setTitle("");
       setPrompt("");
@@ -132,6 +142,24 @@ export function TodoForm({ open, onAdd, onClose }: TodoFormProps) {
                 <FieldDescription>Opsional.</FieldDescription>
               </Field>
             </div>
+            <Field>
+              <FieldLabel>Prioritas</FieldLabel>
+              <Select
+                value={priority}
+                onValueChange={(next) => typeof next === "string" && setPriority(next)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Prioritas" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="2">Tinggi</SelectItem>
+                    <SelectItem value="1">Normal</SelectItem>
+                    <SelectItem value="0">Rendah</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
           </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

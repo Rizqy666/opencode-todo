@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::core::error::AppError;
 use crate::core::paths::AppPaths;
+use crate::core::redact::redact_text;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -107,6 +108,76 @@ pub fn status(app: &tauri::AppHandle) -> Result<FarmStatus, AppError> {
         pool_file: paths.pool_file.to_string_lossy().to_string(),
         harvest_file: paths.harvest_file.to_string_lossy().to_string(),
     })
+}
+
+pub fn log_tail(app: &tauri::AppHandle, lines: Option<usize>) -> Result<Vec<String>, AppError> {
+    let paths = AppPaths::resolve(app)?;
+    let log_path = paths
+        .home
+        .join(".opencode-registrar")
+        .join("farm-runner.out.log");
+    let raw = fs::read_to_string(log_path).unwrap_or_default();
+    let all: Vec<&str> = raw.lines().collect();
+    let take = lines.unwrap_or(80).clamp(1, 300);
+    let start = all.len().saturating_sub(take);
+    Ok(all[start..].iter().map(|line| redact_text(line)).collect())
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestartResult {
+    pub ok: bool,
+    pub message: String,
+}
+
+pub async fn restart_runner() -> RestartResult {
+    const SCRIPT: &str = r#"$ErrorActionPreference='SilentlyContinue'
+$json = Join-Path $env:USERPROFILE '.opencode-registrararm-runner.json'
+if (Test-Path $json) {
+  $j = Get-Content $json -Raw | ConvertFrom-Json
+  if ($j.pid) { Stop-Process -Id $j.pid -Force }
+  foreach ($s in $j.slots) { if ($s.pid) { Stop-Process -Id $s.pid -Force } }
+}
+$pidFile = Join-Path $env:USERPROFILE '.opencode-registrararm-runner.pid'
+if (Test-Path $pidFile) { $p = Get-Content $pidFile; if ($p) { Stop-Process -Id $p -Force } }
+Start-Sleep -Seconds 1
+Start-ScheduledTask -TaskName 'opencode-hop-farm-runner'
+Start-Sleep -Seconds 2
+Write-Output 'restarted'"#;
+    let output = tokio::time::timeout(
+        std::time::Duration::from_secs(25),
+        tokio::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
+            .output(),
+    )
+    .await;
+    match output {
+        Err(_) => RestartResult {
+            ok: false,
+            message: "timeout restart runner".to_string(),
+        },
+        Ok(Err(e)) => RestartResult {
+            ok: false,
+            message: format!("gagal menjalankan powershell: {e}"),
+        },
+        Ok(Ok(out)) => {
+            let ok = out.status.success();
+            let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            RestartResult {
+                ok,
+                message: if ok {
+                    if stdout.is_empty() {
+                        "runner direstart".to_string()
+                    } else {
+                        stdout
+                    }
+                } else {
+                    format!("restart gagal: {stderr}")
+                },
+            }
+        }
+    }
 }
 
 #[cfg(test)]

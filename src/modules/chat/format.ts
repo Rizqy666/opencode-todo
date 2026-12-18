@@ -157,3 +157,38 @@ export function extractPatchedFiles(text: string | null): string[] {
   }
   return [...files];
 }
+
+export function buildChatMarkdown(
+  messages: import("@/lib/invoke").ChatMessage[],
+  title: string,
+): string {
+  const lines: string[] = [`# ${title}`, ""];
+  for (const message of messages) {
+    lines.push(message.role === "user" ? "## Kamu" : "## Assistant", "");
+    for (const part of message.parts) {
+      if (part.kind === "text" && part.text) lines.push(part.text, "");
+      else if (part.kind === "reasoning" && part.text) {
+        lines.push("> **Thought**", ...part.text.split("\n").map((line) => `> ${line}`), "");
+      } else if (part.kind === "tool") {
+        lines.push(
+          `\`\`\`tool ${part.name ?? "tool"} ${part.status ?? ""}`.trim(),
+          part.input ?? "",
+          "---",
+          part.output ?? "",
+          "```",
+          "",
+        );
+      } else if (part.kind === "patch") {
+        lines.push(
+          `**Patched ${part.text ?? ""}**`,
+          "```diff",
+          ...(part.input ?? "").split("\n").map((line) => `- ${line}`),
+          ...(part.output ?? "").split("\n").map((line) => `+ ${line}`),
+          "```",
+          "",
+        );
+      }
+    }
+  }
+  return lines.join("\n");
+}

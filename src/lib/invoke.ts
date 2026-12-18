@@ -65,6 +65,7 @@ export type Todo = {
   agent: string | null;
   status: TodoStatus;
   sortOrder: number;
+  priority: number;
   sessionId: string | null;
   outputSummary: string | null;
   error: string | null;
@@ -79,6 +80,7 @@ export type NewTodo = {
   projectDir: string;
   model: string | null;
   agent: string | null;
+  priority?: number | null;
 };
 
 export type QueueSnapshot = {
@@ -128,6 +130,10 @@ export type ChatSession = {
   createdAt: number;
   updatedAt: number;
   pinned: boolean;
+  cost: number;
+  tokensInput: number;
+  tokensOutput: number;
+  tokensCacheRead: number;
 };
 
 export type ChatAgent = {
@@ -360,4 +366,45 @@ export function chatCommand(
   delivery?: "steer" | "queue",
 ): Promise<void> {
   return invoke<void>("chat_command", { sessionId, name, text, files, delivery });
+}
+
+export type SkillsShResult = {
+  id: string;
+  name: string;
+  source: string;
+  skillId: string;
+  installs: number;
+};
+
+export type InstallResult = {
+  path: string;
+  files: number;
+};
+
+export function searchSkillsSh(query: string, limit = 20): Promise<SkillsShResult[]> {
+  return invoke<SkillsShResult[]>("extensions_search_skills", { query, limit });
+}
+
+export function installSkillSh(source: string, skillId: string): Promise<InstallResult> {
+  return invoke<InstallResult>("extensions_install_skill", { source, skillId });
+}
+
+export function backupExport(): Promise<string> {
+  return invoke<string>("backup_export");
+}
+
+export function backupImport(jsonText: string): Promise<void> {
+  return invoke<void>("backup_import", { jsonText });
+}
+
+export type FarmLog = string[];
+
+export function farmLogTail(lines = 80): Promise<string[]> {
+  return invoke<string[]>("farm_log_tail", { lines });
+}
+
+export type FarmRestartResult = { ok: boolean; message: string };
+
+export function farmRestartRunner(): Promise<FarmRestartResult> {
+  return invoke<FarmRestartResult>("farm_restart_runner");
 }

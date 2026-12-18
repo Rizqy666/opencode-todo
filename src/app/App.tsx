@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { InfoIcon, TriangleAlertIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { InfoIcon, MoonIcon, SunIcon, TriangleAlertIcon } from "lucide-react";
 
 import { AboutDialog } from "@/components/AboutDialog";
+import { CommandPalette, type PaletteAction } from "@/components/CommandPalette";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Sidebar,
@@ -26,6 +27,60 @@ import { modules } from "@/modules/registry";
 export default function App() {
   const [activeId, setActiveId] = useState(modules[0].id);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    const saved = localStorage.getItem("opencode-todo.theme");
+    return saved === "light" ? "light" : "dark";
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    localStorage.setItem("opencode-todo.theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const mod = event.ctrlKey || event.metaKey;
+      if (mod && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCmdOpen((prev) => !prev);
+        return;
+      }
+      if (mod && /^[1-9]$/.test(event.key)) {
+        const index = Number(event.key) - 1;
+        if (modules[index]) {
+          event.preventDefault();
+          setActiveId(modules[index].id);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const actions: PaletteAction[] = [
+    ...modules.map((mod) => ({
+      id: `go-${mod.id}`,
+      label: `Buka ${mod.label}`,
+      hint: "Modul",
+      icon: mod.icon,
+      run: () => setActiveId(mod.id),
+    })),
+    {
+      id: "theme",
+      label: theme === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap",
+      hint: "Tampilan",
+      icon: theme === "dark" ? SunIcon : MoonIcon,
+      run: () => setTheme((prev) => (prev === "dark" ? "light" : "dark")),
+    },
+    {
+      id: "about",
+      label: "About opencode-todo",
+      hint: "Info aplikasi",
+      icon: InfoIcon,
+      run: () => setAboutOpen(true),
+    },
+  ];
   const active = modules.find((m) => m.id === activeId) ?? modules[0];
   const ActiveView = active.view;
   const ActiveIcon = active.icon;
@@ -73,6 +128,15 @@ export default function App() {
           <SidebarFooter>
             <SidebarMenu>
               <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip={theme === "dark" ? "Tema terang" : "Tema gelap"}
+                  onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+                >
+                  {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+                  <span>{theme === "dark" ? "Tema terang" : "Tema gelap"}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
                 <SidebarMenuButton tooltip="About" onClick={() => setAboutOpen(true)}>
                   <InfoIcon />
                   <span>About</span>
@@ -108,6 +172,7 @@ export default function App() {
         </SidebarInset>
       </SidebarProvider>
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} actions={actions} />
     </Toaster>
   );
 }

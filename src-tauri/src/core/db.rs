@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS todos (
     agent TEXT,
     status TEXT NOT NULL,
     sort_order INTEGER NOT NULL,
+    priority INTEGER NOT NULL DEFAULT 1,
     session_id TEXT,
     output_summary TEXT,
     error TEXT,
@@ -52,6 +53,10 @@ pub fn open(db_path: &Path) -> Result<Connection, AppError> {
         .map_err(|e| AppError::Io(e.to_string()))?;
     conn.execute_batch(SCHEMA_V1)
         .map_err(|e| AppError::Io(e.to_string()))?;
+    let _ = conn.execute(
+        "ALTER TABLE todos ADD COLUMN priority INTEGER NOT NULL DEFAULT 1",
+        [],
+    );
     let now = chrono::Utc::now().to_rfc3339();
     conn.execute(
         "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (1, ?1)",

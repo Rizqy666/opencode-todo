@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { FolderIcon, PlusIcon, PlayIcon, PauseIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FolderIcon, PlusIcon, PlayIcon, PauseIcon, ZapIcon, ZapOffIcon } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 
 import { PageHeader } from "@/components/PageHeader";
@@ -23,6 +23,7 @@ import {
   type QueueSnapshot,
   type Todo,
 } from "@/lib/invoke";
+import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { COLUMNS, itemsForColumn, movePendingIds } from "./board";
 import { TodoCard } from "./TodoCard";
@@ -39,6 +40,10 @@ export default function TodoView() {
   const [formOpen, setFormOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [autoRun, setAutoRun] = useState(
+    () => localStorage.getItem("opencode-todo.todo.autoRun") === "1",
+  );
+  const previousStatus = useRef(new Map<string, string>());
 
   const load = useCallback(async () => {
     if (!isTauri()) {
@@ -47,6 +52,14 @@ export default function TodoView() {
     }
     try {
       const [list, snap] = await Promise.all([todoList(), todoQueueStatus()]);
+      const prev = previousStatus.current;
+      for (const todo of list) {
+        const before = prev.get(todo.id);
+        if (before === "running" && ["done", "failed", "blocked"].includes(todo.status)) {
+          void notify(`Todo ${todo.status}`, todo.title);
+        }
+        prev.set(todo.id, todo.status);
+      }
       setTodos(list);
       setQueue(snap);
       setError(null);
@@ -82,6 +95,9 @@ export default function TodoView() {
 
   const add = async (input: NewTodo) => {
     await todoAdd(input);
+    if (autoRun && !queue.running) {
+      await todoQueueStart();
+    }
     await load();
   };
 
@@ -113,6 +129,18 @@ export default function TodoView() {
         title="Todo"
         description="Antrean tugas yang dieksekusi hop berurutan (1 dalam satu waktu)."
       >
+        <Button
+          variant={autoRun ? "default" : "outline"}
+          size="sm"
+          onClick={() => {
+            const next = !autoRun;
+            setAutoRun(next);
+            localStorage.setItem("opencode-todo.todo.autoRun", next ? "1" : "0");
+          }}
+        >
+          {autoRun ? <ZapIcon data-icon="inline-start" /> : <ZapOffIcon data-icon="inline-start" />}
+          Auto-run
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setFormOpen(true)}>
           <PlusIcon data-icon="inline-start" />
           Todo baru
