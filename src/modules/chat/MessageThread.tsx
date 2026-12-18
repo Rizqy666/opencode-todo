@@ -26,7 +26,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
+import {
+  Message,
+  MessageAvatar,
+  MessageContent,
+  MessageFooter,
+  MessageHeader,
+} from "@/components/ui/message";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   MessageScroller,
@@ -47,6 +53,7 @@ import {
   TraceTitle,
   TraceDescription,
 } from "@/components/ui/trace";
+import { useAppSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import type { ChatMessage, MessagePart } from "@/lib/invoke";
 import { Markdown } from "./Markdown";
@@ -91,7 +98,8 @@ function TextBlocks({ text }: { text: string }) {
 }
 
 function ReasoningBlock({ part }: { part: MessagePart }) {
-  const [open, setOpen] = useState(false);
+  const settings = useAppSettings();
+  const [open, setOpen] = useState(settings.reasoningBlocks === "expanded");
   const text = part.text ?? "";
   const firstLine = text.split("\n").find((line) => line.trim() !== "") ?? "";
   return (
@@ -106,7 +114,7 @@ function ReasoningBlock({ part }: { part: MessagePart }) {
             {part.durationMs !== null && (
               <TraceDescription>{formatDuration(part.durationMs)}</TraceDescription>
             )}
-            {!open && firstLine && (
+            {!open && settings.reasoningBlocks === "preview" && firstLine && (
               <TraceDescription className="max-w-[38ch] truncate">{firstLine}</TraceDescription>
             )}
           </TraceLine>
@@ -122,10 +130,15 @@ function ReasoningBlock({ part }: { part: MessagePart }) {
 }
 
 function ToolBlock({ part }: { part: MessagePart }) {
+  const settings = useAppSettings();
   const patched = extractPatchedFiles(part.output);
+  const defaultOpen =
+    part.name === "execute"
+      ? settings.terminalBlocks === "expanded"
+      : settings.mcpToolBlocks === "expanded";
   return (
     <Trace>
-      <TraceCollapsible>
+      <TraceCollapsible defaultOpen={defaultOpen}>
         <TraceCollapsibleTrigger>
           <TraceLine
             status={
@@ -202,10 +215,11 @@ function PatchBlock({ part }: { part: MessagePart }) {
   const shortPath = path.split(/[\\/]/).slice(-3).join("/");
   const removedLines = part.input ? part.input.split("\n").length : 0;
   const addedLines = part.output ? part.output.split("\n").length : 0;
+  const settings = useAppSettings();
   const rows = diffRows(part.input ?? "", part.output ?? "");
   return (
     <Trace>
-      <TraceCollapsible>
+      <TraceCollapsible defaultOpen={settings.codeEditBlocks === "expanded"}>
         <TraceCollapsibleTrigger>
           <TraceLine className="flex-wrap">
             <TraceIcon>
@@ -319,6 +333,7 @@ function MessageBody({ message }: { message: ChatMessage }) {
 }
 
 export function MessageThread({ messages, waiting, loading = false, diff }: MessageThreadProps) {
+  const settings = useAppSettings();
   const containerRef = useRef<HTMLDivElement>(null);
   const atBottomRef = useRef(true);
   const lastCountRef = useRef(0);
@@ -473,6 +488,9 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
                       <MessageContent>
                         {isUser ? (
                           <>
+                            <MessageHeader className="justify-end px-3">
+                              {settings.username || "Kamu"}
+                            </MessageHeader>
                             <Bubble variant="secondary" align="end">
                               <BubbleContent>
                                 <MessageBody message={first} />
@@ -503,7 +521,9 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
                                   last.agent,
                                   formatModelLabel(last.modelProvider, last.modelId),
                                   formatDuration(last.durationMs),
-                                  formatRate(last.tokensOutput, last.durationMs),
+                                  settings.showTokenThroughput
+                                    ? formatRate(last.tokensOutput, last.durationMs)
+                                    : "",
                                 ]
                                   .filter(Boolean)
                                   .join(" · ")}

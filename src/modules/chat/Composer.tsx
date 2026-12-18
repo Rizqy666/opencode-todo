@@ -54,6 +54,7 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<Attachment[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const commandQuery =
     text.startsWith("/") && !text.slice(1).includes(" ") ? text.slice(1).toLowerCase() : null;
@@ -63,9 +64,7 @@ export function Composer({
       : commands.filter((command) => command.name.toLowerCase().includes(commandQuery)).slice(0, 8);
   const hasContent = text.trim() !== "" || files.length > 0;
 
-  const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
-    const picked = Array.from(event.target.files ?? []);
-    event.target.value = "";
+  const processFiles = async (picked: File[]) => {
     if (picked.length === 0) return;
     setFileError(null);
     if (files.length + picked.length > MAX_FILES) {
@@ -85,6 +84,12 @@ export function Composer({
       }
     }
     if (accepted.length > 0) setFiles((prev) => [...prev, ...accepted]);
+  };
+
+  const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    await processFiles(picked);
   };
 
   const removeFile = (index: number) => {
@@ -121,8 +126,28 @@ export function Composer({
   };
 
   return (
-    <form onSubmit={onSubmit} className="shrink-0 px-3 pt-2 pb-3">
-      <div className="flex flex-col gap-2 rounded-2xl border bg-background p-2 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+    <form
+      onSubmit={onSubmit}
+      className="shrink-0 px-3 pt-2 pb-3"
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes("Files")) {
+          event.preventDefault();
+          setDragging(true);
+        }
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        void processFiles(Array.from(event.dataTransfer.files ?? []));
+      }}
+    >
+      <div
+        className={
+          "flex flex-col gap-2 rounded-2xl border bg-background p-2 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20 " +
+          (dragging ? "border-primary ring-3 ring-primary/20" : "")
+        }
+      >
         {commandMatches.length > 0 && (
           <div className="flex max-h-44 flex-col gap-0.5 overflow-y-auto rounded-lg border bg-popover p-1">
             {commandMatches.map((command) => (
@@ -194,7 +219,20 @@ export function Composer({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={running ? "Hop sedang bekerja — pesan akan masuk queue…" : placeholder}
+            onPaste={(event) => {
+              const pasted = Array.from(event.clipboardData.files ?? []);
+              if (pasted.length > 0) {
+                event.preventDefault();
+                void processFiles(pasted);
+              }
+            }}
+            placeholder={
+              dragging
+                ? "Lepaskan file untuk melampirkan…"
+                : running
+                  ? "Hop sedang bekerja — pesan akan masuk queue…"
+                  : placeholder
+            }
             className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
             disabled={disabled || busy}
           />
@@ -229,7 +267,7 @@ export function Composer({
             ? hasContent
               ? "Pesan baru akan masuk queue"
               : "Hop bekerja · klik spinner untuk stop"
-            : "Enter kirim · Shift+Enter baris baru · lampiran didukung"}
+            : "Enter kirim · Shift+Enter baris baru · drag/paste lampiran"}
         </span>
         <span className="font-mono">hop</span>
       </div>

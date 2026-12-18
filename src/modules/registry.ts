@@ -5,6 +5,7 @@ import {
   MessageSquare,
   Puzzle,
   Server,
+  SettingsIcon,
   Sprout,
   type LucideIcon,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import ExtensionsView from "./extensions/view";
 import FarmView from "./farm/view";
 import OverviewView from "./overview/view";
 import ServiceView from "./service/view";
+import SettingsView from "./settings/view";
 import TodoView from "./todo/view";
 
 export type ModuleManifest = {
@@ -30,4 +32,5 @@ export const modules: ModuleManifest[] = [
   { id: "farm", label: "Farm", icon: Sprout, view: FarmView },
   { id: "extensions", label: "Extensions", icon: Puzzle, view: ExtensionsView },
   { id: "service", label: "Service", icon: Server, view: ServiceView },
+  { id: "settings", label: "Settings", icon: SettingsIcon, view: SettingsView },
 ];

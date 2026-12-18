@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { InfoIcon, MoonIcon, SunIcon, TriangleAlertIcon } from "lucide-react";
+import { InfoIcon, KeyboardIcon, MoonIcon, SunIcon, TriangleAlertIcon } from "lucide-react";
 
 import { AboutDialog } from "@/components/AboutDialog";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ShortcutDialog } from "@/components/ShortcutDialog";
 import { CommandPalette, type PaletteAction } from "@/components/CommandPalette";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -21,18 +23,40 @@ import {
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/toast";
 import appIcon from "@/assets/app-icon.svg";
-import { isTauri } from "@/lib/invoke";
+import { backupExport, isTauri } from "@/lib/invoke";
+import { useAppSettings } from "@/lib/settings";
 import { modules } from "@/modules/registry";
 
 export default function App() {
   const [activeId, setActiveId] = useState(modules[0].id);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const settings = useAppSettings();
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     const saved = localStorage.getItem("opencode-todo.theme");
     return saved === "light" ? "light" : "dark";
   });
   const firstThemeRun = useRef(true);
+
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${settings.fontSize}px`;
+  }, [settings.fontSize]);
+
+  useEffect(() => {
+    if (!settings.dailyBackup || !isTauri()) return undefined;
+    const today = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem("opencode-todo.backup.lastDate") === today) return undefined;
+    const timer = window.setTimeout(() => {
+      backupExport()
+        .then((payload) => {
+          localStorage.setItem("opencode-todo.backup.daily", payload);
+          localStorage.setItem("opencode-todo.backup.lastDate", today);
+        })
+        .catch(() => {});
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [settings.dailyBackup]);
 
   useEffect(() => {
     const element = document.documentElement;
@@ -50,6 +74,11 @@ export default function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const mod = event.ctrlKey || event.metaKey;
+      if (mod && event.key === "/") {
+        event.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
       if (mod && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setCmdOpen((prev) => !prev);
@@ -81,6 +110,13 @@ export default function App() {
       hint: "Tampilan",
       icon: theme === "dark" ? SunIcon : MoonIcon,
       run: () => setTheme((prev) => (prev === "dark" ? "light" : "dark")),
+    },
+    {
+      id: "shortcuts",
+      label: "Keyboard shortcuts",
+      hint: "Ctrl+/",
+      icon: KeyboardIcon,
+      run: () => setShortcutsOpen(true),
     },
     {
       id: "about",
@@ -175,13 +211,16 @@ export default function App() {
               </div>
             )}
             <div className="min-h-0 flex-1 overflow-auto p-5">
-              <ActiveView />
+              <ErrorBoundary>
+                <ActiveView />
+              </ErrorBoundary>
             </div>
           </div>
         </SidebarInset>
       </SidebarProvider>
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} actions={actions} />
+      <ShortcutDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </Toaster>
   );
 }

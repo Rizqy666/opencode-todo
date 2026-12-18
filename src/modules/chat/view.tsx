@@ -48,6 +48,7 @@ import { BackgroundDialog } from "./BackgroundDialog";
 import { ChatToolbar } from "./ChatToolbar";
 import { buildChatMarkdown } from "./format";
 import { notify } from "@/lib/notify";
+import { useAppSettings } from "@/lib/settings";
 import { Composer } from "./Composer";
 import { DiffDialog } from "./DiffDialog";
 import { MessageThread } from "./MessageThread";
@@ -93,6 +94,8 @@ export default function ChatView() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
+  const settings = useAppSettings();
+  const warnedContext = useRef<Set<string>>(new Set());
   const chatRootRef = useRef<HTMLDivElement>(null);
   const [recentSessionId, setRecentSessionId] = useState<string | null>(null);
   const didAutoOpen = useRef(false);
@@ -241,6 +244,17 @@ export default function ChatView() {
       void unlisten.then((fn) => fn());
     };
   }, [activeId, search]);
+
+  useEffect(() => {
+    if (!activeId || !usage || usage.limit <= 0) return;
+    const percent = usage.estimatedTotal / usage.limit;
+    const level = percent >= 0.95 ? "95" : percent >= 0.8 ? "80" : null;
+    if (!level) return;
+    const key = `${activeId}:${level}`;
+    if (warnedContext.current.has(key)) return;
+    warnedContext.current.add(key);
+    void notify(`Konteks ${Math.round(percent * 100)}%`, "Sesi mendekati batas konteks.");
+  }, [activeId, usage]);
 
   const active = sessions.find((s) => s.id === activeId) ?? null;
 
@@ -620,6 +634,11 @@ export default function ChatView() {
               <Button variant="secondary" size="sm" onClick={() => selectSession(recentSession.id)}>
                 Lanjutkan: {recentSession.title}
               </Button>
+            )}
+            {settings.showShortcutHints && (
+              <p className="text-center text-[11px] text-muted-foreground">
+                Ctrl+K palette · Ctrl+/ shortcuts · Shift+Tab reasoning · Ctrl+V tempel gambar
+              </p>
             )}
             <div className="flex w-full flex-col">
               <Composer
