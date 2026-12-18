@@ -246,6 +246,19 @@ export default function ChatView() {
   }, [activeId, search]);
 
   useEffect(() => {
+    if (!activeId || settings.budgetUsd <= 0) return;
+    const cost = sessions.find((session) => session.id === activeId)?.cost ?? 0;
+    if (cost <= settings.budgetUsd) return;
+    const key = `${activeId}:budget`;
+    if (warnedContext.current.has(key)) return;
+    warnedContext.current.add(key);
+    void notify(
+      "Budget sesi terlampaui",
+      `Biaya sesi $ ${cost.toFixed(4)} > $ ${settings.budgetUsd}`,
+    );
+  }, [activeId, sessions, settings.budgetUsd]);
+
+  useEffect(() => {
     if (!activeId || !usage || usage.limit <= 0) return;
     const percent = usage.estimatedTotal / usage.limit;
     const level = percent >= 0.95 ? "95" : percent >= 0.8 ? "80" : null;
@@ -375,6 +388,21 @@ export default function ChatView() {
     };
     rootElement.addEventListener("pointerdown", onPointerDown, true);
     return () => rootElement.removeEventListener("pointerdown", onPointerDown, true);
+  }, []);
+
+  useEffect(() => {
+    const apply = () => {
+      const id = localStorage.getItem("opencode-todo.chat.pendingSession");
+      if (!id) return;
+      localStorage.removeItem("opencode-todo.chat.pendingSession");
+      setActiveId(id);
+      setMessages([]);
+      setUsage(null);
+      setError(null);
+    };
+    apply();
+    window.addEventListener("opencode-todo.open-session", apply);
+    return () => window.removeEventListener("opencode-todo.open-session", apply);
   }, []);
 
   const send = async (text: string, files: ChatFileInput[] = []) => {

@@ -178,6 +178,20 @@ export default function SettingsView() {
               checked={settings.showAutoApprovalReason}
               onChange={(next) => setSetting("showAutoApprovalReason", next)}
             />
+            <div className="flex flex-col gap-1.5 border-b py-3">
+              <span className="text-sm font-medium">Budget per sesi (USD)</span>
+              <span className="text-xs text-muted-foreground">
+                0 = nonaktif. Notifikasi saat biaya sesi melewati batas.
+              </span>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                value={settings.budgetUsd}
+                onChange={(event) => setSetting("budgetUsd", Number(event.target.value) || 0)}
+                className="max-w-32"
+              />
+            </div>
             <SwitchRow
               label="Backup harian"
               description="Simpan backup workspace & setting sekali sehari."

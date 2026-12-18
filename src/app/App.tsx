@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { InfoIcon, KeyboardIcon, MoonIcon, SunIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  InfoIcon,
+  KeyboardIcon,
+  MessageSquareIcon,
+  MoonIcon,
+  SunIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 
 import { AboutDialog } from "@/components/AboutDialog";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -23,7 +30,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/toast";
 import appIcon from "@/assets/app-icon.svg";
-import { backupExport, isTauri } from "@/lib/invoke";
+import { backupExport, chatListSessions, isTauri } from "@/lib/invoke";
 import { useAppSettings } from "@/lib/settings";
 import { modules } from "@/modules/registry";
 
@@ -219,7 +226,29 @@ export default function App() {
         </SidebarInset>
       </SidebarProvider>
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
-      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} actions={actions} />
+      <CommandPalette
+        open={cmdOpen}
+        onOpenChange={setCmdOpen}
+        actions={actions}
+        searchSessions={async (query) => {
+          try {
+            const sessions = await chatListSessions(query);
+            return sessions.slice(0, 8).map((session) => ({
+              id: `session-${session.id}`,
+              label: session.title,
+              hint: session.directory ?? session.model ?? "sesi",
+              icon: MessageSquareIcon,
+              run: () => {
+                setActiveId("chat");
+                localStorage.setItem("opencode-todo.chat.pendingSession", session.id);
+                window.dispatchEvent(new Event("opencode-todo.open-session"));
+              },
+            }));
+          } catch {
+            return [];
+          }
+        }}
+      />
       <ShortcutDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </Toaster>
   );

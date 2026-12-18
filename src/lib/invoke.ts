@@ -414,3 +414,18 @@ export type FarmRestartResult = { ok: boolean; message: string };
 export function farmRestartRunner(): Promise<FarmRestartResult> {
   return invoke<FarmRestartResult>("farm_restart_runner");
 }
+
+export type PoolKey = { provider: string; masked: string; active: boolean };
+export type PoolStatus = {
+  total: number;
+  thk: number;
+  other: number;
+  keys: PoolKey[];
+  guardBad: string[];
+  poolFile: string;
+  guardFile: string;
+};
+
+export function getPoolStatus(): Promise<PoolStatus> {
+  return invoke<PoolStatus>("pool_status");
+}

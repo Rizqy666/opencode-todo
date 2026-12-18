@@ -16,6 +16,7 @@ export type AppSettings = {
   mcpToolBlocks: BlockMode;
   preset: string;
   dailyBackup: boolean;
+  budgetUsd: number;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -31,6 +32,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   mcpToolBlocks: "collapsed",
   preset: "comfortable",
   dailyBackup: true,
+  budgetUsd: 0,
 };
 
 const STORAGE_KEY = "opencode-todo.settings.v1";
