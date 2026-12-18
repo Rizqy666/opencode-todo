@@ -8,7 +8,8 @@ Repo: `https://github.com/Rizqy666/opencode-todo.git` (branch kerja: `main`).
 
 ## 0. RINGKAS PROYEK
 
-- Aplikasi **desktop modular** untuk mengelola `opencode-hop` (sebelumnya CLI-only): layanan hop, rotasi akun multi-account, farm TokenHarbor, guard/keykeeper, sesi, dan log. Untuk operator tunggal di mesin Windows ini.
+- Aplikasi **desktop modular** untuk `opencode-hop` (sebelumnya CLI-only): chat/sesi hop, layanan hop, rotasi akun multi-account, farm TokenHarbor, guard/keykeeper, log — **plus extension manager** untuk menambah/mematikan **skill, MCP server, dan plugin** layaknya OpenCode desktop. Untuk operator tunggal di mesin Windows ini.
+- **Definisi "modular" di proyek ini:** pengguna bisa menambah, mengatur, dan **on/off** ekstensi (skills, MCP, plugins, agents/commands) tanpa edit file manual; di sisi internal, tiap panel bawaan juga berupa modul folder mandiri (manifest + service + view).
 - Stack: **Electron + React + TypeScript + Vite + Tailwind CSS v4** (usulan awal; versi exact dibaca dari `package.json` setelah scaffold; belum di-scaffold). Modul utama di Electron main, UI di renderer, komunikasi lewat IPC bertipe.
 - Sumber kebenaran fitur: `docs/PRD.md` (belum ada — wajib dibuat sebelum fitur pertama). Kalau kode berbeda dari dokumen itu, dokumen menang sampai user memutuskan lain.
 - **Sudah ada:** repo git kosong (branch `main`, remote `origin`), `AGENTS.md` ini.
@@ -153,10 +154,24 @@ Maksimal 5 baris: apa yang berubah, status test/typecheck/build, next step. Jang
 - Ikuti konvensi Electron/React sebelum membuat abstraksi baru.
 
 ### Arsitektur Modular (WAJIB)
+Ada **dua lapis modularitas** yang keduanya wajib:
+
+**A. Modul internal (panel bawaan)**
 - Struktur: `src/main/core/` (registry, ipc router, log, paths) dan `src/main/modules/<nama>/`; renderer: `src/renderer/modules/<nama>/`.
 - Satu modul = folder mandiri berisi minimal: `manifest.ts` (id, label, versi, channel IPC yang dipakai, komponen view), `service.ts` (logika main process), `view.tsx` (UI). Modul tidak boleh import langsung modul lain; komunikasi lewat `core` atau IPC event bertipe.
-- Daftar modul initial (sesuai PRD, bukan final): `service`, `pool`, `rotation`, `farm`, `sessions`, `logs`, `settings`.
+- Daftar modul initial (sesuai PRD, bukan final): `chat`, `extensions`, `service`, `pool`, `rotation`, `farm`, `logs`, `settings`.
 - Tambah modul baru = tambah folder + daftar di registry; tidak boleh ada `if` hardcoded nama modul di core.
+
+**B. Ekstensi pengguna (on/off + tambah) — inti fitur "modular"**
+- Modul `extensions` memindai dan mengelola sumber ekstensi hop yang nyata di mesin ini:
+  - **Skills**: `~/.config/opencode/skills/<id>/SKILL.md` (+ skill project `.opencode/skills` bila ada).
+  - **MCP server**: `~/.config/opencode/opencode.json` → key `mcp.<id>` (bentuk: `command`, `type`, dst).
+  - **Plugins**: `~/.config/opencode/opencode.json` → `plugins[]` (`package`, `options`) dan `~/.config/opencode/plugins/*`.
+  - **Agents/commands**: `~/.config/opencode/agents/` (dan folder terkait di config).
+- Aksi yang didukung: list (status aktif/nonaktif), tambah (import folder skill / tambah entri MCP / daftarkan plugin), on/off, hapus (dengan konfirmasi).
+- **Cara on/off yang benar**: jangan hapus data asli. Nonaktifkan dengan menyimpan salinan/entri di state aplikasi + menulis ulang config hop secara atomik setelah backup (`opencode.json.bak-<timestamp>`), atau memindahkan folder skill ke lokasi nonaktif yang dikelola app. Satu mekanisme dipilih dan didokumentasikan di `docs/ARCHITECTURE.md`; jangan campur dua mekanisme.
+- **Batasan hop yang wajib ditampilkan di UI**: config + plugin dibaca saat service start, belum ada hot-reload. Setelah on/off, UI harus bilang "butuh restart service hop" dan menawarkan restart hanya lewat aksi eksplisit user (dengan konfirmasi; jangan restart dari dalam proses hop).
+- Semua penulisan config: backup dulu, tulis atomik (temp file + rename), validasi JSON sebelum menyimpan, dan jangan pernah menimpa key lain yang tidak terkait.
 
 ### Batas Ukuran File
 | Tipe | Batas | Hard Limit |
@@ -318,6 +333,8 @@ src/
     index.ts            # entry Electron main, window, lifecycle
     core/               # paths, logger, ipc router, module registry, redact
     modules/            # satu folder per modul: manifest.ts, service.ts, ipc.ts
+      chat/
+      extensions/
       service/
       pool/
       rotation/
@@ -354,6 +371,8 @@ docs/
   - Jangan restart service hop dari dalam proses yang dijalaninya; restart hanya aksi eksplisit user.
   - Perubahan config hop/plugin baru aktif setelah restart service.
 - **Roadmap modul (usulan, tunggu PRD):**
+  0. `chat` — sesi percakapan hop (daftar sesi, stream jawaban, model/combo), inti "opencode desktop".
+  0b. `extensions` — list/tambah/on-off/hapus skills, MCP, plugins, agents; backup + atomic config rewrite + penanda butuh restart.
   1. `service` — status, start/stop/restart/reload (dengan konfirmasi), API provider aktif.
   2. `pool` — daftar key (masked), jumlah, status cooldown/aktif, sumber harvest.
   3. `rotation` — status plugin v2, guard state, force rotate, riwayat rotasi.
@@ -363,7 +382,9 @@ docs/
   7. `settings` — path hop, kredensial service (masked), preferensi UI.
 - **Pertanyaan yang masih terbuka** (jangan menebak; tanya user):
   - Stack final: Electron (rekomendasi — bisa langsung import helper Node/hop) vs Tauri 2 (lebih ringan, butuh sidecar Node untuk helper)?
-  - `docs/PRD.md` belum ada — modul mana yang masuk MVP?
+  - `docs/PRD.md` belum ada — modul mana yang masuk MVP (chat + extensions dulu, atau kontrol hop dulu)?
+  - Mekanisme on/off ekstensi: tulis ulang `opencode.json` + pindah folder skill nonaktif (rekomendasi) vs overlay config terpisah?
+  - Apakah chat memakai API/service hop yang sama (sesi yang sama dengan TUI) atau perlu sesi terpisah?
   - Apakah app boleh menulis ke pool file/hop (aksi mutasi) di MVP, atau read-only + kontrol proses dulu?
   - Desain/palet belum ditentukan.
 - **Desain** mengikuti `DESIGN.md` setelah dibuat.
