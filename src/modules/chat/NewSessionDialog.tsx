@@ -1,0 +1,84 @@
+import { useState, type FormEvent } from "react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+
+type NewSessionDialogProps = {
+  open: boolean;
+  onClose: () => void;
+  onCreate: (title: string | null, directory: string | null) => Promise<void>;
+};
+
+export function NewSessionDialog({ open, onClose, onCreate }: NewSessionDialogProps) {
+  const [title, setTitle] = useState("");
+  const [directory, setDirectory] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      await onCreate(title.trim() || null, directory.trim() || null);
+      setTitle("");
+      setDirectory("");
+      onClose();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Sesi baru</DialogTitle>
+          <DialogDescription>Buat sesi percakapan baru dengan hop.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+          <FieldGroup className="gap-3">
+            <Field>
+              <FieldLabel htmlFor="session-title">Judul</FieldLabel>
+              <Input
+                id="session-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Opsional"
+                autoFocus
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="session-dir">Folder project</FieldLabel>
+              <Input
+                id="session-dir"
+                value={directory}
+                onChange={(e) => setDirectory(e.target.value)}
+                placeholder="D:\\laragon\\www\\app"
+              />
+              <FieldDescription>Kosongkan untuk memakai folder default service.</FieldDescription>
+            </Field>
+          </FieldGroup>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Batal
+            </Button>
+            <Button type="submit" disabled={busy}>
+              {busy && <Spinner data-icon="inline-start" />}
+              Buat sesi
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

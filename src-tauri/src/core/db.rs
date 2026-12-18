@@ -1,0 +1,59 @@
+use std::fs;
+use std::path::Path;
+
+use rusqlite::Connection;
+
+use crate::core::error::AppError;
+
+pub(crate) const SCHEMA_V1: &str = r#"
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY,
+    applied_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS todos (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    project_dir TEXT NOT NULL,
+    model TEXT,
+    agent TEXT,
+    status TEXT NOT NULL,
+    sort_order INTEGER NOT NULL,
+    session_id TEXT,
+    output_summary TEXT,
+    error TEXT,
+    created_at TEXT NOT NULL,
+    started_at TEXT,
+    finished_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_todos_status_order ON todos (status, sort_order);
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+"#;
+
+pub fn open(db_path: &Path) -> Result<Connection, AppError> {
+    if let Some(parent) = db_path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let conn = Connection::open(db_path).map_err(|e| AppError::Io(e.to_string()))?;
+    conn.execute_batch("PRAGMA journal_mode=WAL;")
+        .map_err(|e| AppError::Io(e.to_string()))?;
+    conn.execute_batch(SCHEMA_V1)
+        .map_err(|e| AppError::Io(e.to_string()))?;
+    let now = chrono::Utc::now().to_rfc3339();
+    conn.execute(
+        "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (1, ?1)",
+        [now],
+    )
+    .map_err(|e| AppError::Io(e.to_string()))?;
+    Ok(conn)
+}
+
+pub fn get_setting(conn: &Connection, key: &str) -> Option<String> {
+    conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+        row.get::<_, String>(0)
+    })
+    .ok()
+}

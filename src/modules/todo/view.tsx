@@ -1,0 +1,199 @@
+import { useCallback, useEffect, useState } from "react";
+import { PlusIcon, PlayIcon, PauseIcon } from "lucide-react";
+import { listen } from "@tauri-apps/api/event";
+
+import { PageHeader } from "@/components/PageHeader";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import {
+  isTauri,
+  todoAdd,
+  todoDelete,
+  todoList,
+  todoQueuePause,
+  todoQueueStart,
+  todoQueueStatus,
+  todoReorder,
+  todoRetry,
+  type NewTodo,
+  type QueueSnapshot,
+  type Todo,
+} from "@/lib/invoke";
+import { cn } from "@/lib/utils";
+import { COLUMNS, itemsForColumn, movePendingIds } from "./board";
+import { TodoCard } from "./TodoCard";
+import { TodoForm } from "./TodoForm";
+
+const EMPTY_QUEUE: QueueSnapshot = { running: false, paused: false, current: null };
+const MAX_PROGRESS_LINES = 150;
+
+export default function TodoView() {
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [queue, setQueue] = useState<QueueSnapshot>(EMPTY_QUEUE);
+  const [progress, setProgress] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!isTauri()) return;
+    try {
+      const [list, snap] = await Promise.all([todoList(), todoQueueStatus()]);
+      setTodos(list);
+      setQueue(snap);
+      setError(null);
+    } catch (err: unknown) {
+      setError(String(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    const initial = window.setTimeout(() => void load(), 0);
+    const unlistenChanged = listen("todo:changed", () => void load());
+    const unlistenProgress = listen<{ id: string; line: string }>("todo:progress", (event) => {
+      setProgress((prev) => [...prev.slice(-(MAX_PROGRESS_LINES - 1)), event.payload.line]);
+    });
+    return () => {
+      window.clearTimeout(initial);
+      void unlistenChanged.then((fn) => fn());
+      void unlistenProgress.then((fn) => fn());
+    };
+  }, [load]);
+
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      await load();
+    } catch (err: unknown) {
+      setError(String(err));
+    }
+  };
+
+  const add = async (input: NewTodo) => {
+    await todoAdd(input);
+    await load();
+  };
+
+  const movePending = async (todo: Todo, delta: number) => {
+    const ids = movePendingIds(todos, todo.id, delta);
+    if (!ids) return;
+    await run(() => todoReorder(ids));
+  };
+
+  const pendingCount = todos.filter((t) => t.status === "pending").length;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      <PageHeader
+        title="Todo"
+        description="Antrean tugas yang dieksekusi hop berurutan (1 dalam satu waktu)."
+      >
+        <Button variant="outline" size="sm" onClick={() => setFormOpen(true)}>
+          <PlusIcon data-icon="inline-start" />
+          Todo baru
+        </Button>
+        <Button
+          size="sm"
+          disabled={queue.running || pendingCount === 0}
+          onClick={() => void run(() => todoQueueStart())}
+        >
+          <PlayIcon data-icon="inline-start" />
+          {queue.running ? (queue.paused ? "Dijeda" : "Berjalan…") : "Start antrean"}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!queue.running || queue.paused}
+          onClick={() => void run(() => todoQueuePause())}
+        >
+          <PauseIcon data-icon="inline-start" />
+          Pause
+        </Button>
+      </PageHeader>
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertTitle>Aksi gagal</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {queue.paused && (
+        <Alert>
+          <AlertTitle>Antrean dijeda</AlertTitle>
+          <AlertDescription>
+            Todo yang sedang berjalan diselesaikan dulu, lalu antrean berhenti.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-2">
+        {COLUMNS.map((column) => {
+          const items = itemsForColumn(todos, column);
+          return (
+            <Card key={column.id} className="min-h-0 w-[290px] min-w-[260px] flex-1 gap-0 py-0">
+              <CardHeader className="border-b px-3 py-2.5">
+                <CardTitle className="flex items-center justify-between text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                  <span
+                    className={cn(
+                      column.id === "running" && "text-primary",
+                      column.id === "done" && "text-primary",
+                      column.id === "failed" && "text-destructive",
+                    )}
+                  >
+                    {column.label}
+                  </span>
+                  <Badge variant="secondary">{items.length}</Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+                {column.id === "running" && progress.length > 0 && (
+                  <pre className="max-h-36 overflow-auto rounded-lg bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap text-muted-foreground">
+                    {progress.join("\n")}
+                  </pre>
+                )}
+                {items.length === 0 && (
+                  <p className="px-1 py-3 text-xs text-muted-foreground">Kosong.</p>
+                )}
+                {items.map((todo) => (
+                  <TodoCard
+                    key={todo.id}
+                    todo={todo}
+                    onMoveUp={
+                      todo.status === "pending" ? () => void movePending(todo, -1) : undefined
+                    }
+                    onMoveDown={
+                      todo.status === "pending" ? () => void movePending(todo, 1) : undefined
+                    }
+                    canMoveUp={column.id === "queue" && items.indexOf(todo) > 0}
+                    canMoveDown={column.id === "queue" && items.indexOf(todo) < items.length - 1}
+                    onRetry={() => void run(() => todoRetry(todo.id))}
+                    onDelete={() => setDeleteId(todo.id)}
+                  />
+                ))}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <TodoForm open={formOpen} onAdd={add} onClose={() => setFormOpen(false)} />
+      <ConfirmDialog
+        open={deleteId !== null}
+        title="Hapus todo"
+        message="Hapus todo ini dari antrean? Aksi ini tidak bisa dibatalkan."
+        confirmLabel="Hapus"
+        danger
+        onConfirm={() => {
+          const id = deleteId;
+          setDeleteId(null);
+          if (id) void run(() => todoDelete(id));
+        }}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
+  );
+}

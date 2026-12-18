@@ -1,0 +1,240 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  GlobeIcon,
+  KeyRoundIcon,
+  PlayIcon,
+  RefreshCwIcon,
+  RotateCwIcon,
+  ServerIcon,
+  SquareIcon,
+} from "lucide-react";
+
+import { PageHeader } from "@/components/PageHeader";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast";
+import {
+  getServiceStatus,
+  runServiceAction,
+  type ServiceAction,
+  type ServiceStatus,
+} from "@/lib/invoke";
+
+type PendingAction = ServiceAction | null;
+
+const ACTIONS: {
+  action: ServiceAction;
+  label: string;
+  danger: boolean;
+  message: string;
+  icon: typeof PlayIcon;
+}[] = [
+  {
+    action: "start",
+    label: "Start",
+    danger: false,
+    message: "Start service hop sekarang?",
+    icon: PlayIcon,
+  },
+  {
+    action: "restart",
+    label: "Restart",
+    danger: true,
+    message: "Restart service hop? Sesi hop yang berjalan akan terputus sebentar.",
+    icon: RotateCwIcon,
+  },
+  {
+    action: "stop",
+    label: "Stop",
+    danger: true,
+    message: "Stop service hop? Chat dan todo yang berjalan akan berhenti.",
+    icon: SquareIcon,
+  },
+];
+
+export default function ServiceView() {
+  const [status, setStatus] = useState<ServiceStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingAction>(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await getServiceStatus();
+      setStatus(next);
+      setError(null);
+    } catch (err: unknown) {
+      setError(String(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    const initial = window.setTimeout(() => void refresh(), 0);
+    const timer = window.setInterval(() => void refresh(), 5000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
+  }, [refresh]);
+
+  const runAction = async (action: ServiceAction) => {
+    setPending(null);
+    setBusy(true);
+    try {
+      const result = await runServiceAction(action);
+      if (result.ok) {
+        toast.add({ title: "Service", description: result.message, type: "success" });
+      } else {
+        toast.add({ title: "Service gagal", description: result.message, type: "error" });
+      }
+    } catch (err: unknown) {
+      toast.add({ title: "Service gagal", description: String(err), type: "error" });
+    } finally {
+      setBusy(false);
+      void refresh();
+    }
+  };
+
+  const pendingMeta = ACTIONS.find((a) => a.action === pending);
+
+  return (
+    <div className="flex max-w-4xl flex-col gap-5">
+      <PageHeader title="Service" description="Status service hop lokal dan kontrol lifecycle.">
+        <Button variant="outline" size="sm" onClick={() => void refresh()}>
+          <RefreshCwIcon data-icon="inline-start" />
+          Refresh
+        </Button>
+      </PageHeader>
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertTitle>Gagal memuat status</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ServerIcon className="size-4 text-muted-foreground" />
+            Service hop
+            {status && (
+              <Badge variant={status.online ? "default" : "destructive"}>
+                {status.online ? "Online" : "Offline"}
+              </Badge>
+            )}
+          </CardTitle>
+          <CardDescription>Service lokal yang melayani chat, API, dan tool hop.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {!status && <Skeleton className="h-5 w-64" />}
+          {status && (
+            <>
+              <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+                <GlobeIcon className="size-3.5" />
+                {status.url}
+              </div>
+              {status.error && !status.online && (
+                <Alert>
+                  <AlertTitle>Service tidak merespons</AlertTitle>
+                  <AlertDescription>{status.error}</AlertDescription>
+                </Alert>
+              )}
+              <Separator />
+              <div className="flex flex-wrap gap-2">
+                {ACTIONS.map((item) => (
+                  <Button
+                    key={item.action}
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => setPending(item.action)}
+                  >
+                    <item.icon data-icon="inline-start" />
+                    {item.label}
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-medium text-muted-foreground">Provider aktif</h2>
+        {status?.online && status.providers.length === 0 && (
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <KeyRoundIcon />
+              </EmptyMedia>
+              <EmptyTitle>Belum ada provider</EmptyTitle>
+              <EmptyDescription>
+                Service online, tapi tidak ada provider yang dilaporkan.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
+        {status?.online && status.providers.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {status.providers.map((p) => (
+              <Card key={p.id} size="sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between gap-2">
+                    <span className="truncate">{p.name}</span>
+                    <Badge variant={p.activation === "enabled" ? "default" : "secondary"}>
+                      {p.activation}
+                    </Badge>
+                  </CardTitle>
+                  <CardDescription className="font-mono text-xs">{p.id}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-1.5 text-xs">
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <KeyRoundIcon className="size-3.5 shrink-0" />
+                    <span className="font-mono">{p.apiKeyMasked || "—"}</span>
+                  </div>
+                  <div className="truncate font-mono text-muted-foreground">{p.baseUrl || "—"}</div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+        {status && !status.online && (
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ServerIcon />
+              </EmptyMedia>
+              <EmptyTitle>Service offline</EmptyTitle>
+              <EmptyDescription>Start service dulu untuk melihat provider aktif.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
+      </section>
+
+      <ConfirmDialog
+        open={pending !== null}
+        title={pendingMeta?.label ?? ""}
+        message={pendingMeta?.message ?? ""}
+        confirmLabel={pendingMeta?.label}
+        danger={pendingMeta?.danger}
+        onConfirm={() => {
+          if (pending) void runAction(pending);
+        }}
+        onCancel={() => setPending(null)}
+      />
+    </div>
+  );
+}
