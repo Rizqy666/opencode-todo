@@ -23,6 +23,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { backupExport, backupImport, getAppInfo, isTauri } from "@/lib/invoke";
+import { CHANGELOG } from "@/data/changelog";
 import appIcon from "@/assets/app-icon.svg";
 
 const REPO_URL = "https://github.com/Rizqy666/opencode-todo";
@@ -55,7 +56,8 @@ type AboutDialogProps = {
 };
 
 export function AboutDialog({ open, onClose }: AboutDialogProps) {
-  const [version, setVersion] = useState("0.1.0");
+  const [version, setVersion] = useState("0.2.0");
+  const [changelogOpen, setChangelogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
@@ -169,7 +171,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -187,6 +189,14 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
             >
               Impor backup
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1"
+              onClick={() => setChangelogOpen(true)}
+            >
+              Changelog
+            </Button>
           </div>
 
           <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
@@ -194,6 +204,30 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
             Dibuat untuk operator tunggal · opencode-hop desktop · 2026
           </p>
           <DialogDescription className="sr-only">Tentang aplikasi</DialogDescription>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={changelogOpen} onOpenChange={setChangelogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Changelog</DialogTitle>
+            <DialogDescription>Riwayat versi opencode-todo.</DialogDescription>
+          </DialogHeader>
+          <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1">
+            {CHANGELOG.map((entry) => (
+              <div key={entry.version} className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline">v{entry.version}</Badge>
+                  <span className="text-xs text-muted-foreground">{entry.date}</span>
+                </div>
+                <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
+                  {entry.changes.map((change, index) => (
+                    <li key={index}>{change}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </DialogContent>
       </Dialog>
 

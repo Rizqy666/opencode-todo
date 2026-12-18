@@ -1,6 +1,7 @@
 pub mod chat;
 pub mod extensions;
 pub mod farm;
+pub mod logs;
 pub mod pool;
 pub mod processes;
 pub mod service;

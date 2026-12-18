@@ -27,6 +27,7 @@ import {
   chatSetInboxDelivery,
   chatListSessions,
   chatMessages,
+  chatMessagesPage,
   chatPin,
   chatRename,
   chatSend,
@@ -63,6 +64,14 @@ const SUGGESTIONS = [
   "Buat plan fitur auth",
   "Jelaskan struktur project ini",
 ];
+function mergeLatest(prev: ChatMessage[], latest: ChatMessage[]): ChatMessage[] {
+  if (latest.length === 0) return latest;
+  const latestIds = new Set(latest.map((message) => message.id));
+  const older = prev.filter((message) => !latestIds.has(message.id));
+  if (older.length === 0) return latest;
+  return [...older, ...latest];
+}
+
 const RESUME_WINDOW_MS = 30 * 60 * 1000;
 const POLL_MS = 8000;
 const LAST_SESSION_KEY = "opencode-todo.chat.lastSession";
@@ -83,6 +92,8 @@ export default function ChatView() {
   const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
   const [diffOpen, setDiffOpen] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [olderCursor, setOlderCursor] = useState<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [diff, setDiff] = useState<unknown>(null);
   const [commands, setCommands] = useState<ChatCommand[]>([]);
   const [inbox, setInbox] = useState<InboxItem[]>([]);
@@ -145,13 +156,14 @@ export default function ChatView() {
     let stopped = false;
     const tick = async () => {
       try {
-        const [list, active, queue] = await Promise.all([
+        const [page, active, queue] = await Promise.all([
           chatMessages(activeId),
           chatActive(),
           chatInbox(activeId),
         ]);
         if (stopped) return;
-        setMessages(list);
+        setMessages((prev) => mergeLatest(prev, page.messages));
+        setOlderCursor((prev) => (prev === null ? (page.previousCursor ?? null) : prev));
         setMessagesLoading(false);
         setActiveIds(active);
         setInbox(queue);
@@ -209,8 +221,11 @@ export default function ChatView() {
         if (disposed) return;
         if (activeId) {
           chatMessages(activeId)
-            .then((list) => {
-              if (!disposed) setMessages(list);
+            .then((page) => {
+              if (!disposed) {
+                setMessages((prev) => mergeLatest(prev, page.messages));
+                setOlderCursor((prev) => (prev === null ? (page.previousCursor ?? null) : prev));
+              }
             })
             .catch(() => {});
           chatContextUsage(activeId)
@@ -335,6 +350,7 @@ export default function ChatView() {
     localStorage.setItem(LAST_SESSION_KEY, id);
     setMessages([]);
     setMessagesLoading(true);
+    setOlderCursor(null);
     setDiff(null);
     setInbox([]);
     setUsage(null);
@@ -346,6 +362,7 @@ export default function ChatView() {
     localStorage.removeItem(LAST_SESSION_KEY);
     setMessages([]);
     setMessagesLoading(false);
+    setOlderCursor(null);
     setDiff(null);
     setInbox([]);
     setUsage(null);
@@ -431,8 +448,8 @@ export default function ChatView() {
         const [items] = await Promise.all([chatInbox(sessionId), refreshSessions()]);
         setInbox(items);
       } else {
-        const [list] = await Promise.all([chatMessages(sessionId), refreshSessions()]);
-        setMessages(list);
+        const [page] = await Promise.all([chatMessages(sessionId), refreshSessions()]);
+        setMessages((prev) => mergeLatest(prev, page.messages));
       }
       setError(null);
     } catch (err: unknown) {
@@ -487,6 +504,24 @@ export default function ChatView() {
     setMessages([]);
     setUsage(null);
     setError(null);
+  };
+
+  const loadOlder = async () => {
+    if (!activeId || !olderCursor || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const page = await chatMessagesPage(activeId, olderCursor);
+      setMessages((prev) => {
+        const ids = new Set(prev.map((message) => message.id));
+        const older = page.messages.filter((message) => !ids.has(message.id));
+        return [...older, ...prev];
+      });
+      setOlderCursor(page.previousCursor ?? null);
+    } catch (err: unknown) {
+      setError(String(err));
+    } finally {
+      setLoadingOlder(false);
+    }
   };
 
   const exportChat = async () => {
@@ -731,6 +766,9 @@ export default function ChatView() {
               waiting={waiting}
               loading={messagesLoading}
               diff={diff}
+              hasOlder={Boolean(olderCursor)}
+              loadingOlder={loadingOlder}
+              onLoadOlder={() => void loadOlder()}
             />
             <Composer
               disabled={false}

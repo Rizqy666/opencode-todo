@@ -12,6 +12,7 @@ import {
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import {
   CodeBlock,
@@ -75,6 +76,9 @@ type MessageThreadProps = {
   waiting: boolean;
   loading?: boolean;
   diff?: unknown;
+  hasOlder?: boolean;
+  loadingOlder?: boolean;
+  onLoadOlder?: () => void;
 };
 
 function TextBlocks({ text }: { text: string }) {
@@ -332,12 +336,22 @@ function MessageBody({ message }: { message: ChatMessage }) {
   return <p className="whitespace-pre-wrap">{text || "(tanpa teks)"}</p>;
 }
 
-export function MessageThread({ messages, waiting, loading = false, diff }: MessageThreadProps) {
+export function MessageThread({
+  messages,
+  waiting,
+  loading = false,
+  diff,
+  hasOlder = false,
+  loadingOlder = false,
+  onLoadOlder,
+}: MessageThreadProps) {
   const settings = useAppSettings();
   const containerRef = useRef<HTMLDivElement>(null);
   const atBottomRef = useRef(true);
   const lastCountRef = useRef(0);
+  const firstIdRef = useRef<string | null>(null);
   const lastMessage = messages.at(-1);
+  const firstMessageId = messages[0]?.id ?? null;
   const signature = `${messages.length}:${
     lastMessage?.parts
       ?.map((part) => `${part.text?.length ?? 0}/${part.output?.length ?? 0}`)
@@ -390,8 +404,17 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
   useEffect(() => {
     const viewport = containerRef.current?.querySelector('[data-slot="message-scroller-viewport"]');
     if (!(viewport instanceof HTMLElement)) return undefined;
-    const increased = messages.length > lastCountRef.current;
+    const previousCount = lastCountRef.current;
+    const increased = messages.length > previousCount;
+    const firstId = firstMessageId;
+    const prepended =
+      previousCount > 0 &&
+      increased &&
+      firstIdRef.current !== null &&
+      firstId !== firstIdRef.current;
     lastCountRef.current = messages.length;
+    firstIdRef.current = firstId;
+    if (prepended) return undefined;
     if (!increased && !atBottomRef.current) return undefined;
     const behavior: ScrollBehavior = increased ? "smooth" : "auto";
     const timer = window.setTimeout(() => {
@@ -408,7 +431,7 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
       window.clearTimeout(timer);
       if (settle) window.clearTimeout(settle);
     };
-  }, [signature, waiting, loading, messages.length]);
+  }, [signature, waiting, loading, messages.length, firstMessageId]);
 
   if (loading) {
     return (
@@ -466,6 +489,21 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
             }}
           >
             <MessageScrollerContent className="px-4 py-5">
+              {hasOlder && (
+                <MessageScrollerItem messageId="load-older" scrollAnchor={false}>
+                  <div className="flex justify-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={loadingOlder}
+                      onClick={onLoadOlder}
+                    >
+                      {loadingOlder && <Spinner className="size-3" />}
+                      Muat pesan lama
+                    </Button>
+                  </div>
+                </MessageScrollerItem>
+              )}
               {groups.map((group, groupIndex) => {
                 const isUser = group.role === "user";
                 const first = group.messages[0];

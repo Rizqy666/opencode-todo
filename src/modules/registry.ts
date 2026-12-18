@@ -5,6 +5,7 @@ import {
   ListTodo,
   MessageSquare,
   Puzzle,
+  ScrollText,
   Server,
   SettingsIcon,
   Sprout,
@@ -19,6 +20,7 @@ const FarmView = lazy(() => import("./farm/view"));
 const ServiceView = lazy(() => import("./service/view"));
 const ExtensionsView = lazy(() => import("./extensions/view"));
 const SettingsView = lazy(() => import("./settings/view"));
+const LogsView = lazy(() => import("./logs/view"));
 
 export type ModuleManifest = {
   id: string;
@@ -36,5 +38,6 @@ export const modules: ModuleManifest[] = [
   { id: "farm", label: "Farm", group: "Pemantauan", icon: Sprout, view: FarmView },
   { id: "service", label: "Layanan", group: "Pemantauan", icon: Server, view: ServiceView },
   { id: "extensions", label: "Ekstensi", group: "Sistem", icon: Puzzle, view: ExtensionsView },
+  { id: "logs", label: "Log", group: "Sistem", icon: ScrollText, view: LogsView },
   { id: "settings", label: "Pengaturan", group: "Sistem", icon: SettingsIcon, view: SettingsView },
 ];

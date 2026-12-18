@@ -5,7 +5,7 @@ use crate::core::http::HopClient;
 use crate::core::paths::AppPaths;
 use crate::core::service_info::ServiceInfo;
 use crate::modules::chat::models::{
-    ChatAgent, ChatMessage, ChatSession, CommandInfo, FileAttachmentInput, InboxItem,
+    ChatAgent, ChatSession, CommandInfo, FileAttachmentInput, InboxItem, MessagePage,
 };
 use crate::modules::chat::parse::{parse_agent, parse_message, parse_session};
 
@@ -50,27 +50,47 @@ pub async fn list_sessions(
     Ok(items.iter().filter_map(parse_session).collect())
 }
 
-pub async fn list_messages(
+pub async fn list_messages_page(
     app: &tauri::AppHandle,
     session_id: &str,
-) -> Result<Vec<ChatMessage>, AppError> {
+    cursor: Option<String>,
+) -> Result<MessagePage, AppError> {
     validate_session_id(session_id)?;
     let client = hop_client(app)?;
     let path = format!("/api/session/{session_id}/message");
-    let body = client
-        .get_json(&path, &[("limit", "200"), ("order", "desc")])
-        .await?;
+    let cursor_value = cursor.filter(|value| !value.trim().is_empty());
+    let body = if let Some(cursor) = cursor_value.as_deref() {
+        client
+            .get_json(&path, &[("limit", "100"), ("cursor", cursor)])
+            .await?
+    } else {
+        client
+            .get_json(&path, &[("limit", "100"), ("order", "desc")])
+            .await?
+    };
     let mut items = body
         .get("data")
         .and_then(|d| d.as_array())
         .cloned()
         .unwrap_or_default();
     items.reverse();
-    Ok(items
+    let messages = items
         .iter()
         .filter_map(parse_message)
         .filter(|m| m.role == "user" || m.role == "assistant")
-        .collect())
+        .collect();
+    let cursor_obj = body.get("cursor");
+    let read_cursor = |key: &str| {
+        cursor_obj
+            .and_then(|c| c.get(key))
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string())
+    };
+    Ok(MessagePage {
+        messages,
+        previous_cursor: read_cursor("previous"),
+        next_cursor: read_cursor("next"),
+    })
 }
 
 pub async fn list_agents(app: &tauri::AppHandle) -> Result<Vec<ChatAgent>, AppError> {

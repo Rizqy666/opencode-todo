@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager};
 use crate::core::error::AppError;
 use crate::core::state::AppState;
 use crate::modules::chat::models::{
-    ChatAgent, ChatMessage, ChatSession, CommandInfo, ContextUsage, FileAttachmentInput, InboxItem,
+    ChatAgent, ChatSession, CommandInfo, ContextUsage, FileAttachmentInput, InboxItem, MessagePage,
 };
 use crate::modules::chat::{ops, pinned, service};
 
@@ -35,11 +35,17 @@ pub async fn chat_list_sessions(
 }
 
 #[tauri::command]
-pub async fn chat_messages(
+pub async fn chat_messages(app: AppHandle, session_id: String) -> Result<MessagePage, AppError> {
+    service::list_messages_page(&app, &session_id, None).await
+}
+
+#[tauri::command]
+pub async fn chat_messages_page(
     app: AppHandle,
     session_id: String,
-) -> Result<Vec<ChatMessage>, AppError> {
-    service::list_messages(&app, &session_id).await
+    cursor: Option<String>,
+) -> Result<MessagePage, AppError> {
+    service::list_messages_page(&app, &session_id, cursor).await
 }
 
 #[tauri::command]

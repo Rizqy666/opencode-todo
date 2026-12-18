@@ -178,8 +178,18 @@ export function chatListSessions(search?: string): Promise<ChatSession[]> {
   return invoke<ChatSession[]>("chat_list_sessions", { search: search?.trim() || null });
 }
 
-export function chatMessages(sessionId: string): Promise<ChatMessage[]> {
-  return invoke<ChatMessage[]>("chat_messages", { sessionId });
+export type MessagePage = {
+  messages: ChatMessage[];
+  previousCursor: string | null;
+  nextCursor: string | null;
+};
+
+export function chatMessages(sessionId: string): Promise<MessagePage> {
+  return invoke<MessagePage>("chat_messages", { sessionId });
+}
+
+export function chatMessagesPage(sessionId: string, cursor: string): Promise<MessagePage> {
+  return invoke<MessagePage>("chat_messages_page", { sessionId, cursor });
 }
 
 export function chatAgents(): Promise<ChatAgent[]> {
@@ -465,4 +475,8 @@ export function settingsGet(key: string): Promise<string | null> {
 
 export function settingsSet(key: string, value: string): Promise<void> {
   return invoke<void>("settings_set", { key, value });
+}
+
+export function logsTail(source: "hop" | "farm" | "app", lines = 120): Promise<string[]> {
+  return invoke<string[]>("logs_tail", { source, lines });
 }
