@@ -1,5 +1,13 @@
 import { Fragment, type ReactNode } from "react";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 const INLINE = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
@@ -38,6 +46,27 @@ function renderInline(text: string): ReactNode[] {
   }
   if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
   return nodes;
+}
+
+function splitRow(line: string): string[] {
+  let value = line.trim();
+  if (value.startsWith("|")) value = value.slice(1);
+  if (value.endsWith("|")) value = value.slice(0, -1);
+  return value.split("|").map((cell) => cell.trim());
+}
+
+function isSeparator(line: string): boolean {
+  const cells = splitRow(line);
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+}
+
+function alignmentClass(sep: string | undefined): string {
+  if (!sep) return "text-left";
+  const left = sep.startsWith(":");
+  const right = sep.endsWith(":");
+  if (left && right) return "text-center";
+  if (right) return "text-right";
+  return "text-left";
 }
 
 function isSpecial(line: string): boolean {
@@ -111,6 +140,42 @@ export function Markdown({ text, className }: { text: string; className?: string
             <li key={itemIndex}>{renderInline(item)}</li>
           ))}
         </ol>,
+      );
+      continue;
+    }
+    if (line.trim().startsWith("|") && index + 1 < lines.length && isSeparator(lines[index + 1])) {
+      flush();
+      const header = splitRow(line);
+      const aligns = splitRow(lines[index + 1]).map(alignmentClass);
+      index += 2;
+      const rows: string[][] = [];
+      while (index < lines.length && lines[index].trim().startsWith("|")) {
+        rows.push(splitRow(lines[index]));
+        index += 1;
+      }
+      blocks.push(
+        <Table key={blocks.length}>
+          <TableHeader>
+            <TableRow>
+              {header.map((cell, cellIndex) => (
+                <TableHead key={cellIndex} className={aligns[cellIndex]}>
+                  {renderInline(cell)}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row, rowIndex) => (
+              <TableRow key={rowIndex}>
+                {header.map((_, cellIndex) => (
+                  <TableCell key={cellIndex} className={aligns[cellIndex]}>
+                    {renderInline(row[cellIndex] ?? "")}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>,
       );
       continue;
     }
