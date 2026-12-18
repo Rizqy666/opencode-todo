@@ -382,7 +382,17 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
     const timer = window.setTimeout(() => {
       viewport.scrollTo({ top: viewport.scrollHeight, behavior });
     }, 40);
-    return () => window.clearTimeout(timer);
+    const settle = increased
+      ? window.setTimeout(() => {
+          if (atBottomRef.current) {
+            viewport.scrollTop = viewport.scrollHeight;
+          }
+        }, 260)
+      : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      if (settle) window.clearTimeout(settle);
+    };
   }, [signature, waiting, loading, messages.length]);
 
   if (loading) {
@@ -447,7 +457,7 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
                 const last = group.messages[group.messages.length - 1];
                 const isLastGroup = groupIndex === groups.length - 1;
                 return (
-                  <MessageScrollerItem key={first.id} messageId={last.id} scrollAnchor={isUser}>
+                  <MessageScrollerItem key={first.id} messageId={last.id} scrollAnchor={false}>
                     <Message align={isUser ? "end" : "start"}>
                       <MessageAvatar>
                         <Avatar className="size-7">

@@ -1,10 +1,4 @@
-import {
-  ActivityIcon,
-  ChevronUpIcon,
-  GitBranchIcon,
-  ListOrderedIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react";
+import { ActivityIcon, GitBranchIcon, ListOrderedIcon, SlidersHorizontalIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,33 +50,27 @@ export function ChatToolbar({
     usage && usage.limit > 0 ? Math.round((usage.estimatedTotal / usage.limit) * 100) : 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       {running && (
-        <Badge variant="outline" className="gap-1.5">
+        <Badge variant="outline" className="gap-1.5 px-1.5">
           <span className="relative flex size-2">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
             <span className="relative inline-flex size-2 rounded-full bg-primary" />
           </span>
-          running
+          <span className="text-[10px]">running</span>
           {runningTools.length > 0 && (
-            <span className="font-mono text-[10px] text-muted-foreground">
-              {runningTools.slice(0, 2).join(", ")}
+            <span className="max-w-24 truncate font-mono text-[10px] text-muted-foreground">
+              {runningTools.slice(0, 1).join(", ")}
             </span>
           )}
         </Badge>
       )}
-      {backgroundCount > 0 && (
-        <Button variant="ghost" size="sm" onClick={onOpenBackground}>
-          <ActivityIcon data-icon="inline-start" />
-          {backgroundCount} background
-        </Button>
-      )}
-      <span className="text-[11px] text-muted-foreground uppercase">Agent</span>
+
       <Select
         value={agent}
         onValueChange={(next) => typeof next === "string" && onAgentChange(next)}
       >
-        <SelectTrigger size="sm" className="w-28">
+        <SelectTrigger size="sm" className="h-7 w-24 text-xs">
           <SelectValue placeholder="Agent" />
         </SelectTrigger>
         <SelectContent>
@@ -97,37 +85,72 @@ export function ChatToolbar({
       </Select>
 
       {branch && (
-        <Badge variant="outline" className="gap-1 font-mono text-[11px]">
-          <GitBranchIcon className="size-3" />
-          {branch}
+        <Badge
+          variant="outline"
+          className="max-w-32 gap-1 px-1.5 font-mono text-[10px]"
+          title={branch}
+        >
+          <GitBranchIcon className="size-3 shrink-0" />
+          <span className="truncate">{branch}</span>
         </Badge>
       )}
 
-      <Button variant="ghost" size="sm" onClick={onOpenQueue}>
-        <ListOrderedIcon data-icon="inline-start" />
-        Queue
-        {queueCount > 0 && <Badge variant="secondary">{queueCount}</Badge>}
-      </Button>
-
-      <Button variant="ghost" size="sm" onClick={onOpenAdvanced}>
-        <SlidersHorizontalIcon data-icon="inline-start" />
-        Advanced
-        <ChevronUpIcon data-icon="inline-end" />
-      </Button>
-
       {usage && (
-        <Badge variant="outline" className="font-mono text-[11px]">
-          {formatTokens(usage.estimatedTotal)} / {formatTokens(usage.limit)}
+        <Badge variant="outline" className="px-1.5 font-mono text-[10px]" title="Konteks terpakai">
+          {formatTokens(usage.estimatedTotal)}/{formatTokens(usage.limit)}
           {usage.limit > 0 ? ` · ${percent}%` : ""}
         </Badge>
       )}
 
-      {showDiff && (
-        <Button variant="ghost" size="sm" className="ml-auto" onClick={onOpenDiff}>
-          <GitBranchIcon data-icon="inline-start" />
-          Changes
+      <div className="ml-auto flex items-center gap-0.5">
+        {backgroundCount > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-[11px]"
+            onClick={onOpenBackground}
+            title="Proses background"
+          >
+            <ActivityIcon className="size-3.5" />
+            {backgroundCount}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="relative"
+          onClick={onOpenQueue}
+          aria-label="Queue"
+          title="Queue"
+        >
+          <ListOrderedIcon />
+          {queueCount > 0 && (
+            <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-semibold text-primary-foreground">
+              {queueCount}
+            </span>
+          )}
         </Button>
-      )}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onOpenAdvanced}
+          aria-label="Advanced"
+          title="Advanced"
+        >
+          <SlidersHorizontalIcon />
+        </Button>
+        {showDiff && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onOpenDiff}
+            aria-label="Changes"
+            title="Changes"
+          >
+            <GitBranchIcon />
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

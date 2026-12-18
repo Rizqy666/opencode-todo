@@ -93,6 +93,7 @@ export default function ChatView() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
+  const chatRootRef = useRef<HTMLDivElement>(null);
   const [recentSessionId, setRecentSessionId] = useState<string | null>(null);
   const didAutoOpen = useRef(false);
 
@@ -335,6 +336,33 @@ export default function ChatView() {
     }
   };
 
+  useEffect(() => {
+    const rootElement = chatRootRef.current;
+    if (!rootElement) return undefined;
+    const onPointerDown = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (
+        !target.closest(
+          '[data-slot="select-trigger"], [data-slot="dropdown-menu-trigger"], [data-slot="popover-trigger"]',
+        )
+      ) {
+        return;
+      }
+      const viewport = rootElement.querySelector('[data-slot="message-scroller-viewport"]');
+      if (!(viewport instanceof HTMLElement)) return;
+      const before = viewport.scrollTop;
+      const restore = () => {
+        if (viewport.scrollTop < before - 60) viewport.scrollTop = before;
+      };
+      window.setTimeout(restore, 0);
+      window.setTimeout(restore, 120);
+      window.setTimeout(restore, 320);
+    };
+    rootElement.addEventListener("pointerdown", onPointerDown, true);
+    return () => rootElement.removeEventListener("pointerdown", onPointerDown, true);
+  }, []);
+
   const send = async (text: string, files: ChatFileInput[] = []) => {
     try {
       let sessionId = activeId;
@@ -513,7 +541,7 @@ export default function ChatView() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 lg:flex-row lg:gap-4">
+    <div ref={chatRootRef} className="flex h-full min-h-0 flex-col gap-3 lg:flex-row lg:gap-4">
       <div className="hidden min-h-0 w-72 shrink-0 lg:flex">
         <SessionList
           {...sessionListProps}
