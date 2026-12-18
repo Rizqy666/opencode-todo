@@ -78,7 +78,6 @@ export default function App() {
   useEffect(() => {
     if (bootRan.current) return;
     bootRan.current = true;
-    let cancelled = false;
     const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
     const bootstrap = async () => {
       try {
@@ -106,16 +105,11 @@ export default function App() {
       } catch {
         // splash tetap ditutup di finally
       } finally {
-        if (!cancelled) {
-          await sleep(150);
-          hideBootSplash();
-        }
+        await sleep(150);
+        hideBootSplash();
       }
     };
     void bootstrap();
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   useEffect(() => {
