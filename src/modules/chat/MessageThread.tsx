@@ -220,27 +220,23 @@ function PatchBlock({ part }: { part: MessagePart }) {
             {part.status && <TraceDescription>{part.status}</TraceDescription>}
           </TraceLine>
         </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <div className="grid gap-2 md:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-[10px] font-medium tracking-wide text-destructive uppercase">
+        <TraceCollapsibleContent className="w-full">
+          <div className="flex w-full min-w-0 flex-col gap-2">
+            <div className="w-full overflow-hidden rounded-md border border-destructive/30 bg-destructive/5">
+              <div className="border-b border-destructive/20 px-2.5 py-1 text-[10px] font-medium tracking-wide text-destructive uppercase">
                 {isWrite ? "Tidak ada (file baru)" : "Removed"}
-              </span>
-              <CodeBlock size="sm" className="border-destructive/30">
-                <CodeBlockContent className="max-h-56 bg-destructive/5">
-                  {part.input ?? "—"}
-                </CodeBlockContent>
-              </CodeBlock>
+              </div>
+              <pre className="max-h-56 overflow-auto p-2.5 font-mono text-[11px] whitespace-pre-wrap">
+                {part.input ?? "—"}
+              </pre>
             </div>
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-[10px] font-medium tracking-wide text-primary uppercase">
+            <div className="w-full overflow-hidden rounded-md border border-primary/30 bg-primary/5">
+              <div className="border-b border-primary/20 px-2.5 py-1 text-[10px] font-medium tracking-wide text-primary uppercase">
                 Added
-              </span>
-              <CodeBlock size="sm" className="border-primary/30">
-                <CodeBlockContent className="max-h-56 bg-primary/5">
-                  {part.output ?? "—"}
-                </CodeBlockContent>
-              </CodeBlock>
+              </div>
+              <pre className="max-h-56 overflow-auto p-2.5 font-mono text-[11px] whitespace-pre-wrap">
+                {part.output ?? "—"}
+              </pre>
             </div>
           </div>
         </TraceCollapsibleContent>
@@ -288,6 +284,32 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
       ?.map((part) => `${part.text?.length ?? 0}/${part.output?.length ?? 0}`)
       .join(",") ?? ""
   }`;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+    const viewport = container.querySelector('[data-slot="message-scroller-viewport"]');
+    if (!(viewport instanceof HTMLElement)) return undefined;
+    const onClick = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (
+        !target.closest(
+          '[data-slot="trace-collapsible-trigger"], [data-slot="collapsible-trigger"]',
+        )
+      ) {
+        return;
+      }
+      const before = viewport.scrollTop;
+      window.setTimeout(() => {
+        if (before > 120 && viewport.scrollTop < before - 120) {
+          viewport.scrollTop = before;
+        }
+      }, 280);
+    };
+    container.addEventListener("click", onClick);
+    return () => container.removeEventListener("click", onClick);
+  }, [loading, messages.length]);
 
   useEffect(() => {
     const viewport = containerRef.current?.querySelector('[data-slot="message-scroller-viewport"]');
