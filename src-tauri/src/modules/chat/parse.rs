@@ -41,9 +41,15 @@ pub fn parse_session(value: &Value) -> Option<ChatSession> {
         .map(|v| as_i64(Some(v)))
         .filter(|v| *v > 0)
         .unwrap_or(created);
+    let directory = value
+        .get("location")
+        .and_then(|location| location.get("directory"))
+        .and_then(|dir| dir.as_str())
+        .map(|dir| dir.to_string());
     Some(ChatSession {
         id,
         title,
+        directory,
         agent,
         model,
         created_at: created,

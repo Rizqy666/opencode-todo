@@ -5,13 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import type { ChatFileInput } from "@/lib/invoke";
+import type { ChatCommand, ChatFileInput } from "@/lib/invoke";
 
 type ComposerProps = {
   disabled: boolean;
   running: boolean;
   onSend: (text: string, files: ChatFileInput[]) => Promise<void>;
   onStop: () => void;
+  commands: ChatCommand[];
   placeholder?: string;
 };
 
@@ -34,6 +35,7 @@ export function Composer({
   running,
   onSend,
   onStop,
+  commands,
   placeholder = "Tulis pesan untuk hop…",
 }: ComposerProps) {
   const [text, setText] = useState("");
@@ -41,6 +43,12 @@ export function Composer({
   const [files, setFiles] = useState<Attachment[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const commandQuery =
+    text.startsWith("/") && !text.slice(1).includes(" ") ? text.slice(1).toLowerCase() : null;
+  const commandMatches =
+    commandQuery === null
+      ? []
+      : commands.filter((command) => command.name.toLowerCase().includes(commandQuery)).slice(0, 8);
 
   const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(event.target.files ?? []);
@@ -73,7 +81,7 @@ export function Composer({
   const submit = async () => {
     const trimmed = text.trim();
     const hasFiles = files.length > 0;
-    if ((!trimmed && !hasFiles) || busy || disabled || running) return;
+    if ((!trimmed && !hasFiles) || busy || disabled) return;
     setBusy(true);
     try {
       await onSend(
@@ -103,6 +111,25 @@ export function Composer({
   return (
     <form onSubmit={onSubmit} className="shrink-0 px-3 pt-2 pb-3">
       <div className="flex flex-col gap-2 rounded-2xl border bg-background p-2 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+        {commandMatches.length > 0 && (
+          <div className="flex max-h-44 flex-col gap-0.5 overflow-y-auto rounded-lg border bg-popover p-1">
+            {commandMatches.map((command) => (
+              <button
+                key={command.name}
+                type="button"
+                onClick={() => setText(`/${command.name} `)}
+                className="flex flex-col items-start rounded-md px-2 py-1.5 text-left hover:bg-muted"
+              >
+                <span className="font-mono text-xs">/{command.name}</span>
+                {command.description && (
+                  <span className="line-clamp-1 text-[11px] text-muted-foreground">
+                    {command.description}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
         {(files.length > 0 || fileError) && (
           <div className="flex flex-wrap items-center gap-1.5 px-1">
             {files.map((file, index) => (
@@ -135,7 +162,7 @@ export function Composer({
             size="icon"
             className="rounded-full"
             onClick={() => inputRef.current?.click()}
-            disabled={disabled || busy || running}
+            disabled={disabled || busy}
             aria-label="Lampirkan file"
           >
             <PaperclipIcon />
@@ -144,11 +171,11 @@ export function Composer({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={running ? "Hop sedang bekerja…" : placeholder}
+            placeholder={running ? "Hop sedang bekerja — pesan akan masuk queue…" : placeholder}
             className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
-            disabled={disabled || busy || running}
+            disabled={disabled || busy}
           />
-          {running ? (
+          {running && (
             <Button
               type="button"
               variant="destructive"
@@ -157,31 +184,25 @@ export function Composer({
               onClick={onStop}
               aria-label="Stop"
             >
-              <Spinner />
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              size="icon"
-              className="rounded-full"
-              disabled={disabled || busy || (text.trim() === "" && files.length === 0)}
-              aria-label="Kirim"
-            >
-              {busy ? <Spinner /> : <ArrowUpIcon />}
+              <SquareIcon />
             </Button>
           )}
+          <Button
+            type="submit"
+            size="icon"
+            className="rounded-full"
+            disabled={disabled || busy || (text.trim() === "" && files.length === 0)}
+            aria-label={running ? "Queue pesan" : "Kirim"}
+          >
+            {busy ? <Spinner /> : <ArrowUpIcon />}
+          </Button>
         </div>
       </div>
       <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-muted-foreground">
         <span>
-          {running ? (
-            <span className="inline-flex items-center gap-1.5">
-              <SquareIcon className="size-2.5" />
-              Klik tombol stop untuk membatalkan
-            </span>
-          ) : (
-            "Enter kirim · Shift+Enter baris baru · lampiran didukung"
-          )}
+          {running
+            ? "Sedang berjalan · pesan baru otomatis masuk queue"
+            : "Enter kirim · Shift+Enter baris baru · lampiran didukung"}
         </span>
         <span className="font-mono">hop</span>
       </div>

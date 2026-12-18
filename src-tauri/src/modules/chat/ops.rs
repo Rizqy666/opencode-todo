@@ -77,6 +77,22 @@ pub async fn active_sessions(app: &tauri::AppHandle) -> Result<Vec<String>, AppE
     Ok(active)
 }
 
+pub async fn git_branch(directory: &str) -> Result<String, AppError> {
+    let path = std::path::Path::new(directory);
+    if !path.is_dir() {
+        return Ok(String::new());
+    }
+    let output = tokio::process::Command::new("git")
+        .args(["-C", directory, "rev-parse", "--abbrev-ref", "HEAD"])
+        .output()
+        .await
+        .map_err(|e| AppError::Io(format!("gagal jalankan git: {e}")))?;
+    if !output.status.success() {
+        return Ok(String::new());
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
 pub async fn session_diff(app: &tauri::AppHandle, session_id: &str) -> Result<Value, AppError> {
     validate_session_id(session_id)?;
     let client = hop_client(app)?;

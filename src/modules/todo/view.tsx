@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { PlusIcon, PlayIcon, PauseIcon } from "lucide-react";
+import { FolderIcon, PlusIcon, PlayIcon, PauseIcon } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 
 import { PageHeader } from "@/components/PageHeader";
@@ -92,6 +92,20 @@ export default function TodoView() {
   };
 
   const pendingCount = todos.filter((t) => t.status === "pending").length;
+  const workshopRows = Array.from(
+    todos.reduce((map, todo) => {
+      const current = map.get(todo.projectDir) ?? {
+        path: todo.projectDir,
+        pending: 0,
+        running: 0,
+      };
+      if (todo.status === "pending") current.pending += 1;
+      if (todo.status === "running") current.running += 1;
+      map.set(todo.projectDir, current);
+      return map;
+    }, new Map<string, { path: string; pending: number; running: number }>()),
+  ).map(([, value]) => value);
+  const basename = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
@@ -135,6 +149,21 @@ export default function TodoView() {
             Todo yang sedang berjalan diselesaikan dulu, lalu antrean berhenti.
           </AlertDescription>
         </Alert>
+      )}
+
+      {workshopRows.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {workshopRows.map((row) => (
+            <Badge key={row.path} variant="outline" className="gap-1.5">
+              <FolderIcon className="size-3" />
+              {basename(row.path)}
+              {row.pending > 0 && (
+                <span className="text-muted-foreground">· {row.pending} antre</span>
+              )}
+              {row.running > 0 && <span className="text-primary">· jalan</span>}
+            </Badge>
+          ))}
+        </div>
       )}
 
       {loading ? (

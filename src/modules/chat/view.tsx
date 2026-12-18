@@ -10,10 +10,15 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
   chatActive,
   chatAgents,
+  chatBranch,
+  chatCancelInbox,
+  chatCommand,
+  chatCommands,
   chatContextUsage,
   chatCreateSession,
   chatDelete,
   chatDiff,
+  chatInbox,
   chatInterrupt,
   chatListSessions,
   chatMessages,
@@ -22,19 +27,26 @@ import {
   chatSend,
   chatSetAgent,
   isTauri,
+  workshopAdd,
+  workshopList,
   type ChatAgent,
+  type ChatCommand,
   type ChatFileInput,
   type ChatMessage,
   type ChatSession,
   type ContextUsage,
+  type InboxItem,
+  type Workshop,
 } from "@/lib/invoke";
 import { ChatToolbar } from "./ChatToolbar";
 import { Composer } from "./Composer";
 import { DiffDialog } from "./DiffDialog";
 import { MessageThread } from "./MessageThread";
 import { NewSessionDialog } from "./NewSessionDialog";
+import { QueueDialog } from "./QueueDialog";
 import { RenameDialog } from "./RenameDialog";
 import { SessionList } from "./SessionList";
+import { WorkshopDialog } from "./WorkshopDialog";
 
 const SUGGESTIONS = [
   "Buatkan halaman login",
@@ -62,6 +74,13 @@ export default function ChatView() {
   const [diffOpen, setDiffOpen] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [diff, setDiff] = useState<unknown>(null);
+  const [commands, setCommands] = useState<ChatCommand[]>([]);
+  const [inbox, setInbox] = useState<InboxItem[]>([]);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [branch, setBranch] = useState("");
+  const [workshops, setWorkshops] = useState<Workshop[]>([]);
+  const [workshopId, setWorkshopId] = useState<string | null>(null);
+  const [workshopOpen, setWorkshopOpen] = useState(false);
   const [recentSessionId, setRecentSessionId] = useState<string | null>(null);
   const didAutoOpen = useRef(false);
 
@@ -75,6 +94,12 @@ export default function ChatView() {
           if (!usable.some((a) => a.id === "build") && usable[0]) setAgent(usable[0].id);
         })
         .catch((err: unknown) => setError(String(err)));
+      chatCommands()
+        .then(setCommands)
+        .catch(() => {});
+      workshopList()
+        .then(setWorkshops)
+        .catch(() => {});
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -104,11 +129,16 @@ export default function ChatView() {
     let stopped = false;
     const tick = async () => {
       try {
-        const [list, active] = await Promise.all([chatMessages(activeId), chatActive()]);
+        const [list, active, queue] = await Promise.all([
+          chatMessages(activeId),
+          chatActive(),
+          chatInbox(activeId),
+        ]);
         if (stopped) return;
         setMessages(list);
         setMessagesLoading(false);
         setActiveIds(active);
+        setInbox(queue);
         const nextUsage = await chatContextUsage(activeId).catch(() => null);
         if (!stopped && nextUsage) setUsage(nextUsage);
         setError(null);
@@ -180,6 +210,13 @@ export default function ChatView() {
             if (!disposed) setActiveIds(ids);
           })
           .catch(() => {});
+        if (activeId) {
+          chatInbox(activeId)
+            .then((items) => {
+              if (!disposed) setInbox(items);
+            })
+            .catch(() => {});
+        }
       }, 250);
     });
     return () => {
@@ -190,6 +227,30 @@ export default function ChatView() {
   }, [activeId, search]);
 
   const active = sessions.find((s) => s.id === activeId) ?? null;
+
+  useEffect(() => {
+    let stopped = false;
+    const timer = window.setTimeout(() => {
+      if (!isTauri() || !active?.directory) {
+        setBranch("");
+        return;
+      }
+      chatBranch(active.directory ?? "")
+        .then((value) => {
+          if (!stopped) setBranch(value);
+        })
+        .catch(() => {});
+    }, 0);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [active?.directory]);
+
+  const selectedWorkshop = workshops.find((workshop) => workshop.id === workshopId) ?? null;
+  const visibleSessions = selectedWorkshop
+    ? sessions.filter((session) => session.directory === selectedWorkshop.path)
+    : sessions;
   const lastMessage = messages.at(-1);
   const waiting = lastMessage?.role === "user";
   const running = (activeId !== null && activeIds.includes(activeId)) || waiting;
@@ -221,6 +282,7 @@ export default function ChatView() {
     setMessages([]);
     setMessagesLoading(true);
     setDiff(null);
+    setInbox([]);
     setUsage(null);
     setError(null);
   };
@@ -231,6 +293,7 @@ export default function ChatView() {
     setMessages([]);
     setMessagesLoading(false);
     setDiff(null);
+    setInbox([]);
     setUsage(null);
     setError(null);
   };
@@ -261,9 +324,20 @@ export default function ChatView() {
         setMessagesLoading(true);
       }
       localStorage.setItem(LAST_SESSION_KEY, sessionId);
-      await chatSend(sessionId, text, files);
-      const [list] = await Promise.all([chatMessages(sessionId), refreshSessions()]);
-      setMessages(list);
+      const delivery = running ? "queue" : undefined;
+      const slash = text.match(/^\/(\S+)\s?([\s\S]*)$/);
+      if (slash) {
+        await chatCommand(sessionId, slash[1], slash[2] ?? "", files, delivery);
+      } else {
+        await chatSend(sessionId, text, files, delivery);
+      }
+      if (delivery === "queue") {
+        const [items] = await Promise.all([chatInbox(sessionId), refreshSessions()]);
+        setInbox(items);
+      } else {
+        const [list] = await Promise.all([chatMessages(sessionId), refreshSessions()]);
+        setMessages(list);
+      }
       setError(null);
     } catch (err: unknown) {
       setError(String(err));
@@ -319,6 +393,22 @@ export default function ChatView() {
     setError(null);
   };
 
+  const cancelInboxItem = async (inboxId: string) => {
+    if (!activeId) return;
+    try {
+      await chatCancelInbox(activeId, inboxId);
+      setInbox((prev) => prev.filter((item) => item.id !== inboxId));
+    } catch (err: unknown) {
+      setError(String(err));
+    }
+  };
+
+  const addWorkshop = async (name: string, path: string) => {
+    const workshop = await workshopAdd(name, path);
+    setWorkshops((prev) => [...prev, workshop]);
+    setWorkshopId(workshop.id);
+  };
+
   const currentAgent = active?.agent ?? agent;
   const showEmpty = activeId === null;
   const recentSession = sessions.find((session) => session.id === recentSessionId) ?? null;
@@ -326,7 +416,7 @@ export default function ChatView() {
   return (
     <div className="flex h-full min-h-0 gap-4">
       <SessionList
-        sessions={sessions}
+        sessions={visibleSessions}
         activeId={activeId}
         loading={loadingSessions}
         search={search}
@@ -338,6 +428,10 @@ export default function ChatView() {
         onDelete={setDeleteTarget}
         onPin={(session, pinned) => void pin(session, pinned)}
         activeIds={activeIds}
+        workshops={workshops}
+        workshopId={workshopId}
+        onWorkshopChange={setWorkshopId}
+        onAddWorkshop={() => setWorkshopOpen(true)}
       />
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10">
@@ -387,8 +481,17 @@ export default function ChatView() {
                 usage={null}
                 onOpenDiff={() => setDiffOpen(true)}
                 showDiff={false}
+                branch=""
+                queueCount={0}
+                onOpenQueue={() => setQueueOpen(true)}
               />
-              <Composer disabled={false} running={false} onSend={send} onStop={() => void stop()} />
+              <Composer
+                disabled={false}
+                running={false}
+                onSend={send}
+                onStop={() => void stop()}
+                commands={commands}
+              />
             </div>
           </div>
         )}
@@ -425,8 +528,17 @@ export default function ChatView() {
               usage={usage}
               onOpenDiff={() => setDiffOpen(true)}
               showDiff={activeId !== null}
+              branch={branch}
+              queueCount={inbox.length}
+              onOpenQueue={() => setQueueOpen(true)}
             />
-            <Composer disabled={false} running={running} onSend={send} onStop={() => void stop()} />
+            <Composer
+              disabled={false}
+              running={running}
+              onSend={send}
+              onStop={() => void stop()}
+              commands={commands}
+            />
           </>
         )}
       </section>
@@ -436,6 +548,18 @@ export default function ChatView() {
         onClose={() => setNewOpen(false)}
         onCreate={create}
         agents={agents}
+        initialDirectory={selectedWorkshop?.path ?? ""}
+      />
+      <QueueDialog
+        open={queueOpen}
+        items={inbox}
+        onCancel={(id) => void cancelInboxItem(id)}
+        onClose={() => setQueueOpen(false)}
+      />
+      <WorkshopDialog
+        open={workshopOpen}
+        onClose={() => setWorkshopOpen(false)}
+        onCreate={addWorkshop}
       />
       <RenameDialog
         key={renameTarget?.id ?? "none"}

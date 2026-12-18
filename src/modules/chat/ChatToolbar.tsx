@@ -1,4 +1,4 @@
-import { GitBranchIcon } from "lucide-react";
+import { GitBranchIcon, ListOrderedIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,9 @@ type ChatToolbarProps = {
   usage: ContextUsage | null;
   onOpenDiff: () => void;
   showDiff: boolean;
+  branch: string;
+  queueCount: number;
+  onOpenQueue: () => void;
 };
 
 export function ChatToolbar({
@@ -29,6 +32,9 @@ export function ChatToolbar({
   usage,
   onOpenDiff,
   showDiff,
+  branch,
+  queueCount,
+  onOpenQueue,
 }: ChatToolbarProps) {
   const percent =
     usage && usage.limit > 0 ? Math.round((usage.estimatedTotal / usage.limit) * 100) : 0;
@@ -53,6 +59,19 @@ export function ChatToolbar({
           </SelectGroup>
         </SelectContent>
       </Select>
+
+      {branch && (
+        <Badge variant="outline" className="gap-1 font-mono text-[11px]">
+          <GitBranchIcon className="size-3" />
+          {branch}
+        </Badge>
+      )}
+
+      <Button variant="ghost" size="sm" onClick={onOpenQueue}>
+        <ListOrderedIcon data-icon="inline-start" />
+        Queue
+        {queueCount > 0 && <Badge variant="secondary">{queueCount}</Badge>}
+      </Button>
 
       {usage && (
         <Badge variant="outline" className="font-mono text-[11px]">

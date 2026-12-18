@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager};
 use crate::core::error::AppError;
 use crate::core::state::AppState;
 use crate::modules::chat::models::{
-    ChatAgent, ChatMessage, ChatSession, ContextUsage, FileAttachmentInput,
+    ChatAgent, ChatMessage, ChatSession, CommandInfo, ContextUsage, FileAttachmentInput, InboxItem,
 };
 use crate::modules::chat::{ops, pinned, service};
 
@@ -72,13 +72,50 @@ pub async fn chat_send(
     session_id: String,
     text: String,
     files: Option<Vec<FileAttachmentInput>>,
+    delivery: Option<String>,
 ) -> Result<(), AppError> {
-    service::send_prompt(&app, &session_id, &text, files).await
+    service::send_prompt(&app, &session_id, &text, files, delivery).await
+}
+
+#[tauri::command]
+pub async fn chat_commands(app: AppHandle) -> Result<Vec<CommandInfo>, AppError> {
+    service::commands(&app).await
+}
+
+#[tauri::command]
+pub async fn chat_command(
+    app: AppHandle,
+    session_id: String,
+    name: String,
+    text: String,
+    files: Option<Vec<FileAttachmentInput>>,
+    delivery: Option<String>,
+) -> Result<(), AppError> {
+    service::run_command(&app, &session_id, &name, &text, files, delivery).await
 }
 
 #[tauri::command]
 pub async fn chat_interrupt(app: AppHandle, session_id: String) -> Result<(), AppError> {
     service::interrupt(&app, &session_id).await
+}
+
+#[tauri::command]
+pub async fn chat_inbox(app: AppHandle, session_id: String) -> Result<Vec<InboxItem>, AppError> {
+    service::inbox(&app, &session_id).await
+}
+
+#[tauri::command]
+pub async fn chat_cancel_inbox(
+    app: AppHandle,
+    session_id: String,
+    inbox_id: String,
+) -> Result<(), AppError> {
+    service::cancel_inbox(&app, &session_id, &inbox_id).await
+}
+
+#[tauri::command]
+pub async fn chat_branch(directory: String) -> Result<String, AppError> {
+    ops::git_branch(&directory).await
 }
 
 #[tauri::command]

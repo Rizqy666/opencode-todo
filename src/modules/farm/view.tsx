@@ -56,7 +56,7 @@ export default function FarmView() {
 
   useEffect(() => {
     const initial = window.setTimeout(() => void load(), 0);
-    const timer = window.setInterval(() => void load(true), 10_000);
+    const timer = window.setInterval(() => void load(true), 3_000);
     return () => {
       window.clearTimeout(initial);
       window.clearInterval(timer);
@@ -99,14 +99,14 @@ export default function FarmView() {
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Stat
-              label="Akun pool"
-              value={String(status.poolTotal)}
-              hint={`${status.poolThk} thk · ${status.poolOther} lainnya`}
+              label="Akun pool (thk)"
+              value={String(status.poolThk)}
+              hint={`${status.poolTotal} baris total · ${status.poolOther} lain`}
             />
             <Stat
-              label="Harvest"
+              label="Harvest (unik)"
               value={String(status.harvestTotal)}
-              hint="total key di file harvest"
+              hint="key unik di file harvest"
             />
             <Stat
               label="Guard"

@@ -35,6 +35,12 @@ CREATE TABLE IF NOT EXISTS pinned_sessions (
     session_id TEXT PRIMARY KEY,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS workshops (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    path TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+);
 "#;
 
 pub fn open(db_path: &Path) -> Result<Connection, AppError> {

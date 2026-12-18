@@ -25,13 +25,20 @@ import type { ChatAgent } from "@/lib/invoke";
 type NewSessionDialogProps = {
   open: boolean;
   agents: ChatAgent[];
+  initialDirectory?: string;
   onClose: () => void;
   onCreate: (title: string | null, directory: string | null, agent: string | null) => Promise<void>;
 };
 
-export function NewSessionDialog({ open, agents, onClose, onCreate }: NewSessionDialogProps) {
+export function NewSessionDialog({
+  open,
+  agents,
+  initialDirectory = "",
+  onClose,
+  onCreate,
+}: NewSessionDialogProps) {
   const [title, setTitle] = useState("");
-  const [directory, setDirectory] = useState("");
+  const [directory, setDirectory] = useState(initialDirectory);
   const [agent, setAgent] = useState("build");
   const [busy, setBusy] = useState(false);
 

@@ -12,6 +12,7 @@ pub struct FileAttachmentInput {
 pub struct ChatSession {
     pub id: String,
     pub title: String,
+    pub directory: Option<String>,
     pub agent: Option<String>,
     pub model: Option<String>,
     pub created_at: i64,
@@ -47,6 +48,22 @@ pub struct ChatMessage {
     pub role: String,
     pub created_at: i64,
     pub parts: Vec<MessagePart>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommandInfo {
+    pub name: String,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InboxItem {
+    pub id: String,
+    pub text: String,
+    pub delivery: String,
+    pub created_at: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -4,7 +4,9 @@ use crate::core::error::AppError;
 use crate::core::http::HopClient;
 use crate::core::paths::AppPaths;
 use crate::core::service_info::ServiceInfo;
-use crate::modules::chat::models::{ChatAgent, ChatMessage, ChatSession, FileAttachmentInput};
+use crate::modules::chat::models::{
+    ChatAgent, ChatMessage, ChatSession, CommandInfo, FileAttachmentInput, InboxItem,
+};
 use crate::modules::chat::parse::{parse_agent, parse_message, parse_session};
 
 const MAX_PROMPT_CHARS: usize = 20_000;
@@ -144,6 +146,7 @@ pub async fn send_prompt(
     session_id: &str,
     text: &str,
     files: Option<Vec<FileAttachmentInput>>,
+    delivery: Option<String>,
 ) -> Result<(), AppError> {
     validate_session_id(session_id)?;
     let trimmed = text.trim();
@@ -159,6 +162,15 @@ pub async fn send_prompt(
     let path = format!("/api/session/{session_id}/prompt");
     let mut body = serde_json::Map::new();
     body.insert("text".to_string(), json!(trimmed));
+    if let Some(delivery) = delivery {
+        let delivery = delivery.trim();
+        if !matches!(delivery, "steer" | "queue") {
+            return Err(AppError::Invalid(format!(
+                "delivery tidak dikenal: {delivery}"
+            )));
+        }
+        body.insert("delivery".to_string(), json!(delivery));
+    }
     if let Some(files) = files.filter(|list| !list.is_empty()) {
         let payload: Vec<Value> = files
             .into_iter()
@@ -176,6 +188,130 @@ pub async fn send_prompt(
             body.insert("files".to_string(), json!(payload));
         }
     }
+    client.post_json(&path, &Value::Object(body)).await?;
+    Ok(())
+}
+
+pub async fn inbox(app: &tauri::AppHandle, session_id: &str) -> Result<Vec<InboxItem>, AppError> {
+    validate_session_id(session_id)?;
+    let client = hop_client(app)?;
+    let path = format!("/api/session/{session_id}/inbox");
+    let body = client.get_json(&path, &[]).await?;
+    let items = body
+        .get("data")
+        .and_then(|d| d.as_array())
+        .cloned()
+        .unwrap_or_default();
+    Ok(items
+        .iter()
+        .filter_map(|item| {
+            let id = item.get("id")?.as_str()?.to_string();
+            let text = item
+                .get("payload")
+                .and_then(|p| p.get("text"))
+                .and_then(|t| t.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let delivery = item
+                .get("delivery")
+                .and_then(|d| d.as_str())
+                .unwrap_or("queue")
+                .to_string();
+            let created_at = item
+                .get("time")
+                .and_then(|t| t.get("created"))
+                .and_then(|c| c.as_i64())
+                .unwrap_or(0);
+            Some(InboxItem {
+                id,
+                text,
+                delivery,
+                created_at,
+            })
+        })
+        .collect())
+}
+
+pub async fn cancel_inbox(
+    app: &tauri::AppHandle,
+    session_id: &str,
+    inbox_id: &str,
+) -> Result<(), AppError> {
+    validate_session_id(session_id)?;
+    let valid = inbox_id.len() <= 80
+        && inbox_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if !valid {
+        return Err(AppError::Invalid("inbox id tidak valid".to_string()));
+    }
+    let client = hop_client(app)?;
+    let path = format!("/api/session/{session_id}/inbox/{inbox_id}");
+    client.delete(&path).await?;
+    Ok(())
+}
+
+pub async fn commands(app: &tauri::AppHandle) -> Result<Vec<CommandInfo>, AppError> {
+    let client = hop_client(app)?;
+    let body = client.get_json("/api/command", &[]).await?;
+    let items = body
+        .get("data")
+        .and_then(|d| d.as_array())
+        .cloned()
+        .unwrap_or_default();
+    Ok(items
+        .iter()
+        .filter_map(|item| {
+            let name = item.get("name")?.as_str()?.to_string();
+            Some(CommandInfo {
+                name,
+                description: item
+                    .get("description")
+                    .and_then(|d| d.as_str())
+                    .map(|d| d.to_string()),
+            })
+        })
+        .collect())
+}
+
+pub async fn run_command(
+    app: &tauri::AppHandle,
+    session_id: &str,
+    name: &str,
+    text: &str,
+    files: Option<Vec<FileAttachmentInput>>,
+    delivery: Option<String>,
+) -> Result<(), AppError> {
+    validate_session_id(session_id)?;
+    let name = name.trim().trim_start_matches('/');
+    if name.is_empty() {
+        return Err(AppError::Invalid("nama command kosong".to_string()));
+    }
+    let mut body = serde_json::Map::new();
+    body.insert("name".to_string(), json!(name));
+    body.insert("text".to_string(), json!(text.trim()));
+    if let Some(delivery) = delivery.filter(|d| matches!(d.as_str(), "steer" | "queue")) {
+        body.insert("delivery".to_string(), json!(delivery));
+    }
+    if let Some(files) = files.filter(|list| !list.is_empty()) {
+        let payload: Vec<Value> = files
+            .into_iter()
+            .filter(|file| !file.uri.trim().is_empty())
+            .map(|file| {
+                let mut item = serde_json::Map::new();
+                item.insert("uri".to_string(), json!(file.uri));
+                if let Some(name) = file.name.filter(|n| !n.trim().is_empty()) {
+                    item.insert("name".to_string(), json!(name));
+                }
+                Value::Object(item)
+            })
+            .collect();
+        if !payload.is_empty() {
+            body.insert("files".to_string(), json!(payload));
+        }
+    }
+    let client = hop_client(app)?;
+    let path = format!("/api/session/{session_id}/command");
     client.post_json(&path, &Value::Object(body)).await?;
     Ok(())
 }

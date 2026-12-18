@@ -27,11 +27,19 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import type { ChatSession } from "@/lib/invoke";
+import type { ChatSession, Workshop } from "@/lib/invoke";
 import { formatSessionTime, groupSessionsByDay } from "./format";
 
 type SessionListProps = {
@@ -47,6 +55,10 @@ type SessionListProps = {
   onDelete: (session: ChatSession) => void;
   onPin: (session: ChatSession, pinned: boolean) => void;
   activeIds: string[];
+  workshops: Workshop[];
+  workshopId: string | null;
+  onWorkshopChange: (id: string | null) => void;
+  onAddWorkshop: () => void;
 };
 
 export function SessionList({
@@ -62,6 +74,10 @@ export function SessionList({
   onDelete,
   onPin,
   activeIds,
+  workshops,
+  workshopId,
+  onWorkshopChange,
+  onAddWorkshop,
 }: SessionListProps) {
   const groups = groupSessionsByDay(sessions);
 
@@ -81,6 +97,29 @@ export function SessionList({
           placeholder="Cari sesi..."
           className="pl-8"
         />
+      </div>
+      <div className="flex items-center gap-1">
+        <Select
+          value={workshopId ?? "all"}
+          onValueChange={(next) => onWorkshopChange(next === "all" ? null : String(next))}
+        >
+          <SelectTrigger size="sm" className="flex-1">
+            <SelectValue placeholder="Semua workshop" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="all">Semua workshop</SelectItem>
+              {workshops.map((workshop) => (
+                <SelectItem key={workshop.id} value={workshop.id}>
+                  {workshop.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <Button variant="outline" size="icon-sm" onClick={onAddWorkshop} aria-label="Workshop baru">
+          <PlusIcon />
+        </Button>
       </div>
       {loading && (
         <div className="flex flex-col gap-2">

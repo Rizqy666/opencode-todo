@@ -122,6 +122,7 @@ export function todoQueueStatus(): Promise<QueueSnapshot> {
 export type ChatSession = {
   id: string;
   title: string;
+  directory: string | null;
   agent: string | null;
   model: string | null;
   createdAt: number;
@@ -190,8 +191,46 @@ export function chatSend(
   sessionId: string,
   text: string,
   files: ChatFileInput[] = [],
+  delivery?: "steer" | "queue",
 ): Promise<void> {
-  return invoke<void>("chat_send", { sessionId, text, files });
+  return invoke<void>("chat_send", { sessionId, text, files, delivery });
+}
+
+export type InboxItem = {
+  id: string;
+  text: string;
+  delivery: string;
+  createdAt: number;
+};
+
+export function chatInbox(sessionId: string): Promise<InboxItem[]> {
+  return invoke<InboxItem[]>("chat_inbox", { sessionId });
+}
+
+export function chatCancelInbox(sessionId: string, inboxId: string): Promise<void> {
+  return invoke<void>("chat_cancel_inbox", { sessionId, inboxId });
+}
+
+export function chatBranch(directory: string): Promise<string> {
+  return invoke<string>("chat_branch", { directory });
+}
+
+export type Workshop = {
+  id: string;
+  name: string;
+  path: string;
+};
+
+export function workshopList(): Promise<Workshop[]> {
+  return invoke<Workshop[]>("workshop_list");
+}
+
+export function workshopAdd(name: string, path: string): Promise<Workshop> {
+  return invoke<Workshop>("workshop_add", { name, path });
+}
+
+export function workshopRemove(id: string): Promise<void> {
+  return invoke<void>("workshop_remove", { id });
 }
 
 export function chatInterrupt(sessionId: string): Promise<void> {
@@ -285,4 +324,23 @@ export function toggleSkill(id: string, enabled: boolean): Promise<void> {
 
 export function toggleMcp(name: string, connect: boolean): Promise<void> {
   return invoke<void>("extensions_toggle_mcp", { name, connect });
+}
+
+export type ChatCommand = {
+  name: string;
+  description: string | null;
+};
+
+export function chatCommands(): Promise<ChatCommand[]> {
+  return invoke<ChatCommand[]>("chat_commands");
+}
+
+export function chatCommand(
+  sessionId: string,
+  name: string,
+  text: string,
+  files: ChatFileInput[] = [],
+  delivery?: "steer" | "queue",
+): Promise<void> {
+  return invoke<void>("chat_command", { sessionId, name, text, files, delivery });
 }
