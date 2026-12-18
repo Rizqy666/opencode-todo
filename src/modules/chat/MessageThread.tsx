@@ -297,6 +297,46 @@ function PatchBlock({ part }: { part: MessagePart }) {
   );
 }
 
+function CompactionBlock({ part }: { part: MessagePart }) {
+  const [open, setOpen] = useState(false);
+  const status = part.status ?? "running";
+  const running = status === "running";
+  const failed = status === "failed";
+  const reason = part.name === "manual" ? "manual" : part.name === "auto" ? "otomatis" : "";
+  const title = running
+    ? "Konteks sedang diringkas…"
+    : failed
+      ? "Pemadatan konteks gagal"
+      : "Konteks diringkas";
+  return (
+    <Trace>
+      <TraceCollapsible open={open} onOpenChange={setOpen}>
+        <TraceCollapsibleTrigger>
+          <TraceLine status={running ? "running" : undefined}>
+            <TraceIcon>{running ? <Spinner className="size-3.5" /> : <BrainIcon />}</TraceIcon>
+            <TraceTitle>{title}</TraceTitle>
+            {reason && <TraceDescription>{reason}</TraceDescription>}
+            {failed && part.text && (
+              <TraceDescription className="max-w-[42ch] truncate">{part.text}</TraceDescription>
+            )}
+          </TraceLine>
+        </TraceCollapsibleTrigger>
+        <TraceCollapsibleContent className="w-full">
+          <div className="max-h-96 w-full overflow-y-auto pr-1">
+            {part.text ? (
+              <Markdown text={part.text} className="text-[12.5px] text-muted-foreground" />
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                {running ? "Menunggu ringkasan dari hop…" : "(tanpa ringkasan)"}
+              </p>
+            )}
+          </div>
+        </TraceCollapsibleContent>
+      </TraceCollapsible>
+    </Trace>
+  );
+}
+
 function PartsBody({ parts }: { parts: MessagePart[] }) {
   return (
     <div className="flex flex-col gap-2.5">
@@ -304,6 +344,7 @@ function PartsBody({ parts }: { parts: MessagePart[] }) {
         if (part.kind === "reasoning") return <ReasoningBlock key={index} part={part} />;
         if (part.kind === "tool") return <ToolBlock key={index} part={part} />;
         if (part.kind === "patch") return <PatchBlock key={index} part={part} />;
+        if (part.kind === "compaction") return <CompactionBlock key={index} part={part} />;
         if (part.kind === "image" && part.output) {
           return (
             <img
@@ -464,19 +505,19 @@ export function MessageThread({
     );
   }
 
-  const groups = messages.reduce<{ role: "user" | "assistant"; messages: ChatMessage[] }[]>(
-    (acc, message) => {
-      const role = message.role === "user" ? "user" : "assistant";
-      const last = acc.at(-1);
-      if (role === "assistant" && last?.role === "assistant") {
-        last.messages.push(message);
-      } else {
-        acc.push({ role, messages: [message] });
-      }
-      return acc;
-    },
-    [],
-  );
+  const groups = messages.reduce<
+    { role: "user" | "assistant" | "compaction"; messages: ChatMessage[] }[]
+  >((acc, message) => {
+    const role =
+      message.role === "user" ? "user" : message.role === "compaction" ? "compaction" : "assistant";
+    const last = acc.at(-1);
+    if (role === "assistant" && last?.role === "assistant") {
+      last.messages.push(message);
+    } else {
+      acc.push({ role, messages: [message] });
+    }
+    return acc;
+  }, []);
 
   return (
     <div ref={containerRef} className="flex min-h-0 flex-1 flex-col">
@@ -505,6 +546,28 @@ export function MessageThread({
                 </MessageScrollerItem>
               )}
               {groups.map((group, groupIndex) => {
+                if (group.role === "compaction") {
+                  const item = group.messages[0];
+                  return (
+                    <MessageScrollerItem key={item.id} messageId={item.id} scrollAnchor={false}>
+                      <div className="px-1 py-1">
+                        <CompactionBlock
+                          part={
+                            item.parts.find((part) => part.kind === "compaction") ?? {
+                              kind: "compaction",
+                              text: null,
+                              name: null,
+                              status: item.durationMs === null ? "running" : "completed",
+                              input: null,
+                              output: null,
+                              durationMs: null,
+                            }
+                          }
+                        />
+                      </div>
+                    </MessageScrollerItem>
+                  );
+                }
                 const isUser = group.role === "user";
                 const first = group.messages[0];
                 const last = group.messages[group.messages.length - 1];

@@ -159,7 +159,7 @@ export default function ServiceView() {
                   )}
                   <span className="relative inline-flex size-2 rounded-full bg-current" />
                 </span>
-                {status.online ? "Aktif" : "Offline"}
+                {status.online ? "Aktif" : "Mati"}
               </Badge>
             )}
           </CardTitle>
@@ -223,7 +223,7 @@ export default function ServiceView() {
               </EmptyMedia>
               <EmptyTitle>Belum ada provider</EmptyTitle>
               <EmptyDescription>
-                Layanan online, tapi tidak ada provider yang dilaporkan.
+                Layanan aktif, tapi tidak ada provider yang dilaporkan.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -258,7 +258,7 @@ export default function ServiceView() {
               <EmptyMedia variant="icon">
                 <ServerIcon />
               </EmptyMedia>
-              <EmptyTitle>Service offline</EmptyTitle>
+              <EmptyTitle>Layanan mati</EmptyTitle>
               <EmptyDescription>Mulai layanan dulu untuk melihat provider aktif.</EmptyDescription>
             </EmptyHeader>
           </Empty>

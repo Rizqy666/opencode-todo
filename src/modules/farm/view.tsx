@@ -234,7 +234,7 @@ export default function FarmView() {
                 <SproutIcon className="size-4 text-muted-foreground" />
                 Runner farm
                 <Badge variant={status.runner?.running ? "default" : "secondary"}>
-                  {status.runner?.running ? "berjalan" : "idle"}
+                  {status.runner?.running ? "berjalan" : "siaga"}
                 </Badge>
               </CardTitle>
               <CardDescription>Status proses harvest TokenHarbor (slot 1).</CardDescription>

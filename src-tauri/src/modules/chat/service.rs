@@ -77,7 +77,7 @@ pub async fn list_messages_page(
     let messages = items
         .iter()
         .filter_map(parse_message)
-        .filter(|m| m.role == "user" || m.role == "assistant")
+        .filter(|m| m.role == "user" || m.role == "assistant" || m.role == "compaction")
         .collect();
     let cursor_obj = body.get("cursor");
     let read_cursor = |key: &str| {

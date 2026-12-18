@@ -250,6 +250,26 @@ pub fn parse_message(value: &Value) -> Option<ChatMessage> {
     let role = value.get("type")?.as_str()?.to_string();
     let created_at = as_i64(value.get("time").and_then(|t| t.get("created")));
     let mut parts = parse_parts(value);
+    if role == "compaction" {
+        parts.push(MessagePart {
+            kind: "compaction".to_string(),
+            text: value
+                .get("summary")
+                .and_then(|s| s.as_str())
+                .map(|s| truncate_chars(s, 50_000)),
+            name: value
+                .get("reason")
+                .and_then(|r| r.as_str())
+                .map(|s| s.to_string()),
+            status: value
+                .get("status")
+                .and_then(|s| s.as_str())
+                .map(|s| s.to_string()),
+            input: None,
+            output: None,
+            duration_ms: None,
+        });
+    }
     if role == "user" {
         if let Some(files) = value.get("files").and_then(|f| f.as_array()) {
             for file in files {

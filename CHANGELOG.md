@@ -13,6 +13,9 @@
 - Ringkasan: rincian token in/out/cache/total + estimasi biaya; budget per sesi + peringatan konteks.
 - Tugas: prioritas, auto-run, resume antrean setelah restart; tema terang/gelap, tray, notifikasi, backup/restore.
 - UI Bahasa Indonesia, modul Log (hop/farm/app), lazy-load modul, error boundary + diagnostik.
+- Chat: pesan pemadatan konteks (compaction) tampil dengan status + ringkasan.
+- Ekstensi: form tambah MCP (remote URL / lokal command), on/off plugin config (backup + tulis atomik), audit skills.sh sebelum pasang.
+- Tentang: tombol Cek pembaruan ke rilis GitHub.
 
 ## v0.1.0 — 18 Des 2026
 

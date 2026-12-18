@@ -22,7 +22,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { backupExport, backupImport, getAppInfo, isTauri } from "@/lib/invoke";
+import { backupExport, backupImport, checkUpdate, getAppInfo, isTauri } from "@/lib/invoke";
 import { CHANGELOG } from "@/data/changelog";
 import appIcon from "@/assets/app-icon.svg";
 
@@ -62,6 +62,23 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [importing, setImporting] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+  const runUpdateCheck = async () => {
+    setCheckingUpdate(true);
+    try {
+      const result = await checkUpdate();
+      toast.add({
+        title: result.hasUpdate ? `Versi baru ${result.latest}` : "Sudah versi terbaru",
+        description: result.message,
+        type: result.hasUpdate ? "success" : "default",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Cek pembaruan gagal", description: String(err), type: "error" });
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   useEffect(() => {
     if (!open || !isTauri()) return;
@@ -196,6 +213,15 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
               onClick={() => setChangelogOpen(true)}
             >
               Changelog
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1"
+              disabled={checkingUpdate}
+              onClick={() => void runUpdateCheck()}
+            >
+              {checkingUpdate ? "Cek…" : "Cek pembaruan"}
             </Button>
           </div>
 

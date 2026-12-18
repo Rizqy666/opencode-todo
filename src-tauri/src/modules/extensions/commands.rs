@@ -1,8 +1,10 @@
 use tauri::AppHandle;
 
 use crate::core::error::AppError;
-use crate::modules::extensions::models::{ExtensionsStatus, InstallResult, SkillsShResult};
-use crate::modules::extensions::service;
+use crate::modules::extensions::models::{
+    ExtensionsStatus, InstallResult, SkillAudit, SkillsShResult,
+};
+use crate::modules::extensions::{audit, catalog, config, service};
 
 #[tauri::command]
 pub async fn extensions_status(app: AppHandle) -> Result<ExtensionsStatus, AppError> {
@@ -19,12 +21,12 @@ pub async fn extensions_search_skills(
     query: String,
     limit: Option<u32>,
 ) -> Result<Vec<SkillsShResult>, AppError> {
-    service::search_skills_sh(&query, limit).await
+    catalog::search_skills_sh(&query, limit).await
 }
 
 #[tauri::command]
 pub async fn extensions_trending_skills() -> Result<Vec<SkillsShResult>, AppError> {
-    service::trending_skills_sh().await
+    catalog::trending_skills_sh().await
 }
 
 #[tauri::command]
@@ -33,7 +35,7 @@ pub async fn extensions_install_skill(
     source: String,
     skill_id: String,
 ) -> Result<InstallResult, AppError> {
-    service::install_skills_sh(&app, &source, &skill_id).await
+    catalog::install_skills_sh(&app, &source, &skill_id).await
 }
 
 #[tauri::command]
@@ -43,4 +45,33 @@ pub async fn extensions_toggle_mcp(
     connect: bool,
 ) -> Result<(), AppError> {
     service::toggle_mcp(&app, &name, connect).await
+}
+
+#[tauri::command]
+pub async fn extensions_add_mcp(
+    app: AppHandle,
+    name: String,
+    url: Option<String>,
+    command: Option<Vec<String>>,
+    env: Option<Vec<String>>,
+    headers: Option<Vec<String>>,
+) -> Result<String, AppError> {
+    config::add_mcp(&app, &name, url, command, env, headers).await
+}
+
+#[tauri::command]
+pub fn extensions_toggle_plugin(
+    app: AppHandle,
+    package: String,
+    enabled: bool,
+) -> Result<(), AppError> {
+    config::toggle_plugin(&app, &package, enabled)
+}
+
+#[tauri::command]
+pub async fn extensions_skill_audit(
+    source: String,
+    skill_id: String,
+) -> Result<Vec<SkillAudit>, AppError> {
+    audit::skill_audit(&source, &skill_id).await
 }

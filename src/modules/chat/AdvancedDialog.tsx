@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getExtensionsStatus, toggleMcp, toggleSkill, type ExtensionsStatus } from "@/lib/invoke";
+import { statusLabel } from "@/modules/extensions/labels";
 
 type AdvancedDialogProps = {
   open: boolean;
@@ -129,7 +130,7 @@ export function AdvancedDialog({ open, onClose }: AdvancedDialogProps) {
                         <PlugIcon className="size-3.5 text-muted-foreground" />
                         {server.title ?? server.name}
                         <Badge variant={server.connected ? "default" : "secondary"}>
-                          {server.status}
+                          {statusLabel(server.status)}
                         </Badge>
                       </span>
                       <span className="truncate font-mono text-[11px] text-muted-foreground">
@@ -205,7 +206,7 @@ export function AdvancedDialog({ open, onClose }: AdvancedDialogProps) {
                       <span className="truncate font-mono text-xs">{plugin.id}</span>
                     </span>
                     <Badge variant={plugin.status === "active" ? "default" : "secondary"}>
-                      {plugin.status}
+                      {statusLabel(plugin.status)}
                     </Badge>
                   </div>
                 ))}

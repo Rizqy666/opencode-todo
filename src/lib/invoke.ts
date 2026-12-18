@@ -347,12 +347,43 @@ export type PluginInfo = {
   status: string;
 };
 
+export type PluginConfigEntry = {
+  package: string;
+  enabled: boolean;
+};
+
+export type SkillAudit = {
+  provider: string;
+  status: string;
+};
+
 export type ExtensionsStatus = {
   skills: SkillInfo[];
   mcp: McpInfo[];
   plugins: PluginInfo[];
+  pluginConfig: PluginConfigEntry[];
   disabledDir: string;
 };
+
+export type AddMcpInput = {
+  name: string;
+  url?: string;
+  command?: string[];
+  env?: string[];
+  headers?: string[];
+};
+
+export function addMcp(input: AddMcpInput): Promise<string> {
+  return invoke<string>("extensions_add_mcp", { ...input });
+}
+
+export function togglePlugin(pkg: string, enabled: boolean): Promise<void> {
+  return invoke<void>("extensions_toggle_plugin", { package: pkg, enabled });
+}
+
+export function skillAudit(source: string, skillId: string): Promise<SkillAudit[]> {
+  return invoke<SkillAudit[]>("extensions_skill_audit", { source, skillId });
+}
 
 export function getExtensionsStatus(): Promise<ExtensionsStatus> {
   return invoke<ExtensionsStatus>("extensions_status");
@@ -471,6 +502,18 @@ export function trendingSkillsSh(): Promise<SkillsShResult[]> {
 
 export function settingsGet(key: string): Promise<string | null> {
   return invoke<string | null>("settings_get", { key });
+}
+
+export type UpdateCheck = {
+  current: string;
+  latest: string | null;
+  url: string | null;
+  hasUpdate: boolean;
+  message: string;
+};
+
+export function checkUpdate(): Promise<UpdateCheck> {
+  return invoke<UpdateCheck>("app_check_update");
 }
 
 export function settingsSet(key: string, value: string): Promise<void> {

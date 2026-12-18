@@ -26,6 +26,104 @@ pub fn app_info(app: AppHandle) -> Result<AppInfo, AppError> {
     })
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateCheck {
+    pub current: String,
+    pub latest: Option<String>,
+    pub url: Option<String>,
+    pub has_update: bool,
+    pub message: String,
+}
+
+fn parse_version(value: &str) -> Vec<u64> {
+    value
+        .trim()
+        .trim_start_matches('v')
+        .split('.')
+        .map(|part| {
+            part.chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect::<String>()
+                .parse::<u64>()
+                .unwrap_or(0)
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn app_check_update() -> Result<UpdateCheck, AppError> {
+    let current = env!("CARGO_PKG_VERSION").to_string();
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| AppError::Http(e.to_string()))?;
+    let response = client
+        .get("https://api.github.com/repos/Rizqy666/opencode-todo/releases/latest")
+        .header("User-Agent", "opencode-todo")
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|e| AppError::Http(format!("tidak bisa menghubungi GitHub: {e}")))?;
+    if response.status().as_u16() == 404 {
+        return Ok(UpdateCheck {
+            current,
+            latest: None,
+            url: None,
+            has_update: false,
+            message: "Belum ada rilis di GitHub untuk repo ini.".to_string(),
+        });
+    }
+    if !response.status().is_success() {
+        return Err(AppError::Http(format!(
+            "GitHub membalas HTTP {}",
+            response.status().as_u16()
+        )));
+    }
+    let body: Value = response
+        .json()
+        .await
+        .map_err(|e| AppError::Http(format!("respons GitHub tidak valid: {e}")))?;
+    let tag = body
+        .get("tag_name")
+        .and_then(|t| t.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let url = body
+        .get("html_url")
+        .and_then(|u| u.as_str())
+        .map(|s| s.to_string());
+    if tag.is_empty() {
+        return Ok(UpdateCheck {
+            current,
+            latest: None,
+            url,
+            has_update: false,
+            message: "Rilis terbaru di GitHub tidak punya tag versi.".to_string(),
+        });
+    }
+    let latest = tag.trim_start_matches('v').to_string();
+    let has_update = parse_version(&latest) > parse_version(&current);
+    let message = if has_update {
+        format!(
+            "Versi {latest} tersedia (sekarang {current}).{}",
+            url.as_ref()
+                .map(|link| format!(" {link}"))
+                .unwrap_or_default()
+        )
+    } else {
+        format!("Versi {current} sudah terbaru.")
+    };
+    Ok(UpdateCheck {
+        current,
+        latest: Some(latest),
+        url,
+        has_update,
+        message,
+    })
+}
+
 #[tauri::command]
 pub fn settings_get(app: AppHandle, key: String) -> Result<Option<String>, AppError> {
     let state = app.state::<AppState>();
