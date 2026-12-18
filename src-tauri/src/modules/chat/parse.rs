@@ -93,8 +93,20 @@ fn parse_parts(value: &Value) -> Vec<MessagePart> {
     parts.iter().filter_map(parse_part).collect()
 }
 
+fn part_duration(part: &Value) -> Option<i64> {
+    let time = part.get("time")?;
+    let created = time.get("created").and_then(|v| v.as_i64())?;
+    let finished = time
+        .get("completed")
+        .and_then(|v| v.as_i64())
+        .or_else(|| time.get("ran").and_then(|v| v.as_i64()))?;
+    let duration = finished - created;
+    (duration >= 0).then_some(duration)
+}
+
 fn parse_part(part: &Value) -> Option<MessagePart> {
     let kind = part.get("type")?.as_str()?;
+    let duration_ms = part_duration(part);
     match kind {
         "text" => Some(MessagePart {
             kind: "text".to_string(),
@@ -106,6 +118,7 @@ fn parse_part(part: &Value) -> Option<MessagePart> {
             status: None,
             input: None,
             output: None,
+            duration_ms,
         }),
         "reasoning" => Some(MessagePart {
             kind: "reasoning".to_string(),
@@ -117,6 +130,7 @@ fn parse_part(part: &Value) -> Option<MessagePart> {
             status: None,
             input: None,
             output: None,
+            duration_ms,
         }),
         "tool" => {
             let state = part.get("state");
@@ -148,6 +162,7 @@ fn parse_part(part: &Value) -> Option<MessagePart> {
                 status,
                 input,
                 output,
+                duration_ms,
             })
         }
         _ => None,
@@ -174,6 +189,7 @@ pub fn parse_message(value: &Value) -> Option<ChatMessage> {
                     status: None,
                     input: None,
                     output: None,
+                    duration_ms: None,
                 });
             }
         }
@@ -187,6 +203,7 @@ pub fn parse_message(value: &Value) -> Option<ChatMessage> {
                     status: None,
                     input: None,
                     output: None,
+                    duration_ms: None,
                 },
             );
         }

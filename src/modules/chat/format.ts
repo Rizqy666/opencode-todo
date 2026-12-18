@@ -130,3 +130,30 @@ export function toolSummary(input: string | null): string | null {
   }
   return null;
 }
+
+export function formatDuration(ms: number | null): string {
+  if (ms === null || ms < 0) return "";
+  if (ms < 1000) return `${ms}ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
+  const minutes = Math.floor(ms / 60_000);
+  const seconds = Math.round((ms % 60_000) / 1000);
+  return `${minutes}m ${seconds}s`;
+}
+
+export function extractPatchedFiles(text: string | null): string[] {
+  if (!text) return [];
+  const files = new Set<string>();
+  const patterns = [
+    /\b(?:Patched|Updated|Created|Deleted|Wrote)\s+([A-Za-z0-9_./\\-]+\.[A-Za-z0-9]+)/g,
+    /diff --git a\/(\S+)/g,
+    /(?:Update|Add|Delete) File:\s*(\S+)/g,
+  ];
+  for (const pattern of patterns) {
+    let match = pattern.exec(text);
+    while (match) {
+      files.add(match[1]);
+      match = pattern.exec(text);
+    }
+  }
+  return [...files];
+}

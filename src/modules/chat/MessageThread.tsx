@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import {
   BotIcon,
   BrainIcon,
+  FileCodeIcon,
   GitBranchIcon,
   MessageSquareIcon,
   PaperclipIcon,
@@ -46,7 +48,15 @@ import {
   TraceDescription,
 } from "@/components/ui/trace";
 import type { ChatMessage, MessagePart } from "@/lib/invoke";
-import { diffFileCount, diffToText, formatClock, splitCodeBlocks, toolSummary } from "./format";
+import {
+  diffFileCount,
+  diffToText,
+  extractPatchedFiles,
+  formatClock,
+  formatDuration,
+  splitCodeBlocks,
+  toolSummary,
+} from "./format";
 
 type MessageThreadProps = {
   messages: ChatMessage[];
@@ -89,6 +99,9 @@ function ReasoningBlock({ part }: { part: MessagePart }) {
               <BrainIcon />
             </TraceIcon>
             <TraceTitle>Thought</TraceTitle>
+            {part.durationMs !== null && (
+              <TraceDescription>{formatDuration(part.durationMs)}</TraceDescription>
+            )}
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent>
@@ -100,6 +113,7 @@ function ReasoningBlock({ part }: { part: MessagePart }) {
 }
 
 function ToolBlock({ part }: { part: MessagePart }) {
+  const patched = extractPatchedFiles(part.output);
   return (
     <Trace>
       <TraceCollapsible>
@@ -117,6 +131,9 @@ function ToolBlock({ part }: { part: MessagePart }) {
               <TraceDescription className="max-w-[40ch] truncate">
                 {toolSummary(part.input)}
               </TraceDescription>
+            )}
+            {part.durationMs !== null && (
+              <TraceDescription>{formatDuration(part.durationMs)}</TraceDescription>
             )}
             {part.status && <TraceDescription>{part.status}</TraceDescription>}
           </TraceLine>
@@ -142,6 +159,30 @@ function ToolBlock({ part }: { part: MessagePart }) {
           </div>
         </TraceCollapsibleContent>
       </TraceCollapsible>
+      {patched.length > 0 && (
+        <>
+          <TraceLine>
+            <TraceIcon>
+              <FileCodeIcon />
+            </TraceIcon>
+            <TraceTitle>Patched</TraceTitle>
+            <TraceDescription>{patched.length} file</TraceDescription>
+          </TraceLine>
+          <div className="flex flex-wrap gap-1.5">
+            {patched.map((file) => (
+              <Badge key={file} variant="secondary" className="font-mono text-[10px]">
+                {file}
+              </Badge>
+            ))}
+          </div>
+          <CodeBlock size="sm">
+            <CodeBlockHeader>
+              <CodeBlockTitle>patch</CodeBlockTitle>
+            </CodeBlockHeader>
+            <CodeBlockContent className="max-h-64">{part.output}</CodeBlockContent>
+          </CodeBlock>
+        </>
+      )}
     </Trace>
   );
 }
@@ -175,6 +216,17 @@ function MessageBody({ message }: { message: ChatMessage }) {
 }
 
 export function MessageThread({ messages, waiting, loading = false, diff }: MessageThreadProps) {
+  useEffect(() => {
+    const viewport = document.querySelector('[data-slot="message-scroller-viewport"]');
+    if (viewport instanceof HTMLElement) {
+      const timer = window.setTimeout(() => {
+        viewport.scrollTop = viewport.scrollHeight;
+      }, 50);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [messages.length, waiting, loading]);
+
   if (loading) {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-hidden px-4 py-5">

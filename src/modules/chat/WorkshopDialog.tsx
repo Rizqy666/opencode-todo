@@ -12,6 +12,7 @@ import {
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { pickFolder } from "@/lib/dialog";
 
 type WorkshopDialogProps = {
   open: boolean;
@@ -65,12 +66,25 @@ export function WorkshopDialog({ open, onClose, onCreate }: WorkshopDialogProps)
             </Field>
             <Field>
               <FieldLabel htmlFor="workshop-path">Folder</FieldLabel>
-              <Input
-                id="workshop-path"
-                value={path}
-                onChange={(e) => setPath(e.target.value)}
-                placeholder="D:\\laragon\\www\\opencode-todo"
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="workshop-path"
+                  value={path}
+                  onChange={(e) => setPath(e.target.value)}
+                  placeholder="D:\\laragon\\www\\opencode-todo"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    void pickFolder("Pilih folder workshop").then(
+                      (picked) => picked && setPath(picked),
+                    )
+                  }
+                >
+                  Pilih…
+                </Button>
+              </div>
               <FieldDescription>Folder harus sudah ada.</FieldDescription>
             </Field>
           </FieldGroup>

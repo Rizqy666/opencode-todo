@@ -13,6 +13,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { pickFolder } from "@/lib/dialog";
 import type { NewTodo } from "@/lib/invoke";
 
 type TodoFormProps = {
@@ -78,12 +79,25 @@ export function TodoForm({ open, onAdd, onClose }: TodoFormProps) {
               </Field>
               <Field>
                 <FieldLabel htmlFor="todo-dir">Folder project</FieldLabel>
-                <Input
-                  id="todo-dir"
-                  value={projectDir}
-                  onChange={(e) => setProjectDir(e.target.value)}
-                  placeholder="D:\\laragon\\www\\app"
-                />
+                <div className="flex gap-2">
+                  <Input
+                    id="todo-dir"
+                    value={projectDir}
+                    onChange={(e) => setProjectDir(e.target.value)}
+                    placeholder="D:\\laragon\\www\\app"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      void pickFolder("Pilih folder project").then(
+                        (picked) => picked && setProjectDir(picked),
+                      )
+                    }
+                  >
+                    Pilih…
+                  </Button>
+                </div>
               </Field>
             </div>
             <Field>

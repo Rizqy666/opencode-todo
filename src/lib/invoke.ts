@@ -145,6 +145,7 @@ export type MessagePart = {
   status: string | null;
   input: string | null;
   output: string | null;
+  durationMs: number | null;
 };
 
 export type ChatMessage = {

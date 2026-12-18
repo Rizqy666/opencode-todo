@@ -39,6 +39,7 @@ pub struct MessagePart {
     pub status: Option<String>,
     pub input: Option<String>,
     pub output: Option<String>,
+    pub duration_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]

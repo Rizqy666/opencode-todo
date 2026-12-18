@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { pickFolder } from "@/lib/dialog";
 import type { ChatAgent } from "@/lib/invoke";
 
 type NewSessionDialogProps = {
@@ -79,12 +80,25 @@ export function NewSessionDialog({
             </Field>
             <Field>
               <FieldLabel htmlFor="session-dir">Folder project</FieldLabel>
-              <Input
-                id="session-dir"
-                value={directory}
-                onChange={(e) => setDirectory(e.target.value)}
-                placeholder="D:\\laragon\\www\\app"
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="session-dir"
+                  value={directory}
+                  onChange={(e) => setDirectory(e.target.value)}
+                  placeholder="D:\\laragon\\www\\app"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    void pickFolder("Pilih folder project").then(
+                      (picked) => picked && setDirectory(picked),
+                    )
+                  }
+                >
+                  Pilih…
+                </Button>
+              </div>
               <FieldDescription>Kosongkan untuk memakai folder default service.</FieldDescription>
             </Field>
             <Field>
