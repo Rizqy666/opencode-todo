@@ -4,7 +4,9 @@ use tauri::{AppHandle, Manager};
 
 use crate::core::error::AppError;
 use crate::core::state::AppState;
-use crate::modules::chat::models::{ChatAgent, ChatMessage, ChatSession, ContextUsage};
+use crate::modules::chat::models::{
+    ChatAgent, ChatMessage, ChatSession, ContextUsage, FileAttachmentInput,
+};
 use crate::modules::chat::{ops, pinned, service};
 
 fn pinned_set(app: &AppHandle) -> HashSet<String> {
@@ -65,8 +67,13 @@ pub async fn chat_set_agent(
 }
 
 #[tauri::command]
-pub async fn chat_send(app: AppHandle, session_id: String, text: String) -> Result<(), AppError> {
-    service::send_prompt(&app, &session_id, &text).await
+pub async fn chat_send(
+    app: AppHandle,
+    session_id: String,
+    text: String,
+    files: Option<Vec<FileAttachmentInput>>,
+) -> Result<(), AppError> {
+    service::send_prompt(&app, &session_id, &text, files).await
 }
 
 #[tauri::command]

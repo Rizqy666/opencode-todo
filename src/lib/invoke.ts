@@ -184,8 +184,14 @@ export function chatSetAgent(sessionId: string, agent: string): Promise<void> {
   return invoke<void>("chat_set_agent", { sessionId, agent });
 }
 
-export function chatSend(sessionId: string, text: string): Promise<void> {
-  return invoke<void>("chat_send", { sessionId, text });
+export type ChatFileInput = { uri: string; name?: string };
+
+export function chatSend(
+  sessionId: string,
+  text: string,
+  files: ChatFileInput[] = [],
+): Promise<void> {
+  return invoke<void>("chat_send", { sessionId, text, files });
 }
 
 export function chatInterrupt(sessionId: string): Promise<void> {

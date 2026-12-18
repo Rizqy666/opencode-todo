@@ -29,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import type { ChatSession } from "@/lib/invoke";
 import { formatSessionTime, groupSessionsByDay } from "./format";
@@ -45,6 +46,7 @@ type SessionListProps = {
   onRename: (session: ChatSession) => void;
   onDelete: (session: ChatSession) => void;
   onPin: (session: ChatSession, pinned: boolean) => void;
+  activeIds: string[];
 };
 
 export function SessionList({
@@ -59,6 +61,7 @@ export function SessionList({
   onRename,
   onDelete,
   onPin,
+  activeIds,
 }: SessionListProps) {
   const groups = groupSessionsByDay(sessions);
 
@@ -125,6 +128,9 @@ export function SessionList({
                         <span className="min-w-0 flex-1 truncate font-mono">
                           {session.model ?? "—"}
                         </span>
+                        {activeIds.includes(session.id) && (
+                          <Spinner className="size-3 shrink-0 text-primary" />
+                        )}
                         <span className="shrink-0">{formatSessionTime(session.updatedAt)}</span>
                       </span>
                     </button>

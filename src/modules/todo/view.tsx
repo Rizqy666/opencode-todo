@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   isTauri,
   todoAdd,
@@ -37,9 +38,13 @@ export default function TodoView() {
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      setLoading(false);
+      return;
+    }
     try {
       const [list, snap] = await Promise.all([todoList(), todoQueueStatus()]);
       setTodos(list);
@@ -47,6 +52,8 @@ export default function TodoView() {
       setError(null);
     } catch (err: unknown) {
       setError(String(err));
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -130,55 +137,67 @@ export default function TodoView() {
         </Alert>
       )}
 
-      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-2">
-        {COLUMNS.map((column) => {
-          const items = itemsForColumn(todos, column);
-          return (
-            <Card key={column.id} className="min-h-0 w-[290px] min-w-[260px] flex-1 gap-0 py-0">
-              <CardHeader className="border-b px-3 py-2.5">
-                <CardTitle className="flex items-center justify-between text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  <span
-                    className={cn(
-                      column.id === "running" && "text-primary",
-                      column.id === "done" && "text-primary",
-                      column.id === "failed" && "text-destructive",
-                    )}
-                  >
-                    {column.label}
-                  </span>
-                  <Badge variant="secondary">{items.length}</Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
-                {column.id === "running" && progress.length > 0 && (
-                  <pre className="max-h-36 overflow-auto rounded-lg bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap text-muted-foreground">
-                    {progress.join("\n")}
-                  </pre>
-                )}
-                {items.length === 0 && (
-                  <p className="px-1 py-3 text-xs text-muted-foreground">Kosong.</p>
-                )}
-                {items.map((todo) => (
-                  <TodoCard
-                    key={todo.id}
-                    todo={todo}
-                    onMoveUp={
-                      todo.status === "pending" ? () => void movePending(todo, -1) : undefined
-                    }
-                    onMoveDown={
-                      todo.status === "pending" ? () => void movePending(todo, 1) : undefined
-                    }
-                    canMoveUp={column.id === "queue" && items.indexOf(todo) > 0}
-                    canMoveDown={column.id === "queue" && items.indexOf(todo) < items.length - 1}
-                    onRetry={() => void run(() => todoRetry(todo.id))}
-                    onDelete={() => setDeleteId(todo.id)}
-                  />
-                ))}
-              </CardContent>
+      {loading ? (
+        <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-2">
+          {[0, 1, 2, 3].map((index) => (
+            <Card key={index} className="min-h-0 w-[290px] min-w-[260px] flex-1 gap-2 p-3">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
             </Card>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-2">
+          {COLUMNS.map((column) => {
+            const items = itemsForColumn(todos, column);
+            return (
+              <Card key={column.id} className="min-h-0 w-[290px] min-w-[260px] flex-1 gap-0 py-0">
+                <CardHeader className="border-b px-3 py-2.5">
+                  <CardTitle className="flex items-center justify-between text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    <span
+                      className={cn(
+                        column.id === "running" && "text-primary",
+                        column.id === "done" && "text-primary",
+                        column.id === "failed" && "text-destructive",
+                      )}
+                    >
+                      {column.label}
+                    </span>
+                    <Badge variant="secondary">{items.length}</Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+                  {column.id === "running" && progress.length > 0 && (
+                    <pre className="max-h-36 overflow-auto rounded-lg bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap text-muted-foreground">
+                      {progress.join("\n")}
+                    </pre>
+                  )}
+                  {items.length === 0 && (
+                    <p className="px-1 py-3 text-xs text-muted-foreground">Kosong.</p>
+                  )}
+                  {items.map((todo) => (
+                    <TodoCard
+                      key={todo.id}
+                      todo={todo}
+                      onMoveUp={
+                        todo.status === "pending" ? () => void movePending(todo, -1) : undefined
+                      }
+                      onMoveDown={
+                        todo.status === "pending" ? () => void movePending(todo, 1) : undefined
+                      }
+                      canMoveUp={column.id === "queue" && items.indexOf(todo) > 0}
+                      canMoveDown={column.id === "queue" && items.indexOf(todo) < items.length - 1}
+                      onRetry={() => void run(() => todoRetry(todo.id))}
+                      onDelete={() => setDeleteId(todo.id)}
+                    />
+                  ))}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
       <TodoForm open={formOpen} onAdd={add} onClose={() => setFormOpen(false)} />
       <ConfirmDialog

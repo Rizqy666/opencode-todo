@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { PinIcon, SparklesIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
@@ -11,6 +13,7 @@ import {
   chatContextUsage,
   chatCreateSession,
   chatDelete,
+  chatDiff,
   chatInterrupt,
   chatListSessions,
   chatMessages,
@@ -20,6 +23,7 @@ import {
   chatSetAgent,
   isTauri,
   type ChatAgent,
+  type ChatFileInput,
   type ChatMessage,
   type ChatSession,
   type ContextUsage,
@@ -38,7 +42,8 @@ const SUGGESTIONS = [
   "Jelaskan struktur project ini",
 ];
 const RESUME_WINDOW_MS = 30 * 60 * 1000;
-const POLL_MS = 2000;
+const POLL_MS = 8000;
+const LAST_SESSION_KEY = "opencode-todo.chat.lastSession";
 
 export default function ChatView() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
@@ -55,7 +60,10 @@ export default function ChatView() {
   const [renameTarget, setRenameTarget] = useState<ChatSession | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
   const [diffOpen, setDiffOpen] = useState(false);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [diff, setDiff] = useState<unknown>(null);
   const [recentSessionId, setRecentSessionId] = useState<string | null>(null);
+  const didAutoOpen = useRef(false);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -99,6 +107,7 @@ export default function ChatView() {
         const [list, active] = await Promise.all([chatMessages(activeId), chatActive()]);
         if (stopped) return;
         setMessages(list);
+        setMessagesLoading(false);
         setActiveIds(active);
         const nextUsage = await chatContextUsage(activeId).catch(() => null);
         if (!stopped && nextUsage) setUsage(nextUsage);
@@ -116,10 +125,90 @@ export default function ChatView() {
     };
   }, [activeId]);
 
+  useEffect(() => {
+    if (didAutoOpen.current || loadingSessions || activeId) return;
+    didAutoOpen.current = true;
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      const pinned = sessions
+        .filter((session) => session.pinned)
+        .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+      const storedId = localStorage.getItem(LAST_SESSION_KEY);
+      const stored = storedId ? sessions.find((session) => session.id === storedId) : undefined;
+      const storedRecent =
+        stored && now - stored.updatedAt <= RESUME_WINDOW_MS ? stored : undefined;
+      const latestRecent = sessions
+        .filter((session) => now - session.updatedAt <= RESUME_WINDOW_MS)
+        .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+      const target = pinned ?? storedRecent ?? latestRecent;
+      if (target) {
+        setActiveId(target.id);
+        localStorage.setItem(LAST_SESSION_KEY, target.id);
+        setMessagesLoading(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [sessions, loadingSessions, activeId]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let disposed = false;
+    let timer: number | undefined;
+    const unlisten = listen<{ type?: string }>("hop:event", () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (disposed) return;
+        if (activeId) {
+          chatMessages(activeId)
+            .then((list) => {
+              if (!disposed) setMessages(list);
+            })
+            .catch(() => {});
+          chatContextUsage(activeId)
+            .then((value) => {
+              if (!disposed) setUsage(value);
+            })
+            .catch(() => {});
+        }
+        chatListSessions(search)
+          .then((list) => {
+            if (!disposed) setSessions(list);
+          })
+          .catch(() => {});
+        chatActive()
+          .then((ids) => {
+            if (!disposed) setActiveIds(ids);
+          })
+          .catch(() => {});
+      }, 250);
+    });
+    return () => {
+      disposed = true;
+      if (timer) window.clearTimeout(timer);
+      void unlisten.then((fn) => fn());
+    };
+  }, [activeId, search]);
+
   const active = sessions.find((s) => s.id === activeId) ?? null;
   const lastMessage = messages.at(-1);
   const waiting = lastMessage?.role === "user";
   const running = (activeId !== null && activeIds.includes(activeId)) || waiting;
+
+  useEffect(() => {
+    if (!isTauri() || !activeId || running) return;
+    let stopped = false;
+    const timer = window.setTimeout(() => {
+      chatDiff(activeId)
+        .then((value) => {
+          if (!stopped) setDiff(value);
+        })
+        .catch(() => {});
+    }, 400);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeId, messages, running]);
 
   const refreshSessions = async () => {
     const list = await chatListSessions(search);
@@ -128,14 +217,20 @@ export default function ChatView() {
 
   const selectSession = (id: string) => {
     setActiveId(id);
+    localStorage.setItem(LAST_SESSION_KEY, id);
     setMessages([]);
+    setMessagesLoading(true);
+    setDiff(null);
     setUsage(null);
     setError(null);
   };
 
   const startFreshChat = () => {
     setActiveId(null);
+    localStorage.removeItem(LAST_SESSION_KEY);
     setMessages([]);
+    setMessagesLoading(false);
+    setDiff(null);
     setUsage(null);
     setError(null);
   };
@@ -151,16 +246,22 @@ export default function ChatView() {
     }
   };
 
-  const send = async (text: string) => {
+  const send = async (text: string, files: ChatFileInput[] = []) => {
     try {
       let sessionId = activeId;
       if (!sessionId) {
-        const created = await chatCreateSession(text.slice(0, 60), null, agent || null);
+        const created = await chatCreateSession(
+          text.slice(0, 60) || files[0]?.name || "Lampiran",
+          null,
+          agent || null,
+        );
         sessionId = created.id;
         setSessions((prev) => [created, ...prev]);
         setActiveId(created.id);
+        setMessagesLoading(true);
       }
-      await chatSend(sessionId, text);
+      localStorage.setItem(LAST_SESSION_KEY, sessionId);
+      await chatSend(sessionId, text, files);
       const [list] = await Promise.all([chatMessages(sessionId), refreshSessions()]);
       setMessages(list);
       setError(null);
@@ -200,6 +301,7 @@ export default function ChatView() {
     setDeleteTarget(null);
     try {
       await chatDelete(id);
+      if (localStorage.getItem(LAST_SESSION_KEY) === id) localStorage.removeItem(LAST_SESSION_KEY);
       setSessions((prev) => prev.filter((s) => s.id !== id));
       if (activeId === id) startFreshChat();
     } catch (err: unknown) {
@@ -211,6 +313,7 @@ export default function ChatView() {
     const session = await chatCreateSession(title, directory, agentId);
     setSessions((prev) => [session, ...prev]);
     setActiveId(session.id);
+    localStorage.setItem(LAST_SESSION_KEY, session.id);
     setMessages([]);
     setUsage(null);
     setError(null);
@@ -234,6 +337,7 @@ export default function ChatView() {
         onRename={setRenameTarget}
         onDelete={setDeleteTarget}
         onPin={(session, pinned) => void pin(session, pinned)}
+        activeIds={activeIds}
       />
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10">
@@ -301,8 +405,19 @@ export default function ChatView() {
                   {active.model}
                 </Badge>
               )}
+              {running && (
+                <Badge variant="outline" className="gap-1.5">
+                  <Spinner className="size-3" />
+                  running
+                </Badge>
+              )}
             </header>
-            <MessageThread messages={messages} waiting={waiting} />
+            <MessageThread
+              messages={messages}
+              waiting={waiting}
+              loading={messagesLoading}
+              diff={diff}
+            />
             <ChatToolbar
               agents={agents}
               agent={currentAgent}

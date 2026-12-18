@@ -1,17 +1,33 @@
-import { useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUpIcon, SquareIcon } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
+import { ArrowUpIcon, PaperclipIcon, SquareIcon, XIcon } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import type { ChatFileInput } from "@/lib/invoke";
 
 type ComposerProps = {
   disabled: boolean;
   running: boolean;
-  onSend: (text: string) => Promise<void>;
+  onSend: (text: string, files: ChatFileInput[]) => Promise<void>;
   onStop: () => void;
   placeholder?: string;
 };
+
+type Attachment = { name: string; uri: string; size: number };
+
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_FILES = 5;
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error(`gagal membaca ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
 
 export function Composer({
   disabled,
@@ -22,14 +38,51 @@ export function Composer({
 }: ComposerProps) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (picked.length === 0) return;
+    setFileError(null);
+    if (files.length + picked.length > MAX_FILES) {
+      setFileError(`Maksimal ${MAX_FILES} lampiran.`);
+      return;
+    }
+    const accepted: Attachment[] = [];
+    for (const file of picked) {
+      if (file.size > MAX_FILE_BYTES) {
+        setFileError(`${file.name} lebih dari 20 MB.`);
+        continue;
+      }
+      try {
+        accepted.push({ name: file.name, uri: await readAsDataUrl(file), size: file.size });
+      } catch (err: unknown) {
+        setFileError(String(err));
+      }
+    }
+    if (accepted.length > 0) setFiles((prev) => [...prev, ...accepted]);
+  };
+
+  const removeFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const submit = async () => {
     const trimmed = text.trim();
-    if (!trimmed || busy || disabled || running) return;
+    const hasFiles = files.length > 0;
+    if ((!trimmed && !hasFiles) || busy || disabled || running) return;
     setBusy(true);
     try {
-      await onSend(trimmed);
+      await onSend(
+        trimmed,
+        files.map((file) => ({ uri: file.uri, name: file.name })),
+      );
       setText("");
+      setFiles([]);
+      setFileError(null);
     } finally {
       setBusy(false);
     }
@@ -49,37 +102,75 @@ export function Composer({
 
   return (
     <form onSubmit={onSubmit} className="shrink-0 px-3 pt-2 pb-3">
-      <div className="flex items-end gap-2 rounded-2xl border bg-background p-2 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
-        <Textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={running ? "Hop sedang bekerja…" : placeholder}
-          className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
-          disabled={disabled || busy || running}
-        />
-        {running ? (
+      <div className="flex flex-col gap-2 rounded-2xl border bg-background p-2 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+        {(files.length > 0 || fileError) && (
+          <div className="flex flex-wrap items-center gap-1.5 px-1">
+            {files.map((file, index) => (
+              <Badge key={`${file.name}-${index}`} variant="secondary" className="gap-1">
+                {file.name}
+                <button
+                  type="button"
+                  onClick={() => removeFile(index)}
+                  aria-label={`Hapus ${file.name}`}
+                  className="hover:text-destructive"
+                >
+                  <XIcon className="size-3" />
+                </button>
+              </Badge>
+            ))}
+            {fileError && <span className="text-[11px] text-destructive">{fileError}</span>}
+          </div>
+        )}
+        <div className="flex items-end gap-1.5">
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(event) => void addFiles(event)}
+          />
           <Button
             type="button"
-            variant="destructive"
+            variant="ghost"
             size="icon"
             className="rounded-full"
-            onClick={onStop}
-            aria-label="Stop"
+            onClick={() => inputRef.current?.click()}
+            disabled={disabled || busy || running}
+            aria-label="Lampirkan file"
           >
-            <Spinner />
+            <PaperclipIcon />
           </Button>
-        ) : (
-          <Button
-            type="submit"
-            size="icon"
-            className="rounded-full"
-            disabled={disabled || busy || text.trim() === ""}
-            aria-label="Kirim"
-          >
-            {busy ? <Spinner /> : <ArrowUpIcon />}
-          </Button>
-        )}
+          <Textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={running ? "Hop sedang bekerja…" : placeholder}
+            className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+            disabled={disabled || busy || running}
+          />
+          {running ? (
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon"
+              className="rounded-full"
+              onClick={onStop}
+              aria-label="Stop"
+            >
+              <Spinner />
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              size="icon"
+              className="rounded-full"
+              disabled={disabled || busy || (text.trim() === "" && files.length === 0)}
+              aria-label="Kirim"
+            >
+              {busy ? <Spinner /> : <ArrowUpIcon />}
+            </Button>
+          )}
+        </div>
       </div>
       <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-muted-foreground">
         <span>
@@ -89,7 +180,7 @@ export function Composer({
               Klik tombol stop untuk membatalkan
             </span>
           ) : (
-            "Enter kirim · Shift+Enter baris baru"
+            "Enter kirim · Shift+Enter baris baru · lampiran didukung"
           )}
         </span>
         <span className="font-mono">hop</span>

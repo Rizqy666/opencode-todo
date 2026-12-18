@@ -153,16 +153,36 @@ pub fn parse_message(value: &Value) -> Option<ChatMessage> {
     let role = value.get("type")?.as_str()?.to_string();
     let created_at = as_i64(value.get("time").and_then(|t| t.get("created")));
     let mut parts = parse_parts(value);
-    if role == "user" || parts.is_empty() {
+    if role == "user" {
+        if let Some(files) = value.get("files").and_then(|f| f.as_array()) {
+            for file in files {
+                let name = file
+                    .get("name")
+                    .and_then(|n| n.as_str())
+                    .or_else(|| file.get("uri").and_then(|u| u.as_str()))
+                    .unwrap_or("file");
+                parts.push(MessagePart {
+                    kind: "file".to_string(),
+                    text: Some(truncate_chars(name, 200)),
+                    name: None,
+                    status: None,
+                    input: None,
+                    output: None,
+                });
+            }
+        }
         if let Some(text) = value.get("text").and_then(|t| t.as_str()) {
-            parts = vec![MessagePart {
-                kind: "text".to_string(),
-                text: Some(text.to_string()),
-                name: None,
-                status: None,
-                input: None,
-                output: None,
-            }];
+            parts.insert(
+                0,
+                MessagePart {
+                    kind: "text".to_string(),
+                    text: Some(text.to_string()),
+                    name: None,
+                    status: None,
+                    input: None,
+                    output: None,
+                },
+            );
         }
     }
     Some(ChatMessage {

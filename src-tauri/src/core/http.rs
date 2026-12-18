@@ -76,6 +76,23 @@ impl HopClient {
         json_from_response(response).await
     }
 
+    pub async fn stream(&self, path: &str) -> Result<reqwest::Response, AppError> {
+        let response = self
+            .client
+            .get(self.url(path))
+            .headers(self.headers.clone())
+            .send()
+            .await
+            .map_err(|e| AppError::Http(format!("tidak bisa menghubungi service: {e}")))?;
+        if !response.status().is_success() {
+            return Err(AppError::Http(format!(
+                "stream dibalas HTTP {}",
+                response.status().as_u16()
+            )));
+        }
+        Ok(response)
+    }
+
     pub async fn delete(&self, path: &str) -> Result<Value, AppError> {
         let response = self
             .client

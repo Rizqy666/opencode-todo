@@ -18,6 +18,7 @@ pub fn run() {
                 db: Mutex::new(conn),
                 queue: Mutex::new(QueueControl::default()),
             });
+            core::stream::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

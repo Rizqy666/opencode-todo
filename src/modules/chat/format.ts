@@ -95,3 +95,38 @@ export function groupSessionsByDay(
   });
   return [...groups, ...ordered];
 }
+
+export function diffToText(data: unknown): string {
+  if (data === null || data === undefined) return "";
+  if (Array.isArray(data)) {
+    return data
+      .map((item) => {
+        if (item && typeof item === "object" && "patch" in item) {
+          const record = item as Record<string, unknown>;
+          return `# ${String(record.path ?? record.file ?? "")}\n${String(record.patch ?? "")}`;
+        }
+        return JSON.stringify(item, null, 2);
+      })
+      .join("\n\n");
+  }
+  return JSON.stringify(data, null, 2);
+}
+
+export function diffFileCount(data: unknown): number {
+  return Array.isArray(data) ? data.length : data ? 1 : 0;
+}
+
+export function toolSummary(input: string | null): string | null {
+  if (!input) return null;
+  try {
+    const parsed = JSON.parse(input) as Record<string, unknown>;
+    const code = parsed.code ?? parsed.command ?? parsed.path;
+    if (typeof code === "string") {
+      const first = code.split("\n").find((line) => line.trim() !== "");
+      return first ? first.trim().slice(0, 60) : null;
+    }
+  } catch {
+    return input.split("\n")[0]?.slice(0, 60) ?? null;
+  }
+  return null;
+}

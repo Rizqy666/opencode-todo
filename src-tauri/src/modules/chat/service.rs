@@ -4,7 +4,7 @@ use crate::core::error::AppError;
 use crate::core::http::HopClient;
 use crate::core::paths::AppPaths;
 use crate::core::service_info::ServiceInfo;
-use crate::modules::chat::models::{ChatAgent, ChatMessage, ChatSession};
+use crate::modules::chat::models::{ChatAgent, ChatMessage, ChatSession, FileAttachmentInput};
 use crate::modules::chat::parse::{parse_agent, parse_message, parse_session};
 
 const MAX_PROMPT_CHARS: usize = 20_000;
@@ -56,13 +56,14 @@ pub async fn list_messages(
     let client = hop_client(app)?;
     let path = format!("/api/session/{session_id}/message");
     let body = client
-        .get_json(&path, &[("limit", "200"), ("order", "asc")])
+        .get_json(&path, &[("limit", "200"), ("order", "desc")])
         .await?;
-    let items = body
+    let mut items = body
         .get("data")
         .and_then(|d| d.as_array())
         .cloned()
         .unwrap_or_default();
+    items.reverse();
     Ok(items
         .iter()
         .filter_map(parse_message)
@@ -142,6 +143,7 @@ pub async fn send_prompt(
     app: &tauri::AppHandle,
     session_id: &str,
     text: &str,
+    files: Option<Vec<FileAttachmentInput>>,
 ) -> Result<(), AppError> {
     validate_session_id(session_id)?;
     let trimmed = text.trim();
@@ -155,7 +157,26 @@ pub async fn send_prompt(
     }
     let client = hop_client(app)?;
     let path = format!("/api/session/{session_id}/prompt");
-    client.post_json(&path, &json!({ "text": trimmed })).await?;
+    let mut body = serde_json::Map::new();
+    body.insert("text".to_string(), json!(trimmed));
+    if let Some(files) = files.filter(|list| !list.is_empty()) {
+        let payload: Vec<Value> = files
+            .into_iter()
+            .filter(|file| !file.uri.trim().is_empty())
+            .map(|file| {
+                let mut item = serde_json::Map::new();
+                item.insert("uri".to_string(), json!(file.uri));
+                if let Some(name) = file.name.filter(|n| !n.trim().is_empty()) {
+                    item.insert("name".to_string(), json!(name));
+                }
+                Value::Object(item)
+            })
+            .collect();
+        if !payload.is_empty() {
+            body.insert("files".to_string(), json!(payload));
+        }
+    }
+    client.post_json(&path, &Value::Object(body)).await?;
     Ok(())
 }
 

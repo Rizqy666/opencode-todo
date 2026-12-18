@@ -1,6 +1,15 @@
-import { BotIcon, BrainIcon, MessageSquareIcon, TerminalIcon, UserIcon } from "lucide-react";
+import {
+  BotIcon,
+  BrainIcon,
+  GitBranchIcon,
+  MessageSquareIcon,
+  PaperclipIcon,
+  TerminalIcon,
+  UserIcon,
+} from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import {
   CodeBlock,
@@ -16,6 +25,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -36,11 +46,13 @@ import {
   TraceDescription,
 } from "@/components/ui/trace";
 import type { ChatMessage, MessagePart } from "@/lib/invoke";
-import { formatClock, splitCodeBlocks } from "./format";
+import { diffFileCount, diffToText, formatClock, splitCodeBlocks, toolSummary } from "./format";
 
 type MessageThreadProps = {
   messages: ChatMessage[];
   waiting: boolean;
+  loading?: boolean;
+  diff?: unknown;
 };
 
 function TextBlocks({ text }: { text: string }) {
@@ -101,6 +113,11 @@ function ToolBlock({ part }: { part: MessagePart }) {
               <TerminalIcon />
             </TraceIcon>
             <TraceTitle>{part.name ?? "tool"}</TraceTitle>
+            {part.name === "execute" && toolSummary(part.input) && (
+              <TraceDescription className="max-w-[40ch] truncate">
+                {toolSummary(part.input)}
+              </TraceDescription>
+            )}
             {part.status && <TraceDescription>{part.status}</TraceDescription>}
           </TraceLine>
         </TraceCollapsibleTrigger>
@@ -143,13 +160,38 @@ function MessageBody({ message }: { message: ChatMessage }) {
       {parts.map((part, index) => {
         if (part.kind === "reasoning") return <ReasoningBlock key={index} part={part} />;
         if (part.kind === "tool") return <ToolBlock key={index} part={part} />;
+        if (part.kind === "file") {
+          return (
+            <Badge key={index} variant="secondary" className="w-fit gap-1">
+              <PaperclipIcon className="size-3" />
+              {part.text ?? "file"}
+            </Badge>
+          );
+        }
         return part.text ? <TextBlocks key={index} text={part.text} /> : null;
       })}
     </div>
   );
 }
 
-export function MessageThread({ messages, waiting }: MessageThreadProps) {
+export function MessageThread({ messages, waiting, loading = false, diff }: MessageThreadProps) {
+  if (loading) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-hidden px-4 py-5">
+        {[0, 1, 2].map((row) => (
+          <div
+            key={row}
+            className={`flex gap-2 ${row % 2 === 0 ? "justify-start" : "justify-end"}`}
+          >
+            <div className="flex w-full max-w-[75%] flex-col gap-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-16 w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (messages.length === 0) {
     return (
       <Empty className="m-auto border border-dashed">
@@ -209,6 +251,31 @@ export function MessageThread({ messages, waiting }: MessageThreadProps) {
                 </MessageScrollerItem>
               );
             })}
+            {diffFileCount(diff) > 0 && (
+              <MessageScrollerItem messageId="diff" scrollAnchor={false}>
+                <Trace>
+                  <TraceCollapsible>
+                    <TraceCollapsibleTrigger>
+                      <TraceLine>
+                        <TraceIcon>
+                          <GitBranchIcon />
+                        </TraceIcon>
+                        <TraceTitle>Changes</TraceTitle>
+                        <TraceDescription>{diffFileCount(diff)} file</TraceDescription>
+                      </TraceLine>
+                    </TraceCollapsibleTrigger>
+                    <TraceCollapsibleContent>
+                      <CodeBlock size="sm">
+                        <CodeBlockHeader>
+                          <CodeBlockTitle>diff</CodeBlockTitle>
+                        </CodeBlockHeader>
+                        <CodeBlockContent className="max-h-64">{diffToText(diff)}</CodeBlockContent>
+                      </CodeBlock>
+                    </TraceCollapsibleContent>
+                  </TraceCollapsible>
+                </Trace>
+              </MessageScrollerItem>
+            )}
           </MessageScrollerContent>
         </MessageScrollerViewport>
         <MessageScrollerButton />

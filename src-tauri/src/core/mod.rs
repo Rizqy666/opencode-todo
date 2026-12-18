@@ -6,3 +6,4 @@ pub mod paths;
 pub mod redact;
 pub mod service_info;
 pub mod state;
+pub mod stream;
