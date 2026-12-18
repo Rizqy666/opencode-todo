@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BotIcon,
   BrainIcon,
@@ -47,14 +47,18 @@ import {
   TraceTitle,
   TraceDescription,
 } from "@/components/ui/trace";
+import { cn } from "@/lib/utils";
 import type { ChatMessage, MessagePart } from "@/lib/invoke";
 import { Markdown } from "./Markdown";
 import {
   diffFileCount,
+  diffRows,
   diffToText,
   extractPatchedFiles,
   formatClock,
   formatDuration,
+  formatModelLabel,
+  formatRate,
   splitCodeBlocks,
   toolSummary,
 } from "./format";
@@ -87,22 +91,30 @@ function TextBlocks({ text }: { text: string }) {
 }
 
 function ReasoningBlock({ part }: { part: MessagePart }) {
+  const [open, setOpen] = useState(false);
+  const text = part.text ?? "";
+  const firstLine = text.split("\n").find((line) => line.trim() !== "") ?? "";
   return (
     <Trace>
-      <TraceCollapsible>
+      <TraceCollapsible open={open} onOpenChange={setOpen}>
         <TraceCollapsibleTrigger>
-          <TraceLine>
+          <TraceLine status={part.durationMs === null ? "running" : undefined}>
             <TraceIcon>
               <BrainIcon />
             </TraceIcon>
-            <TraceTitle>Thought</TraceTitle>
+            <TraceTitle>{part.durationMs === null ? "Thinking…" : "Thinking"}</TraceTitle>
             {part.durationMs !== null && (
               <TraceDescription>{formatDuration(part.durationMs)}</TraceDescription>
             )}
+            {!open && firstLine && (
+              <TraceDescription className="max-w-[38ch] truncate">{firstLine}</TraceDescription>
+            )}
           </TraceLine>
         </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <p className="text-xs whitespace-pre-wrap">{part.text}</p>
+        <TraceCollapsibleContent className="w-full">
+          <div className="max-h-80 w-full overflow-y-auto pr-1">
+            <Markdown text={text || "(kosong)"} className="text-[12.5px] text-muted-foreground" />
+          </div>
         </TraceCollapsibleContent>
       </TraceCollapsible>
     </Trace>
@@ -190,6 +202,7 @@ function PatchBlock({ part }: { part: MessagePart }) {
   const shortPath = path.split(/[\\/]/).slice(-3).join("/");
   const removedLines = part.input ? part.input.split("\n").length : 0;
   const addedLines = part.output ? part.output.split("\n").length : 0;
+  const rows = diffRows(part.input ?? "", part.output ?? "");
   return (
     <Trace>
       <TraceCollapsible>
@@ -221,22 +234,43 @@ function PatchBlock({ part }: { part: MessagePart }) {
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent className="w-full">
-          <div className="flex w-full min-w-0 flex-col gap-2">
-            <div className="w-full overflow-hidden rounded-md border border-destructive/30 bg-destructive/5">
-              <div className="border-b border-destructive/20 px-2.5 py-1 text-[10px] font-medium tracking-wide text-destructive uppercase">
+          <div className="w-full overflow-hidden rounded-md border">
+            <div className="grid grid-cols-2 border-b bg-muted/40 text-[10px] font-medium tracking-wide uppercase">
+              <div className="px-2.5 py-1 text-destructive">
                 {isWrite ? "Tidak ada (file baru)" : "Removed"}
               </div>
-              <pre className="max-h-56 overflow-auto p-2.5 font-mono text-[11px] whitespace-pre-wrap">
-                {part.input ?? "—"}
-              </pre>
+              <div className="border-l px-2.5 py-1 text-primary">Added</div>
             </div>
-            <div className="w-full overflow-hidden rounded-md border border-primary/30 bg-primary/5">
-              <div className="border-b border-primary/20 px-2.5 py-1 text-[10px] font-medium tracking-wide text-primary uppercase">
-                Added
+            <div className="max-h-64 overflow-auto font-mono text-[11px]">
+              <div className="min-w-[480px]">
+                {rows.length === 0 && (
+                  <div className="p-2 text-muted-foreground">Tidak ada baris.</div>
+                )}
+                {rows.map((row, index) => (
+                  <div key={index} className="grid grid-cols-2">
+                    <div
+                      className={cn(
+                        "min-h-5 border-b border-border/40 px-2.5 py-0.5 whitespace-pre-wrap break-all",
+                        row.kind === "removed" || row.kind === "changed"
+                          ? "bg-destructive/10 text-destructive"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {row.left ?? ""}
+                    </div>
+                    <div
+                      className={cn(
+                        "min-h-5 border-b border-l border-border/40 px-2.5 py-0.5 whitespace-pre-wrap break-all",
+                        row.kind === "added" || row.kind === "changed"
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {row.right ?? ""}
+                    </div>
+                  </div>
+                ))}
               </div>
-              <pre className="max-h-56 overflow-auto p-2.5 font-mono text-[11px] whitespace-pre-wrap">
-                {part.output ?? "—"}
-              </pre>
             </div>
           </div>
         </TraceCollapsibleContent>
@@ -312,10 +346,26 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
       }
       const before = viewport.scrollTop;
       window.setTimeout(() => {
+        const isOpen = target.getAttribute("aria-expanded") === "true";
+        const content = target
+          .closest('[data-slot="trace-collapsible"]')
+          ?.querySelector('[data-slot="trace-collapsible-content"]');
+        if (isOpen && content instanceof HTMLElement) {
+          const rect = content.getBoundingClientRect();
+          const bounds = viewport.getBoundingClientRect();
+          if (rect.bottom > bounds.bottom - 12) {
+            viewport.scrollBy({ top: rect.bottom - bounds.bottom + 24, behavior: "smooth" });
+            return;
+          }
+          if (rect.top < bounds.top + 12) {
+            viewport.scrollBy({ top: rect.top - bounds.top - 24, behavior: "smooth" });
+            return;
+          }
+        }
         if (before > 120 && viewport.scrollTop < before - 120) {
           viewport.scrollTop = before;
         }
-      }, 280);
+      }, 320);
     };
     container.addEventListener("click", onClick);
     return () => container.removeEventListener("click", onClick);
@@ -436,10 +486,20 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
                             <PartsBody
                               parts={group.messages.flatMap((message) => message.parts ?? [])}
                             />
-                            <div className="flex items-center justify-end gap-2 border-t border-border/60 pt-1.5 text-[11px] text-muted-foreground">
-                              <span>{formatClock(last.createdAt)}</span>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/60 pt-1.5 text-[11px] text-muted-foreground">
+                              <span className="min-w-0 flex-1 truncate">
+                                {[
+                                  last.agent,
+                                  formatModelLabel(last.modelProvider, last.modelId),
+                                  formatDuration(last.durationMs),
+                                  formatRate(last.tokensOutput, last.durationMs),
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                              <span className="shrink-0">{formatClock(last.createdAt)}</span>
                               {isLastGroup && waiting && (
-                                <span className="inline-flex items-center gap-1.5">
+                                <span className="inline-flex shrink-0 items-center gap-1.5">
                                   <Spinner className="size-3" />
                                   Menunggu jawaban…
                                 </span>

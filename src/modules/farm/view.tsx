@@ -149,7 +149,7 @@ export default function FarmView() {
             Runner {status?.runner?.running ? "jalan" : "berhenti"} dan update terakhir{" "}
             {formatAge(status?.runnerAgeSeconds ?? null)}. Restart runner atau cek log.
           </AlertDescription>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             <Button
               size="sm"
               variant="outline"

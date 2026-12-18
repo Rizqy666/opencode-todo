@@ -52,6 +52,12 @@ pub struct ChatMessage {
     pub id: String,
     pub role: String,
     pub created_at: i64,
+    pub agent: Option<String>,
+    pub model_id: Option<String>,
+    pub model_provider: Option<String>,
+    pub duration_ms: Option<i64>,
+    pub tokens_output: i64,
+    pub cost: f64,
     pub parts: Vec<MessagePart>,
 }
 

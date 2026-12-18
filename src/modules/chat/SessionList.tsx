@@ -87,7 +87,7 @@ export function SessionList({
   const groups = groupSessionsByDay(sessions);
 
   return (
-    <div className="flex w-72 shrink-0 flex-col gap-3">
+    <div className="flex w-full min-h-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-semibold tracking-tight">Chat</h1>
         <Button size="icon-sm" variant="outline" onClick={onNew} aria-label="Chat baru">

@@ -158,6 +158,12 @@ export type ChatMessage = {
   id: string;
   role: "user" | "assistant" | string;
   createdAt: number;
+  agent: string | null;
+  modelId: string | null;
+  modelProvider: string | null;
+  durationMs: number | null;
+  tokensOutput: number;
+  cost: number;
   parts: MessagePart[];
 };
 

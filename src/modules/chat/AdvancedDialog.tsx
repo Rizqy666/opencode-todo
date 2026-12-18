@@ -111,7 +111,7 @@ export function AdvancedDialog({ open, onClose }: AdvancedDialogProps) {
           </div>
         ) : (
           <Tabs defaultValue="mcp">
-            <TabsList>
+            <TabsList className="h-auto w-full flex-wrap justify-start">
               <TabsTrigger value="mcp">MCP ({status.mcp.length})</TabsTrigger>
               <TabsTrigger value="skills">Skills ({status.skills.length})</TabsTrigger>
               <TabsTrigger value="plugins">Plugins ({status.plugins.length})</TabsTrigger>

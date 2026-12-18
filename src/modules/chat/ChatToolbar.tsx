@@ -1,7 +1,6 @@
-import { useState } from "react";
 import {
+  ActivityIcon,
   ChevronUpIcon,
-  CoinsIcon,
   GitBranchIcon,
   ListOrderedIcon,
   SlidersHorizontalIcon,
@@ -17,14 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import type { ChatAgent, ChatSession, ContextUsage } from "@/lib/invoke";
+import type { ChatAgent, ContextUsage } from "@/lib/invoke";
 import { formatTokens } from "./format";
 
 type ChatToolbarProps = {
@@ -32,13 +24,16 @@ type ChatToolbarProps = {
   agent: string;
   onAgentChange: (value: string) => void;
   usage: ContextUsage | null;
-  session: ChatSession | null;
   onOpenDiff: () => void;
   showDiff: boolean;
   branch: string;
   queueCount: number;
   onOpenQueue: () => void;
   onOpenAdvanced: () => void;
+  running: boolean;
+  runningTools: string[];
+  backgroundCount: number;
+  onOpenBackground: () => void;
 };
 
 export function ChatToolbar({
@@ -46,37 +41,42 @@ export function ChatToolbar({
   agent,
   onAgentChange,
   usage,
-  session,
   onOpenDiff,
   showDiff,
   branch,
   queueCount,
   onOpenQueue,
   onOpenAdvanced,
+  running,
+  runningTools,
+  backgroundCount,
+  onOpenBackground,
 }: ChatToolbarProps) {
-  const [detailOpen, setDetailOpen] = useState(false);
   const percent =
     usage && usage.limit > 0 ? Math.round((usage.estimatedTotal / usage.limit) * 100) : 0;
-  const tokensIn = session?.tokensInput ?? 0;
-  const tokensOut = session?.tokensOutput ?? 0;
-  const tokensCache = session?.tokensCacheRead ?? 0;
-  const tokensTotal = tokensIn + tokensOut;
-  const cost = session?.cost ?? 0;
-  const rows = [
-    { label: "Token in", value: formatTokens(tokensIn) },
-    { label: "Token out", value: formatTokens(tokensOut) },
-    { label: "Cache read", value: formatTokens(tokensCache) },
-    { label: "Total token", value: formatTokens(tokensTotal) },
-    {
-      label: "Estimasi konteks",
-      value: usage ? `${formatTokens(usage.estimatedTotal)} / ${formatTokens(usage.limit)}` : "—",
-    },
-    { label: "Terukur", value: usage ? formatTokens(usage.measured) : "—" },
-    { label: "Biaya sesi", value: `$${cost.toFixed(4)}` },
-  ];
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
+    <div className="flex flex-wrap items-center gap-2">
+      {running && (
+        <Badge variant="outline" className="gap-1.5">
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
+            <span className="relative inline-flex size-2 rounded-full bg-primary" />
+          </span>
+          running
+          {runningTools.length > 0 && (
+            <span className="font-mono text-[10px] text-muted-foreground">
+              {runningTools.slice(0, 2).join(", ")}
+            </span>
+          )}
+        </Badge>
+      )}
+      {backgroundCount > 0 && (
+        <Button variant="ghost" size="sm" onClick={onOpenBackground}>
+          <ActivityIcon data-icon="inline-start" />
+          {backgroundCount} background
+        </Button>
+      )}
       <span className="text-[11px] text-muted-foreground uppercase">Agent</span>
       <Select
         value={agent}
@@ -115,37 +115,12 @@ export function ChatToolbar({
         <ChevronUpIcon data-icon="inline-end" />
       </Button>
 
-      <Button
-        variant="outline"
-        size="sm"
-        className="font-mono text-[11px]"
-        onClick={() => setDetailOpen(true)}
-      >
-        <CoinsIcon data-icon="inline-start" />
-        {formatTokens(tokensIn)} in · {formatTokens(tokensOut)} out
-      </Button>
-
-      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Token & biaya sesi</DialogTitle>
-            <DialogDescription>
-              {session?.title ?? "Sesi"} {usage && usage.limit > 0 ? `· ${percent}% konteks` : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col">
-            {rows.map((row) => (
-              <div
-                key={row.label}
-                className="flex items-center justify-between border-b py-1.5 text-sm last:border-b-0"
-              >
-                <span className="text-muted-foreground">{row.label}</span>
-                <span className="font-mono">{row.value}</span>
-              </div>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {usage && (
+        <Badge variant="outline" className="font-mono text-[11px]">
+          {formatTokens(usage.estimatedTotal)} / {formatTokens(usage.limit)}
+          {usage.limit > 0 ? ` · ${percent}%` : ""}
+        </Badge>
+      )}
 
       {showDiff && (
         <Button variant="ghost" size="sm" className="ml-auto" onClick={onOpenDiff}>

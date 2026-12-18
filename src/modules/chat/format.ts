@@ -192,3 +192,108 @@ export function buildChatMarkdown(
   }
   return lines.join("\n");
 }
+
+export type DiffRow = {
+  left: string | null;
+  right: string | null;
+  kind: "equal" | "changed" | "removed" | "added";
+};
+
+export function diffRows(oldText: string, newText: string): DiffRow[] {
+  const a = oldText.split("\n").slice(0, 300);
+  const b = newText.split("\n").slice(0, 300);
+  const n = a.length;
+  const m = b.length;
+  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  type Op = { type: "equal" | "removed" | "added"; line: string };
+  const ops: Op[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) {
+      ops.push({ type: "equal", line: a[i] });
+      i += 1;
+      j += 1;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      ops.push({ type: "removed", line: a[i] });
+      i += 1;
+    } else {
+      ops.push({ type: "added", line: b[j] });
+      j += 1;
+    }
+  }
+  while (i < n) {
+    ops.push({ type: "removed", line: a[i] });
+    i += 1;
+  }
+  while (j < m) {
+    ops.push({ type: "added", line: b[j] });
+    j += 1;
+  }
+
+  const rows: DiffRow[] = [];
+  let removed: string[] = [];
+  let added: string[] = [];
+  const flush = () => {
+    const count = Math.max(removed.length, added.length);
+    for (let k = 0; k < count; k += 1) {
+      const left = removed[k] ?? null;
+      const right = added[k] ?? null;
+      rows.push({
+        left,
+        right,
+        kind: left !== null && right !== null ? "changed" : left !== null ? "removed" : "added",
+      });
+    }
+    removed = [];
+    added = [];
+  };
+  for (const op of ops) {
+    if (op.type === "removed") removed.push(op.line);
+    else if (op.type === "added") added.push(op.line);
+    else {
+      flush();
+      rows.push({ left: op.line, right: op.line, kind: "equal" });
+    }
+  }
+  flush();
+  return rows;
+}
+
+export function formatModelLabel(provider: string | null, id: string | null): string {
+  if (!id) return "";
+  let base = id;
+  let free = false;
+  if (base.endsWith(":free")) {
+    free = true;
+    base = base.slice(0, -5);
+  }
+  const names: Record<string, string> = {
+    deepseek: "DeepSeek",
+    gpt: "GPT",
+    glm: "GLM",
+    qwen: "Qwen",
+    claude: "Claude",
+    llama: "Llama",
+    mistral: "Mistral",
+    gemini: "Gemini",
+  };
+  const pretty = base
+    .split(/[-_]/)
+    .filter(Boolean)
+    .map((part) => names[part.toLowerCase()] ?? part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  const providerLabel = provider === "tokenharbor" ? "TH" : provider ? provider.toUpperCase() : "";
+  return `${providerLabel ? `${providerLabel}-` : ""}${pretty}${free ? " (Free)" : ""}`;
+}
+
+export function formatRate(tokens: number, durationMs: number | null): string {
+  if (!durationMs || durationMs <= 0 || tokens <= 0) return "";
+  const rate = tokens / (durationMs / 1000);
+  return `${rate.toFixed(1)} tok/s`;
+}

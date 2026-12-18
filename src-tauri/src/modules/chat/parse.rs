@@ -201,7 +201,7 @@ fn parse_part(part: &Value) -> Option<MessagePart> {
             text: part
                 .get("text")
                 .and_then(|t| t.as_str())
-                .map(|s| truncate_chars(s, 12_000)),
+                .map(|s| truncate_chars(s, 50_000)),
             name: None,
             status: None,
             input: None,
@@ -300,10 +300,46 @@ pub fn parse_message(value: &Value) -> Option<ChatMessage> {
             );
         }
     }
+    let agent = value
+        .get("agent")
+        .and_then(|a| a.as_str())
+        .map(|s| s.to_string());
+    let model_id = value
+        .get("model")
+        .and_then(|m| m.get("id"))
+        .and_then(|i| i.as_str())
+        .map(|s| s.to_string());
+    let model_provider = value
+        .get("model")
+        .and_then(|m| m.get("providerID"))
+        .and_then(|p| p.as_str())
+        .map(|s| s.to_string());
+    let time = value.get("time");
+    let duration_ms = time
+        .and_then(|t| t.get("completed"))
+        .and_then(|c| c.as_i64())
+        .and_then(|completed| {
+            time.and_then(|t| t.get("created"))
+                .and_then(|c| c.as_i64())
+                .map(|created| completed - created)
+        })
+        .filter(|duration| *duration >= 0);
+    let tokens_output = value
+        .get("tokens")
+        .and_then(|t| t.get("output"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0);
+    let cost = value.get("cost").and_then(|c| c.as_f64()).unwrap_or(0.0);
     Some(ChatMessage {
         id,
         role,
         created_at,
+        agent,
+        model_id,
+        model_provider,
+        duration_ms,
+        tokens_output,
+        cost,
         parts,
     })
 }

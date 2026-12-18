@@ -168,7 +168,7 @@ export default function ExtensionsView() {
         <Skeleton className="h-64" />
       ) : (
         <Tabs defaultValue="skills">
-          <TabsList>
+          <TabsList className="h-auto w-full flex-wrap justify-start">
             <TabsTrigger value="skills">Skills ({status.skills.length})</TabsTrigger>
             <TabsTrigger value="mcp">MCP ({status.mcp.length})</TabsTrigger>
             <TabsTrigger value="plugins">Plugins ({status.plugins.length})</TabsTrigger>

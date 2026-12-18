@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { DownloadIcon, PinIcon, SparklesIcon } from "lucide-react";
+import { DownloadIcon, PanelLeftIcon, PinIcon, SparklesIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
@@ -43,6 +44,7 @@ import {
   type Workshop,
 } from "@/lib/invoke";
 import { AdvancedDialog } from "./AdvancedDialog";
+import { BackgroundDialog } from "./BackgroundDialog";
 import { ChatToolbar } from "./ChatToolbar";
 import { buildChatMarkdown } from "./format";
 import { notify } from "@/lib/notify";
@@ -89,6 +91,8 @@ export default function ChatView() {
   const [workshopId, setWorkshopId] = useState<string | null>(null);
   const [workshopOpen, setWorkshopOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [backgroundOpen, setBackgroundOpen] = useState(false);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
   const [recentSessionId, setRecentSessionId] = useState<string | null>(null);
   const didAutoOpen = useRef(false);
 
@@ -265,6 +269,17 @@ export default function ChatView() {
   const lastMessage = messages.at(-1);
   const waiting = lastMessage?.role === "user";
   const running = (activeId !== null && activeIds.includes(activeId)) || waiting;
+  const runningTools = messages
+    .flatMap((message) => message.parts ?? [])
+    .filter(
+      (part) => part.kind === "tool" && (part.status === "running" || part.status === "pending"),
+    )
+    .map((part) => part.name ?? "tool")
+    .slice(0, 4);
+  const backgroundSessions = sessions.filter(
+    (session) => activeIds.includes(session.id) && session.id !== activeId,
+  );
+  const backgroundCount = activeId ? backgroundSessions.length : activeIds.length;
 
   useEffect(() => {
     if (!isTauri() || !activeId || running) return;
@@ -480,27 +495,64 @@ export default function ChatView() {
   const showEmpty = activeId === null;
   const recentSession = sessions.find((session) => session.id === recentSessionId) ?? null;
 
+  const sessionListProps = {
+    sessions: visibleSessions,
+    activeId,
+    loading: loadingSessions,
+    search,
+    onSearchChange: setSearch,
+    onRename: setRenameTarget,
+    onDelete: setDeleteTarget,
+    onPin: (session: ChatSession, pinned: boolean) => void pin(session, pinned),
+    activeIds,
+    workshops,
+    workshopId,
+    onWorkshopChange: setWorkshopId,
+    onAddWorkshop: () => setWorkshopOpen(true),
+    onMove: (session: ChatSession, workshop: Workshop) => void moveSession(session, workshop),
+  };
+
   return (
-    <div className="flex h-full min-h-0 gap-4">
-      <SessionList
-        sessions={visibleSessions}
-        activeId={activeId}
-        loading={loadingSessions}
-        search={search}
-        onSearchChange={setSearch}
-        onSelect={selectSession}
-        onNew={startFreshChat}
-        onNewWithFolder={() => setNewOpen(true)}
-        onRename={setRenameTarget}
-        onDelete={setDeleteTarget}
-        onPin={(session, pinned) => void pin(session, pinned)}
-        activeIds={activeIds}
-        workshops={workshops}
-        workshopId={workshopId}
-        onWorkshopChange={setWorkshopId}
-        onAddWorkshop={() => setWorkshopOpen(true)}
-        onMove={(session, workshop) => void moveSession(session, workshop)}
-      />
+    <div className="flex h-full min-h-0 flex-col gap-3 lg:flex-row lg:gap-4">
+      <div className="hidden min-h-0 w-72 shrink-0 lg:flex">
+        <SessionList
+          {...sessionListProps}
+          onSelect={selectSession}
+          onNew={startFreshChat}
+          onNewWithFolder={() => setNewOpen(true)}
+        />
+      </div>
+
+      <Sheet open={sessionsOpen} onOpenChange={setSessionsOpen}>
+        <SheetContent side="left" className="w-80 p-3">
+          <SheetTitle className="sr-only">Daftar sesi</SheetTitle>
+          <SessionList
+            {...sessionListProps}
+            onSelect={(id) => {
+              selectSession(id);
+              setSessionsOpen(false);
+            }}
+            onNew={() => {
+              startFreshChat();
+              setSessionsOpen(false);
+            }}
+            onNewWithFolder={() => {
+              setNewOpen(true);
+              setSessionsOpen(false);
+            }}
+          />
+        </SheetContent>
+      </Sheet>
+
+      <div className="flex items-center gap-2 lg:hidden">
+        <Button variant="outline" size="sm" onClick={() => setSessionsOpen(true)}>
+          <PanelLeftIcon data-icon="inline-start" />
+          Sesi
+        </Button>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+          {active?.title ?? "Chat baru"}
+        </span>
+      </div>
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10">
         {error && (
@@ -554,13 +606,16 @@ export default function ChatView() {
                     agent={currentAgent}
                     onAgentChange={(next) => void changeAgent(next)}
                     usage={null}
-                    session={null}
                     onOpenDiff={() => setDiffOpen(true)}
                     showDiff={false}
                     branch=""
                     queueCount={0}
                     onOpenQueue={() => setQueueOpen(true)}
                     onOpenAdvanced={() => setAdvancedOpen(true)}
+                    running={false}
+                    runningTools={[]}
+                    backgroundCount={backgroundCount}
+                    onOpenBackground={() => setBackgroundOpen(true)}
                   />
                 }
               />
@@ -614,13 +669,16 @@ export default function ChatView() {
                   agent={currentAgent}
                   onAgentChange={(next) => void changeAgent(next)}
                   usage={usage}
-                  session={active}
                   onOpenDiff={() => setDiffOpen(true)}
                   showDiff={activeId !== null}
                   branch={branch}
                   queueCount={inbox.length}
                   onOpenQueue={() => setQueueOpen(true)}
                   onOpenAdvanced={() => setAdvancedOpen(true)}
+                  running={running}
+                  runningTools={runningTools}
+                  backgroundCount={backgroundCount}
+                  onOpenBackground={() => setBackgroundOpen(true)}
                 />
               }
             />
@@ -649,6 +707,12 @@ export default function ChatView() {
         onCreate={addWorkshop}
       />
       <AdvancedDialog open={advancedOpen} onClose={() => setAdvancedOpen(false)} />
+      <BackgroundDialog
+        open={backgroundOpen}
+        sessions={backgroundSessions}
+        tools={runningTools}
+        onClose={() => setBackgroundOpen(false)}
+      />
       <RenameDialog
         key={renameTarget?.id ?? "none"}
         open={renameTarget !== null}
