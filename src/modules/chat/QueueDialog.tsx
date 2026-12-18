@@ -1,4 +1,5 @@
-import { XIcon } from "lucide-react";
+import { useState } from "react";
+import { ArrowDownIcon, ArrowUpIcon, MoreHorizontalIcon, SendIcon, XIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,17 +10,37 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 import type { InboxItem } from "@/lib/invoke";
 
 type QueueDialogProps = {
   open: boolean;
   items: InboxItem[];
   onCancel: (inboxId: string) => void;
+  onSendNow: (inboxId: string) => void;
+  onMove: (index: number, delta: number) => void;
   onClose: () => void;
 };
 
-export function QueueDialog({ open, items, onCancel, onClose }: QueueDialogProps) {
+export function QueueDialog({
+  open,
+  items,
+  onCancel,
+  onSendNow,
+  onMove,
+  onClose,
+}: QueueDialogProps) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="sm:max-w-lg">
@@ -40,27 +61,72 @@ export function QueueDialog({ open, items, onCancel, onClose }: QueueDialogProps
           </Empty>
         ) : (
           <div className="flex max-h-[55vh] flex-col gap-2 overflow-y-auto">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start justify-between gap-3 rounded-lg border bg-card p-2.5"
-              >
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="text-sm break-words">{item.text || "(lampiran)"}</span>
-                  <Badge variant="secondary" className="w-fit text-[10px] uppercase">
-                    {item.delivery}
-                  </Badge>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => onCancel(item.id)}
-                  aria-label="Batalkan"
+            {items.map((item, index) => {
+              const expanded = expandedId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-start gap-2 rounded-lg border bg-card p-2.5"
                 >
-                  <XIcon />
-                </Button>
-              </div>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(expanded ? null : item.id)}
+                    className="flex min-w-0 flex-1 flex-col gap-1 text-left"
+                  >
+                    <span
+                      className={cn(
+                        "text-sm break-words",
+                        expanded ? "whitespace-pre-wrap" : "line-clamp-2",
+                      )}
+                    >
+                      {item.text || "(lampiran)"}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Badge variant="secondary" className="w-fit text-[10px] uppercase">
+                        {item.delivery}
+                      </Badge>
+                      <span className="text-[10px] text-muted-foreground">
+                        {expanded ? "Klik untuk ringkas" : "Klik untuk lihat lengkap"}
+                      </span>
+                    </span>
+                  </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={<Button variant="ghost" size="icon-xs" aria-label="Menu queue" />}
+                    >
+                      <MoreHorizontalIcon />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuGroup>
+                        <DropdownMenuItem onClick={() => onSendNow(item.id)}>
+                          <SendIcon />
+                          Kirim sekarang
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled={index === 0} onClick={() => onMove(index, -1)}>
+                          <ArrowUpIcon />
+                          Naikkan
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={index === items.length - 1}
+                          onClick={() => onMove(index, 1)}
+                        >
+                          <ArrowDownIcon />
+                          Turunkan
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => onCancel(item.id)}
+                        >
+                          <XIcon />
+                          Batalkan
+                        </DropdownMenuItem>
+                      </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              );
+            })}
           </div>
         )}
       </DialogContent>

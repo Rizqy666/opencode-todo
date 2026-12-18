@@ -258,8 +258,24 @@ export function chatActive(): Promise<string[]> {
   return invoke<string[]>("chat_active");
 }
 
-export function chatDiff(sessionId: string): Promise<unknown> {
-  return invoke<unknown>("chat_diff", { sessionId });
+export function chatDiff(sessionId: string, directory?: string | null): Promise<unknown> {
+  return invoke<unknown>("chat_diff", { sessionId, directory: directory || null });
+}
+
+export function chatSetInboxDelivery(
+  sessionId: string,
+  inboxId: string,
+  delivery: "steer" | "queue",
+): Promise<void> {
+  return invoke<void>("chat_set_inbox_delivery", { sessionId, inboxId, delivery });
+}
+
+export function chatReorderInbox(sessionId: string, ids: string[]): Promise<void> {
+  return invoke<void>("chat_reorder_inbox", { sessionId, ids });
+}
+
+export function chatMoveSession(sessionId: string, directory: string): Promise<void> {
+  return invoke<void>("chat_move_session", { sessionId, directory });
 }
 
 export type FarmRunnerInfo = {

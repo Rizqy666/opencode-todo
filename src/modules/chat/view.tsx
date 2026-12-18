@@ -20,6 +20,9 @@ import {
   chatDiff,
   chatInbox,
   chatInterrupt,
+  chatMoveSession,
+  chatReorderInbox,
+  chatSetInboxDelivery,
   chatListSessions,
   chatMessages,
   chatPin,
@@ -405,6 +408,47 @@ export default function ChatView() {
     }
   };
 
+  const sendNow = async (inboxId: string) => {
+    if (!activeId) return;
+    try {
+      await chatSetInboxDelivery(activeId, inboxId, "steer");
+      const items = await chatInbox(activeId);
+      setInbox(items);
+    } catch (err: unknown) {
+      setError(String(err));
+    }
+  };
+
+  const moveQueue = async (index: number, delta: number) => {
+    if (!activeId) return;
+    const target = index + delta;
+    if (target < 0 || target >= inbox.length) return;
+    const next = [...inbox];
+    [next[index], next[target]] = [next[target], next[index]];
+    setInbox(next);
+    try {
+      await chatReorderInbox(
+        activeId,
+        next.map((item) => item.id),
+      );
+      const items = await chatInbox(activeId);
+      setInbox(items);
+    } catch (err: unknown) {
+      setError(String(err));
+    }
+  };
+
+  const moveSession = async (session: ChatSession, workshop: Workshop) => {
+    try {
+      await chatMoveSession(session.id, workshop.path);
+      setSessions((prev) =>
+        prev.map((item) => (item.id === session.id ? { ...item, directory: workshop.path } : item)),
+      );
+    } catch (err: unknown) {
+      setError(String(err));
+    }
+  };
+
   const addWorkshop = async (name: string, path: string) => {
     const workshop = await workshopAdd(name, path);
     setWorkshops((prev) => [...prev, workshop]);
@@ -434,6 +478,7 @@ export default function ChatView() {
         workshopId={workshopId}
         onWorkshopChange={setWorkshopId}
         onAddWorkshop={() => setWorkshopOpen(true)}
+        onMove={(session, workshop) => void moveSession(session, workshop)}
       />
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10">
@@ -558,6 +603,8 @@ export default function ChatView() {
         open={queueOpen}
         items={inbox}
         onCancel={(id) => void cancelInboxItem(id)}
+        onSendNow={(id) => void sendNow(id)}
+        onMove={(index, delta) => void moveQueue(index, delta)}
         onClose={() => setQueueOpen(false)}
       />
       <WorkshopDialog
@@ -582,7 +629,12 @@ export default function ChatView() {
         onConfirm={() => void remove()}
         onCancel={() => setDeleteTarget(null)}
       />
-      <DiffDialog open={diffOpen} sessionId={activeId} onClose={() => setDiffOpen(false)} />
+      <DiffDialog
+        open={diffOpen}
+        sessionId={activeId}
+        directory={active?.directory}
+        onClose={() => setDiffOpen(false)}
+      />
     </div>
   );
 }

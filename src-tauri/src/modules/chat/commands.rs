@@ -105,6 +105,34 @@ pub async fn chat_inbox(app: AppHandle, session_id: String) -> Result<Vec<InboxI
 }
 
 #[tauri::command]
+pub async fn chat_set_inbox_delivery(
+    app: AppHandle,
+    session_id: String,
+    inbox_id: String,
+    delivery: String,
+) -> Result<(), AppError> {
+    service::set_inbox_delivery(&app, &session_id, &inbox_id, &delivery).await
+}
+
+#[tauri::command]
+pub async fn chat_reorder_inbox(
+    app: AppHandle,
+    session_id: String,
+    ids: Vec<String>,
+) -> Result<(), AppError> {
+    service::reorder_inbox(&app, &session_id, &ids).await
+}
+
+#[tauri::command]
+pub async fn chat_move_session(
+    app: AppHandle,
+    session_id: String,
+    directory: String,
+) -> Result<(), AppError> {
+    service::move_session(&app, &session_id, &directory).await
+}
+
+#[tauri::command]
 pub async fn chat_cancel_inbox(
     app: AppHandle,
     session_id: String,
@@ -158,6 +186,10 @@ pub async fn chat_active(app: AppHandle) -> Result<Vec<String>, AppError> {
 }
 
 #[tauri::command]
-pub async fn chat_diff(app: AppHandle, session_id: String) -> Result<serde_json::Value, AppError> {
-    ops::session_diff(&app, &session_id).await
+pub async fn chat_diff(
+    app: AppHandle,
+    session_id: String,
+    directory: Option<String>,
+) -> Result<serde_json::Value, AppError> {
+    ops::session_diff(&app, &session_id, directory).await
 }

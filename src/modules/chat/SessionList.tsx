@@ -17,6 +17,9 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -59,6 +62,7 @@ type SessionListProps = {
   workshopId: string | null;
   onWorkshopChange: (id: string | null) => void;
   onAddWorkshop: () => void;
+  onMove: (session: ChatSession, workshop: Workshop) => void;
 };
 
 export function SessionList({
@@ -78,6 +82,7 @@ export function SessionList({
   workshopId,
   onWorkshopChange,
   onAddWorkshop,
+  onMove,
 }: SessionListProps) {
   const groups = groupSessionsByDay(sessions);
 
@@ -152,63 +157,94 @@ export function SessionList({
                 <div className="px-1 pt-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                   {group.label}
                 </div>
-                {group.sessions.map((session) => (
-                  <div key={session.id} className="group/row relative">
-                    <button
-                      type="button"
-                      onClick={() => onSelect(session.id)}
-                      className={cn(
-                        "flex w-full flex-col gap-0.5 rounded-lg border border-transparent py-2 pr-8 pl-2.5 text-left transition-colors",
-                        session.id === activeId
-                          ? "border-primary/20 bg-primary/10 text-foreground"
-                          : "hover:bg-muted",
-                      )}
-                    >
-                      <span className="flex w-full items-center gap-1.5">
-                        {session.pinned && <PinIcon className="size-3 shrink-0 text-primary" />}
-                        <span className="w-full truncate text-sm font-medium">{session.title}</span>
-                      </span>
-                      <span className="flex w-full items-center gap-2 text-xs text-muted-foreground">
-                        <span className="min-w-0 flex-1 truncate font-mono">
-                          {session.model ?? "—"}
-                        </span>
-                        {activeIds.includes(session.id) && (
-                          <Spinner className="size-3 shrink-0 text-primary" />
+                {group.sessions.map((session) => {
+                  const workspace = workshops.find((item) => item.path === session.directory);
+                  const displayTitle = workspace
+                    ? `${session.title} (${workspace.name})`
+                    : session.title;
+                  return (
+                    <div key={session.id} className="group/row relative">
+                      <button
+                        type="button"
+                        onClick={() => onSelect(session.id)}
+                        className={cn(
+                          "flex w-full flex-col gap-0.5 rounded-lg border border-transparent py-2 pr-8 pl-2.5 text-left transition-colors",
+                          session.id === activeId
+                            ? "border-primary/20 bg-primary/10 text-foreground"
+                            : "hover:bg-muted",
                         )}
-                        <span className="shrink-0">{formatSessionTime(session.updatedAt)}</span>
-                      </span>
-                    </button>
-                    <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={<Button variant="ghost" size="icon-xs" aria-label="Menu sesi" />}
-                        >
-                          <MoreHorizontalIcon />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuGroup>
-                            <DropdownMenuItem onClick={() => onRename(session)}>
-                              <PencilIcon />
-                              Rename
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onPin(session, !session.pinned)}>
-                              {session.pinned ? <PinOffIcon /> : <PinIcon />}
-                              {session.pinned ? "Lepas pin" : "Pin"}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="text-destructive"
-                              onClick={() => onDelete(session)}
-                            >
-                              <Trash2Icon />
-                              Hapus
-                            </DropdownMenuItem>
-                          </DropdownMenuGroup>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      >
+                        <span className="flex w-full items-center gap-1.5">
+                          {session.pinned && <PinIcon className="size-3 shrink-0 text-primary" />}
+                          <span className="w-full truncate text-sm font-medium">
+                            {displayTitle}
+                          </span>
+                        </span>
+                        <span className="flex w-full items-center gap-2 text-xs text-muted-foreground">
+                          <span className="min-w-0 flex-1 truncate font-mono">
+                            {session.model ?? "—"}
+                          </span>
+                          {activeIds.includes(session.id) && (
+                            <Spinner className="size-3 shrink-0 text-primary" />
+                          )}
+                          <span className="shrink-0">{formatSessionTime(session.updatedAt)}</span>
+                        </span>
+                      </button>
+                      <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button variant="ghost" size="icon-xs" aria-label="Menu sesi" />
+                            }
+                          >
+                            <MoreHorizontalIcon />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuGroup>
+                              <DropdownMenuItem onClick={() => onRename(session)}>
+                                <PencilIcon />
+                                Rename
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => onPin(session, !session.pinned)}>
+                                {session.pinned ? <PinOffIcon /> : <PinIcon />}
+                                {session.pinned ? "Lepas pin" : "Pin"}
+                              </DropdownMenuItem>
+                              <DropdownMenuSub>
+                                <DropdownMenuSubTrigger>
+                                  Pindahkan ke workspace
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent>
+                                  {workshops.length === 0 ? (
+                                    <DropdownMenuItem disabled>
+                                      Belum ada workspace
+                                    </DropdownMenuItem>
+                                  ) : (
+                                    workshops.map((workshop) => (
+                                      <DropdownMenuItem
+                                        key={workshop.id}
+                                        onClick={() => onMove(session, workshop)}
+                                      >
+                                        {workshop.name}
+                                      </DropdownMenuItem>
+                                    ))
+                                  )}
+                                </DropdownMenuSubContent>
+                              </DropdownMenuSub>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => onDelete(session)}
+                              >
+                                <Trash2Icon />
+                                Hapus
+                              </DropdownMenuItem>
+                            </DropdownMenuGroup>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ))}
           </div>

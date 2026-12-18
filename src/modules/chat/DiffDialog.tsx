@@ -20,6 +20,7 @@ import { chatDiff } from "@/lib/invoke";
 type DiffDialogProps = {
   open: boolean;
   sessionId: string | null;
+  directory?: string | null;
   onClose: () => void;
 };
 
@@ -27,7 +28,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function DiffDialog({ open, sessionId, onClose }: DiffDialogProps) {
+export function DiffDialog({ open, sessionId, directory, onClose }: DiffDialogProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<unknown>(null);
@@ -38,7 +39,7 @@ export function DiffDialog({ open, sessionId, onClose }: DiffDialogProps) {
     const timer = window.setTimeout(() => {
       setLoading(true);
       setData(null);
-      chatDiff(sessionId)
+      chatDiff(sessionId, directory)
         .then((value) => {
           if (!stopped) {
             setData(value);
@@ -56,7 +57,7 @@ export function DiffDialog({ open, sessionId, onClose }: DiffDialogProps) {
       stopped = true;
       window.clearTimeout(timer);
     };
-  }, [open, sessionId]);
+  }, [open, sessionId, directory]);
 
   const isEmptyArray = Array.isArray(data) && data.length === 0;
   const text =
@@ -90,7 +91,9 @@ export function DiffDialog({ open, sessionId, onClose }: DiffDialogProps) {
           <Empty className="border border-dashed">
             <EmptyHeader>
               <EmptyTitle>Tidak ada perubahan</EmptyTitle>
-              <EmptyDescription>Belum ada file yang diubah di sesi ini.</EmptyDescription>
+              <EmptyDescription>
+                Working tree workspace ini bersih atau belum ada file yang diubah di sesi ini.
+              </EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}

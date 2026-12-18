@@ -48,6 +48,7 @@ import {
   TraceDescription,
 } from "@/components/ui/trace";
 import type { ChatMessage, MessagePart } from "@/lib/invoke";
+import { Markdown } from "./Markdown";
 import {
   diffFileCount,
   diffToText,
@@ -78,11 +79,7 @@ function TextBlocks({ text }: { text: string }) {
             <CodeBlockContent>{segment.content.trimEnd()}</CodeBlockContent>
           </CodeBlock>
         ) : (
-          segment.content.trim() !== "" && (
-            <p key={index} className="whitespace-pre-wrap">
-              {segment.content}
-            </p>
-          )
+          segment.content.trim() !== "" && <Markdown key={index} text={segment.content.trim()} />
         ),
       )}
     </div>
@@ -194,52 +191,61 @@ function PatchBlock({ part }: { part: MessagePart }) {
   const removedLines = part.input ? part.input.split("\n").length : 0;
   const addedLines = part.output ? part.output.split("\n").length : 0;
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-2.5">
-      <TraceLine className="flex-wrap">
-        <TraceIcon>
-          <FileCodeIcon />
-        </TraceIcon>
-        <TraceTitle className="font-mono text-xs">
-          {isWrite ? "Created" : "Patched"} {shortPath}
-        </TraceTitle>
-        {removedLines > 0 && (
-          <Badge
-            variant="outline"
-            className="border-destructive/40 font-mono text-[10px] text-destructive"
-          >
-            -{removedLines}
-          </Badge>
-        )}
-        {addedLines > 0 && (
-          <Badge variant="outline" className="border-primary/40 font-mono text-[10px] text-primary">
-            +{addedLines}
-          </Badge>
-        )}
-        {part.status && <TraceDescription>{part.status}</TraceDescription>}
-      </TraceLine>
-      <div className="grid gap-2 md:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[10px] font-medium tracking-wide text-destructive uppercase">
-            {isWrite ? "Tidak ada (file baru)" : "Removed"}
-          </span>
-          <CodeBlock size="sm" className="border-destructive/30">
-            <CodeBlockContent className="max-h-56 bg-destructive/5">
-              {part.input ?? "—"}
-            </CodeBlockContent>
-          </CodeBlock>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[10px] font-medium tracking-wide text-primary uppercase">
-            Added
-          </span>
-          <CodeBlock size="sm" className="border-primary/30">
-            <CodeBlockContent className="max-h-56 bg-primary/5">
-              {part.output ?? "—"}
-            </CodeBlockContent>
-          </CodeBlock>
-        </div>
-      </div>
-    </div>
+    <Trace>
+      <TraceCollapsible>
+        <TraceCollapsibleTrigger>
+          <TraceLine className="flex-wrap">
+            <TraceIcon>
+              <FileCodeIcon />
+            </TraceIcon>
+            <TraceTitle className="font-mono text-xs">
+              {isWrite ? "Created" : "Patched"} {shortPath}
+            </TraceTitle>
+            {removedLines > 0 && (
+              <Badge
+                variant="outline"
+                className="border-destructive/40 font-mono text-[10px] text-destructive"
+              >
+                -{removedLines}
+              </Badge>
+            )}
+            {addedLines > 0 && (
+              <Badge
+                variant="outline"
+                className="border-primary/40 font-mono text-[10px] text-primary"
+              >
+                +{addedLines}
+              </Badge>
+            )}
+            {part.status && <TraceDescription>{part.status}</TraceDescription>}
+          </TraceLine>
+        </TraceCollapsibleTrigger>
+        <TraceCollapsibleContent>
+          <div className="grid gap-2 md:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="text-[10px] font-medium tracking-wide text-destructive uppercase">
+                {isWrite ? "Tidak ada (file baru)" : "Removed"}
+              </span>
+              <CodeBlock size="sm" className="border-destructive/30">
+                <CodeBlockContent className="max-h-56 bg-destructive/5">
+                  {part.input ?? "—"}
+                </CodeBlockContent>
+              </CodeBlock>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="text-[10px] font-medium tracking-wide text-primary uppercase">
+                Added
+              </span>
+              <CodeBlock size="sm" className="border-primary/30">
+                <CodeBlockContent className="max-h-56 bg-primary/5">
+                  {part.output ?? "—"}
+                </CodeBlockContent>
+              </CodeBlock>
+            </div>
+          </div>
+        </TraceCollapsibleContent>
+      </TraceCollapsible>
+    </Trace>
   );
 }
 

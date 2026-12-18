@@ -93,12 +93,42 @@ pub async fn git_branch(directory: &str) -> Result<String, AppError> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
 }
 
-pub async fn session_diff(app: &tauri::AppHandle, session_id: &str) -> Result<Value, AppError> {
+pub async fn session_diff(
+    app: &tauri::AppHandle,
+    session_id: &str,
+    directory: Option<String>,
+) -> Result<Value, AppError> {
     validate_session_id(session_id)?;
     let client = hop_client(app)?;
     let path = format!("/api/session/{session_id}/diff");
     let body = client.get_json(&path, &[]).await?;
-    Ok(body.get("data").cloned().unwrap_or(Value::Null))
+    let data = body.get("data").cloned().unwrap_or(Value::Null);
+    let empty = data
+        .as_array()
+        .map(|items| items.is_empty())
+        .unwrap_or(true);
+    if !empty {
+        return Ok(data);
+    }
+    if let Some(dir) = directory.filter(|dir| !dir.trim().is_empty()) {
+        let vcs = client
+            .get_json(
+                "/api/vcs/diff",
+                &[("mode", "working"), ("location[directory]", dir.trim())],
+            )
+            .await;
+        if let Ok(body) = vcs {
+            let vcs_data = body.get("data").cloned().unwrap_or(Value::Null);
+            if vcs_data
+                .as_array()
+                .map(|items| !items.is_empty())
+                .unwrap_or(false)
+            {
+                return Ok(vcs_data);
+            }
+        }
+    }
+    Ok(data)
 }
 
 #[cfg(test)]
