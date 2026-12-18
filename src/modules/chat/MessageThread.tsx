@@ -345,27 +345,40 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
         return;
       }
       const before = viewport.scrollTop;
+      const content = target
+        .closest('[data-slot="trace-collapsible"]')
+        ?.querySelector('[data-slot="trace-collapsible-content"]');
       window.setTimeout(() => {
-        const isOpen = target.getAttribute("aria-expanded") === "true";
-        const content = target
-          .closest('[data-slot="trace-collapsible"]')
-          ?.querySelector('[data-slot="trace-collapsible-content"]');
-        if (isOpen && content instanceof HTMLElement) {
+        if (content instanceof HTMLElement) {
           const rect = content.getBoundingClientRect();
-          const bounds = viewport.getBoundingClientRect();
-          if (rect.bottom > bounds.bottom - 12) {
-            viewport.scrollBy({ top: rect.bottom - bounds.bottom + 24, behavior: "smooth" });
-            return;
-          }
-          if (rect.top < bounds.top + 12) {
-            viewport.scrollBy({ top: rect.top - bounds.top - 24, behavior: "smooth" });
-            return;
+          if (rect.height > 4) {
+            const bounds = viewport.getBoundingClientRect();
+            const overflowBottom = rect.bottom - (bounds.bottom - 16);
+            const overflowTop = bounds.top + 16 - rect.top;
+            if (overflowBottom > 0) {
+              viewport.scrollBy({ top: overflowBottom, behavior: "smooth" });
+              return;
+            }
+            if (overflowTop > 0) {
+              viewport.scrollBy({ top: -overflowTop, behavior: "smooth" });
+              return;
+            }
           }
         }
         if (before > 120 && viewport.scrollTop < before - 120) {
           viewport.scrollTop = before;
         }
-      }, 320);
+      }, 360);
+      window.setTimeout(() => {
+        if (!(content instanceof HTMLElement) || content.getBoundingClientRect().height <= 4) {
+          return;
+        }
+        const rect = content.getBoundingClientRect();
+        const bounds = viewport.getBoundingClientRect();
+        if (rect.bottom > bounds.bottom - 8 || rect.top < bounds.top + 8) {
+          content.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }, 760);
     };
     container.addEventListener("click", onClick);
     return () => container.removeEventListener("click", onClick);
