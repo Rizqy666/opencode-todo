@@ -121,10 +121,10 @@ export default function OverviewView() {
   const running = todos.filter((t) => t.status === "running").length;
   const done = todos.filter((t) => t.status === "done").length;
   const totalCost = sessions.reduce((sum, session) => sum + session.cost, 0);
-  const totalTokens = sessions.reduce(
-    (sum, session) => sum + session.tokensInput + session.tokensOutput,
-    0,
-  );
+  const tokensIn = sessions.reduce((sum, session) => sum + session.tokensInput, 0);
+  const tokensOut = sessions.reduce((sum, session) => sum + session.tokensOutput, 0);
+  const tokensCache = sessions.reduce((sum, session) => sum + session.tokensCacheRead, 0);
+  const totalTokens = tokensIn + tokensOut;
   const workspaceUsage = Array.from(
     sessions.reduce((map, session) => {
       const key = session.directory ?? "(tanpa workspace)";
@@ -158,14 +158,14 @@ export default function OverviewView() {
       >
         <Button variant="outline" size="sm" onClick={() => void load()}>
           <RefreshCwIcon data-icon="inline-start" />
-          Refresh
+          Muat ulang
         </Button>
       </PageHeader>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           label="Service hop"
-          value={status.online ? "Online" : "Offline"}
+          value={status.online ? "Aktif" : "Offline"}
           hint={status.online ? status.url : (status.error ?? "service tidak merespons")}
         />
         <StatCard
@@ -190,7 +190,7 @@ export default function OverviewView() {
         <StatCard
           label="Token"
           value={formatTokens(totalTokens)}
-          hint={`${sessions.length} sesi · cache ${formatTokens(sessions.reduce((sum, s) => sum + s.tokensCacheRead, 0))}`}
+          hint={`${sessions.length} sesi · cache ${formatTokens(tokensCache)}`}
         />
         <StatCard label="Biaya" value={`$${totalCost.toFixed(4)}`} hint="total cost sesi hop" />
         <StatCard
@@ -199,6 +199,32 @@ export default function OverviewView() {
           hint={`${pending} antre · ${running} jalan · ${done} selesai`}
         />
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Rincian token & biaya</CardTitle>
+          <CardDescription>Akumulasi seluruh sesi hop.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <InfoRow
+            label="Token masuk (in)"
+            value={`${formatTokens(tokensIn)} (${tokensIn.toLocaleString("id-ID")})`}
+          />
+          <InfoRow
+            label="Token keluar (out)"
+            value={`${formatTokens(tokensOut)} (${tokensOut.toLocaleString("id-ID")})`}
+          />
+          <InfoRow
+            label="Cache read"
+            value={`${formatTokens(tokensCache)} (${tokensCache.toLocaleString("id-ID")})`}
+          />
+          <InfoRow
+            label="Total token"
+            value={`${formatTokens(totalTokens)} (${totalTokens.toLocaleString("id-ID")})`}
+          />
+          <InfoRow label="Estimasi biaya" value={`$${totalCost.toFixed(4)}`} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

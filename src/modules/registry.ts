@@ -23,17 +23,18 @@ import TodoView from "./todo/view";
 export type ModuleManifest = {
   id: string;
   label: string;
+  group: string;
   icon: LucideIcon;
   view: ComponentType;
 };
 
 export const modules: ModuleManifest[] = [
-  { id: "overview", label: "Ringkasan", icon: LayoutDashboard, view: OverviewView },
-  { id: "chat", label: "Chat", icon: MessageSquare, view: ChatView },
-  { id: "todo", label: "Tugas", icon: ListTodo, view: TodoView },
-  { id: "pool", label: "Pool", icon: KeyRound, view: PoolView },
-  { id: "farm", label: "Farm", icon: Sprout, view: FarmView },
-  { id: "extensions", label: "Ekstensi", icon: Puzzle, view: ExtensionsView },
-  { id: "service", label: "Layanan", icon: Server, view: ServiceView },
-  { id: "settings", label: "Pengaturan", icon: SettingsIcon, view: SettingsView },
+  { id: "overview", label: "Ringkasan", group: "Utama", icon: LayoutDashboard, view: OverviewView },
+  { id: "chat", label: "Chat", group: "Utama", icon: MessageSquare, view: ChatView },
+  { id: "todo", label: "Tugas", group: "Utama", icon: ListTodo, view: TodoView },
+  { id: "pool", label: "Pool Akun", group: "Pemantauan", icon: KeyRound, view: PoolView },
+  { id: "farm", label: "Farm", group: "Pemantauan", icon: Sprout, view: FarmView },
+  { id: "service", label: "Layanan", group: "Pemantauan", icon: Server, view: ServiceView },
+  { id: "extensions", label: "Ekstensi", group: "Sistem", icon: Puzzle, view: ExtensionsView },
+  { id: "settings", label: "Pengaturan", group: "Sistem", icon: SettingsIcon, view: SettingsView },
 ];

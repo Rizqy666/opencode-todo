@@ -30,7 +30,16 @@ import {
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/toast";
 import appIcon from "@/assets/app-icon.svg";
-import { backupExport, chatListSessions, isTauri } from "@/lib/invoke";
+import {
+  backupExport,
+  chatListSessions,
+  farmRestartRunner,
+  getFarmStatus,
+  getServiceStatus,
+  isTauri,
+  runServiceAction,
+} from "@/lib/invoke";
+import { hideBootSplash, setBootText } from "@/lib/boot";
 import { useAppSettings } from "@/lib/settings";
 import { modules } from "@/modules/registry";
 
@@ -40,6 +49,7 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const settings = useAppSettings();
+  const bootRan = useRef(false);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     const saved = localStorage.getItem("opencode-todo.theme");
     return saved === "light" ? "light" : "dark";
@@ -64,6 +74,49 @@ export default function App() {
     }, 4000);
     return () => window.clearTimeout(timer);
   }, [settings.dailyBackup]);
+
+  useEffect(() => {
+    if (bootRan.current) return;
+    bootRan.current = true;
+    let cancelled = false;
+    const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+    const bootstrap = async () => {
+      try {
+        if (!isTauri()) return;
+        setBootText("memeriksa layanan hop…");
+        let status = await getServiceStatus();
+        if (!status.online) {
+          setBootText("menyalakan layanan hop…");
+          await runServiceAction("start");
+          for (let attempt = 0; attempt < 25; attempt += 1) {
+            await sleep(1000);
+            status = await getServiceStatus();
+            if (status.online) break;
+          }
+        }
+        setBootText("memeriksa farm…");
+        const farm = await getFarmStatus();
+        const stalled = !farm.runner?.running || (farm.lastIngestAgeSeconds ?? 0) > 600;
+        if (stalled) {
+          setBootText("menyalakan farm runner…");
+          await farmRestartRunner();
+          await sleep(1500);
+        }
+        setBootText("siap");
+      } catch {
+        // splash tetap ditutup di finally
+      } finally {
+        if (!cancelled) {
+          await sleep(150);
+          hideBootSplash();
+        }
+      }
+    };
+    void bootstrap();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const element = document.documentElement;
@@ -157,25 +210,31 @@ export default function App() {
             </div>
           </SidebarHeader>
           <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {modules.map((m) => (
-                    <SidebarMenuItem key={m.id}>
-                      <SidebarMenuButton
-                        isActive={m.id === active.id}
-                        tooltip={m.label}
-                        onClick={() => setActiveId(m.id)}
-                      >
-                        <m.icon />
-                        <span>{m.label}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+            {["Utama", "Pemantauan", "Sistem"].map((group) => {
+              const items = modules.filter((m) => m.group === group);
+              if (items.length === 0) return null;
+              return (
+                <SidebarGroup key={group}>
+                  <SidebarGroupLabel>{group}</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {items.map((m) => (
+                        <SidebarMenuItem key={m.id}>
+                          <SidebarMenuButton
+                            isActive={m.id === active.id}
+                            tooltip={m.label}
+                            onClick={() => setActiveId(m.id)}
+                          >
+                            <m.icon />
+                            <span>{m.label}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              );
+            })}
           </SidebarContent>
           <SidebarFooter>
             <SidebarMenu>

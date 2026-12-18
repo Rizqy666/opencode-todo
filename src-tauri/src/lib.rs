@@ -106,6 +106,7 @@ pub fn run() {
             modules::extensions::commands::extensions_toggle_mcp,
             modules::extensions::commands::extensions_search_skills,
             modules::extensions::commands::extensions_install_skill,
+            modules::extensions::commands::extensions_trending_skills,
             modules::workshops::commands::workshop_list,
             modules::workshops::commands::workshop_add,
             modules::workshops::commands::workshop_remove,

@@ -1,28 +1,59 @@
+import { useEffect, useState } from "react";
 import { BotIcon, BrainIcon, CheckCircle2Icon, TerminalIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAppSettings } from "@/lib/settings";
 
+const STEPS = [
+  { tool: "berpikir", text: "Memeriksa struktur form login dan skema validasinya…" },
+  { tool: "execute", text: "Menjalankan npm run build untuk memastikan tidak ada error…" },
+  { tool: "membaca", text: "Membaca src/Login.tsx baris 1-120…" },
+  { tool: "menulis", text: "Menerapkan validasi email + password pada form…" },
+];
+
 export function SettingsPreview() {
   const settings = useAppSettings();
+  const [step, setStep] = useState(0);
+  const [seconds, setSeconds] = useState(12);
+  const current = STEPS[step % STEPS.length];
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setStep((prev) => (prev + 1) % STEPS.length);
+      setSeconds((prev) => prev + 1);
+    }, 1400);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const reasoningOpen = settings.reasoningBlocks === "expanded";
   const showPreview = settings.reasoningBlocks === "preview";
   const terminalOpen = settings.terminalBlocks === "expanded";
   const codeEditOpen = settings.codeEditBlocks === "expanded";
+  const streaming =
+    settings.reasoningBlocks === "expanded" ? current.text : `${current.text.slice(0, 34)}…`;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pratinjau tampilan</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          Pratinjau langsung
+          <Badge variant="outline" className="gap-1.5 px-1.5 text-[10px]">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
+              <span className="relative inline-flex size-2 rounded-full bg-primary" />
+            </span>
+            berjalan
+          </Badge>
+        </CardTitle>
         <CardDescription>
-          Perubahan setting langsung terlihat pada contoh percakapan ini.
+          Simulasi percakapan saat hop sedang bekerja — berubah mengikuti pengaturan di kiri.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-col items-end gap-1">
           <span className="text-[11px] text-muted-foreground">{settings.username || "Kamu"}</span>
-          <div className="max-w-[80%] rounded-xl bg-secondary px-3 py-2 text-sm">
+          <div className="max-w-[85%] rounded-xl bg-secondary px-3 py-2 text-sm">
             Tolong rapikan halaman login dan tambahkan validasi.
           </div>
         </div>
@@ -36,18 +67,23 @@ export function SettingsPreview() {
           <div className="flex flex-col gap-1 rounded-md border border-border/60 p-2">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <BrainIcon className="size-3.5" />
-              {settings.reasoningBlocks === "headline" ? "Berpikir…" : "Berpikir"}
-              <span className="text-[10px]">2.1s</span>
+              {settings.reasoningBlocks === "headline" ? (
+                <span className="animate-pulse">Berpikir…</span>
+              ) : (
+                "Berpikir"
+              )}
+              <span className="text-[10px]">{seconds}s</span>
             </span>
             {reasoningOpen && (
               <p className="text-[12px] text-muted-foreground">
-                Saya akan memeriksa komponen form, lalu menambahkan validasi email dan password
-                sebelum mengirim request.
+                {streaming}
+                <span className="animate-pulse">▍</span>
               </p>
             )}
             {!reasoningOpen && showPreview && (
               <p className="truncate text-[12px] text-muted-foreground">
-                Saya akan memeriksa komponen form, lalu menambahkan…
+                {streaming}
+                <span className="animate-pulse">▍</span>
               </p>
             )}
           </div>
@@ -55,12 +91,16 @@ export function SettingsPreview() {
           <div className="flex flex-col gap-1 rounded-md border border-border/60 p-2">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <TerminalIcon className="size-3.5" />
-              execute
-              <span className="text-[10px]">12ms</span>
+              execute · {current.tool}
+              <span className="relative ml-1 flex size-1.5">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
+                <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+              </span>
             </span>
             {terminalOpen && (
               <pre className="rounded bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap">
-                npm run build{"\n"}✓ built in 4.2s
+                {"npm run build\n⏳ membangun proyek"}
+                <span className="animate-pulse">▍</span>
               </pre>
             )}
           </div>
@@ -104,8 +144,8 @@ export function SettingsPreview() {
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-1.5 text-[11px] text-muted-foreground">
             <span>
-              TJK · TH-DeepSeek V4.1 Flash (Free) · 12s
-              {settings.showTokenThroughput ? " · 120 tok/s" : ""}
+              TJK · TH-DeepSeek V4.1 Flash (Free) · {seconds}s
+              {settings.showTokenThroughput ? ` · ${(120 + step * 5).toFixed(1)} tok/s` : ""}
             </span>
           </div>
         </div>

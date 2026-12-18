@@ -23,6 +23,11 @@ pub async fn extensions_search_skills(
 }
 
 #[tauri::command]
+pub async fn extensions_trending_skills() -> Result<Vec<SkillsShResult>, AppError> {
+    service::trending_skills_sh().await
+}
+
+#[tauri::command]
 pub async fn extensions_install_skill(
     app: AppHandle,
     source: String,

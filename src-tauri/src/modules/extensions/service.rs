@@ -93,6 +93,65 @@ pub async fn search_skills_sh(
         .collect())
 }
 
+pub async fn trending_skills_sh() -> Result<Vec<SkillsShResult>, AppError> {
+    let client = web_client()?;
+    let response = client
+        .get("https://skills.sh/")
+        .header("Accept", "text/html")
+        .send()
+        .await
+        .map_err(|e| AppError::Http(format!("tidak bisa menghubungi skills.sh: {e}")))?;
+    if !response.status().is_success() {
+        return Err(AppError::Http(format!(
+            "skills.sh membalas HTTP {}",
+            response.status().as_u16()
+        )));
+    }
+    let html = response
+        .text()
+        .await
+        .map_err(|e| AppError::Http(format!("gagal membaca halaman skills.sh: {e}")))?;
+    let mut results: Vec<SkillsShResult> = Vec::new();
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut rest = html.as_str();
+    while let Some(index) = rest.find("href=\"/") {
+        rest = &rest[index + 7..];
+        let Some(end) = rest.find('"') else {
+            break;
+        };
+        let href = &rest[..end];
+        let segments: Vec<&str> = href.trim_start_matches('/').split('/').collect();
+        let (source, skill) = if segments.len() == 3 && segments[0] == "site" {
+            (segments[1].to_string(), segments[2].to_string())
+        } else if segments.len() == 3 {
+            (
+                format!("{}/{}", segments[0], segments[1]),
+                segments[2].to_string(),
+            )
+        } else {
+            continue;
+        };
+        if !valid_source(&source) || !valid_id(&skill) {
+            continue;
+        }
+        let id = format!("{source}/{skill}");
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        results.push(SkillsShResult {
+            id,
+            name: skill.clone(),
+            source,
+            skill_id: skill,
+            installs: 0,
+        });
+        if results.len() >= 24 {
+            break;
+        }
+    }
+    Ok(results)
+}
+
 pub async fn install_skills_sh(
     app: &tauri::AppHandle,
     source: &str,

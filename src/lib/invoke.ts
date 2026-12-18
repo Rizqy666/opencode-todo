@@ -454,3 +454,7 @@ export type ProcessSnapshot = { shells: ShellProcess[]; ptys: PtyProcess[] };
 export function getBackgroundProcesses(): Promise<ProcessSnapshot> {
   return invoke<ProcessSnapshot>("background_processes");
 }
+
+export function trendingSkillsSh(): Promise<SkillsShResult[]> {
+  return invoke<SkillsShResult[]>("extensions_trending_skills");
+}

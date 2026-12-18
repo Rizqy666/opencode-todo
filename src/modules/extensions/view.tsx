@@ -24,6 +24,7 @@ import {
   installSkillSh,
   runServiceAction,
   searchSkillsSh,
+  trendingSkillsSh,
   toggleMcp,
   toggleSkill,
   type ExtensionsStatus,
@@ -41,6 +42,8 @@ export default function ExtensionsView() {
   const [restartOpen, setRestartOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SkillsShResult[] | null>(null);
+  const [trending, setTrending] = useState<SkillsShResult[] | null>(null);
+  const [page, setPage] = useState(0);
   const [searching, setSearching] = useState(false);
   const [installing, setInstalling] = useState<string | null>(null);
 
@@ -61,6 +64,15 @@ export default function ExtensionsView() {
     const initial = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(initial);
   }, [load]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      trendingSkillsSh()
+        .then(setTrending)
+        .catch(() => setTrending([]));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const onToggleSkill = async (id: string, enabled: boolean) => {
     setBusy(id);
@@ -92,12 +104,19 @@ export default function ExtensionsView() {
     }
   };
 
+  const PAGE_SIZE = 8;
+  const catalog = results ?? trending ?? [];
+  const pageCount = Math.max(1, Math.ceil(catalog.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const paged = catalog.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+
   const searchCatalog = async () => {
     const trimmed = query.trim();
     if (trimmed.length < 2) return;
     setSearching(true);
     try {
-      setResults(await searchSkillsSh(trimmed, 20));
+      setPage(0);
+      setResults(await searchSkillsSh(trimmed, 50));
     } catch (err: unknown) {
       toast.add({ title: "Pencarian gagal", description: String(err), type: "error" });
     } finally {
@@ -293,17 +312,22 @@ export default function ExtensionsView() {
                   Cari
                 </Button>
               </div>
-              {results === null && (
+              {results === null && trending === null && (
                 <p className="text-sm text-muted-foreground">
-                  Katalog diambil on-demand dari skills.sh supaya tidak membebani startup.
+                  Memuat skill trending dari skills.sh…
                 </p>
               )}
-              {results !== null && results.length === 0 && (
+              {results === null && trending !== null && trending.length > 0 && (
+                <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                  Sedang trending di skills.sh
+                </span>
+              )}
+              {catalog.length === 0 && results !== null && (
                 <p className="text-sm text-muted-foreground">Tidak ada hasil.</p>
               )}
-              {results !== null && results.length > 0 && (
+              {catalog.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  {results.map((item) => {
+                  {paged.map((item) => {
                     const installed = status.skills.some((skill) => skill.id === item.skillId);
                     return (
                       <Card key={item.id} size="sm">
@@ -311,7 +335,10 @@ export default function ExtensionsView() {
                           <div className="flex min-w-0 flex-col gap-0.5">
                             <span className="truncate text-sm font-medium">{item.name}</span>
                             <span className="truncate font-mono text-[11px] text-muted-foreground">
-                              {item.source} · {item.installs.toLocaleString("en-US")} installs
+                              {item.source}
+                              {item.installs > 0
+                                ? ` · ${item.installs.toLocaleString("en-US")} instalasi`
+                                : ""}
                             </span>
                           </div>
                           <Button
@@ -321,12 +348,35 @@ export default function ExtensionsView() {
                             onClick={() => void install(item)}
                           >
                             {installing === item.id && <Spinner data-icon="inline-start" />}
-                            {installed ? "Terpasang" : "Install"}
+                            {installed ? "Terpasang" : "Pasang"}
                           </Button>
                         </CardContent>
                       </Card>
                     );
                   })}
+                </div>
+              )}
+              {catalog.length > PAGE_SIZE && (
+                <div className="flex items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={safePage === 0}
+                    onClick={() => setPage(Math.max(0, safePage - 1))}
+                  >
+                    Sebelumnya
+                  </Button>
+                  <span>
+                    Hal {safePage + 1} / {pageCount} · {catalog.length} skill
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={safePage >= pageCount - 1}
+                    onClick={() => setPage(Math.min(pageCount - 1, safePage + 1))}
+                  >
+                    Berikutnya
+                  </Button>
                 </div>
               )}
             </div>
