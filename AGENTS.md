@@ -10,13 +10,13 @@ Repo: `https://github.com/Rizqy666/opencode-todo.git` (branch kerja: `main`).
 
 - Aplikasi **desktop modular** untuk `opencode-hop` (sebelumnya CLI-only): chat/sesi hop, layanan hop, rotasi akun multi-account, farm TokenHarbor, guard/keykeeper, log — **plus extension manager** untuk menambah/mematikan **skill, MCP server, dan plugin** layaknya OpenCode desktop. Untuk operator tunggal di mesin Windows ini.
 - **Definisi "modular" di proyek ini:** pengguna bisa menambah, mengatur, dan **on/off** ekstensi (skills, MCP, plugins, agents/commands) tanpa edit file manual; di sisi internal, tiap panel bawaan juga berupa modul folder mandiri (manifest + service + view).
-- Stack: **Electron + React + TypeScript + Vite + Tailwind CSS v4** (usulan awal; versi exact dibaca dari `package.json` setelah scaffold; belum di-scaffold). Modul utama di Electron main, UI di renderer, komunikasi lewat IPC bertipe.
+- Stack: **Tauri 2 — Rust core (`src-tauri/`) + React + TypeScript + Vite + Tailwind CSS v4** di WebView2. Backend Rust menangani proses hop, HTTP service lokal, SQLite, config JSON, dan antrean todo; UI memanggil backend lewat Tauri commands bertipe. Versi exact dibaca dari `package.json` dan `src-tauri/Cargo.toml`.
 - Sumber kebenaran fitur: `docs/PRD.md` (belum ada — wajib dibuat sebelum fitur pertama). Kalau kode berbeda dari dokumen itu, dokumen menang sampai user memutuskan lain.
-- **Sudah ada:** repo git kosong (branch `main`, remote `origin`), `AGENTS.md` ini.
-- **Belum ada:** scaffold app, `docs/PRD.md`, `docs/SCHEMA.md`, `DESIGN.md`, semua modul. Jangan anggap modul apa pun sudah ada.
-- Target database: **SQLite hop `~/.local/share/opencode/opencode-hop.db` dibaca read-only** + state app di JSON/electron-store di userData. Test memakai direktori temp/fixture, tidak pernah menyentuh DB hidup.
-- Catatan lingkungan: Windows 11, mesin `DESKTOP-PB0UUFP`, shell agent **bukan admin**. Node v26.13.0, npm 11.20.0, Rust 1.100.1, Python 3.12.10 tersedia; **tidak ada** bun/pnpm/go. Node 22+ wajib (butuh `node:sqlite` / `--use-env-proxy` untuk helper hop).
-- Yang **tidak** dipakai project ini: PHP/Laravel, Livewire, React Native, Docker, framework web server, Python untuk kode app (hanya helper legacy hop).
+- **Sudah ada:** scaffold Tauri 2 + React/TS/Vite/Tailwind v4 + shadcn/ui; core (paths, service info, hop HTTP client, SQLite state); modul `overview`, `chat`, `todo` (kanban + queue runner), `service`; docs `docs/PRD.md`, `docs/SCHEMA.md`, `DESIGN.md`.
+- **Belum ada:** modul `extensions`, `logs`, `pool`, `rotation`, `farm`, `settings`; packaging installer. Jangan anggap modul itu sudah ada.
+- Target database: **SQLite hop `~/.local/share/opencode/opencode-hop.db` dibaca read-only** + state app (tabel `todos`, preferensi) di SQLite milik app di app data dir. Test memakai direktori temp/fixture, tidak pernah menyentuh DB hidup.
+- Catatan lingkungan: Windows 11, mesin `DESKTOP-PB0UUFP`, shell agent **bukan admin**. Node v26.13.0, npm 11.20.0, Rust 1.100.1 (toolchain `x86_64-pc-windows-msvc` + VS 2022 Community), WebView2 `157.0.4341.60`, Python 3.12.10 tersedia; **tidak ada** bun/pnpm/go. Node dipakai untuk build frontend (Vite).
+- Yang **tidak** dipakai project ini: PHP/Laravel, Livewire, React Native, Docker, framework web server, **Electron** (berat, ditolak), Python untuk kode app (hanya helper legacy hop).
 
 ### Konteks hop yang relevan (fakta, jangan diubah tanpa cek)
 
@@ -56,7 +56,7 @@ Repo: `https://github.com/Rizqy666/opencode-todo.git` (branch kerja: `main`).
 14. **KEAMANAN (WAJIB):**
     - Jangan pernah commit secret, API key, password, atau isi `.env`. Key akun yang tampil di UI selalu **dimask** (`thk_…abcd`).
     - Semua input user divalidasi di main process, bukan hanya renderer. IPC handler wajib cek tipe & whitelist channel.
-    - `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`; preload hanya expose API sempit via `contextBridge`.
+    - Tauri: capabilities minimal (hanya command yang terdaftar), CSP ketat, dilarang `dangerousDisableAssetCspModification` / konfigurasi longgar. Renderer hanya akses lewat command Tauri.
     - Dilarang mengeksekusi string shell dari input user. Spawn proses pakai `execFile`/arg array, bukan `exec` dengan concat.
     - Dilarang `shell.openExternal`/load URL tanpa whitelist.
     - Dilarang menulis ke DB hop atau pool tanpa aksi eksplisit user; operasi baca pakai koneksi read-only.
@@ -118,7 +118,7 @@ test: <deskripsi singkat>
 4. Pastikan tidak ada debug, tidak ada secret/`.env*` ter-stage.
 
 ### Definition of Done (per fitur)
-1. Happy path jalan di app Electron (desktop dan window sempit).
+1. Happy path jalan di app Tauri (desktop dan window sempit).
 2. `npm test` lulus, `npm run typecheck` lulus, `npm run lint` bersih.
 3. `npm run build` sukses.
 4. Diff sudah direview, tidak ada output debug.
@@ -157,8 +157,8 @@ Maksimal 5 baris: apa yang berubah, status test/typecheck/build, next step. Jang
 Ada **dua lapis modularitas** yang keduanya wajib:
 
 **A. Modul internal (panel bawaan)**
-- Struktur: `src/main/core/` (registry, ipc router, log, paths) dan `src/main/modules/<nama>/`; renderer: `src/renderer/modules/<nama>/`.
-- Satu modul = folder mandiri berisi minimal: `manifest.ts` (id, label, versi, channel IPC yang dipakai, komponen view), `service.ts` (logika main process), `view.tsx` (UI). Modul tidak boleh import langsung modul lain; komunikasi lewat `core` atau IPC event bertipe.
+- Struktur backend: `src-tauri/src/core/` (paths, logger, registry, redact, error, state) dan `src-tauri/src/modules/<nama>/` (Rust: `mod.rs`, `service.rs`, `commands.rs`). Frontend: `src/modules/<nama>/` (`manifest.ts`, `view.tsx` + komponen).
+- Satu modul = manifest frontend (id, label, ikon, komponen view) + modul Rust dengan command bernama `<module>_<action>`. Modul tidak boleh import langsung modul lain; komunikasi lewat `core` atau event bertipe. Registry modul di `src-tauri/src/core/registry.rs` + `src/modules/registry.ts`.
 - Daftar modul initial (sesuai PRD, bukan final): `chat`, `extensions`, `service`, `pool`, `rotation`, `farm`, `logs`, `settings`.
 - Tambah modul baru = tambah folder + daftar di registry; tidak boleh ada `if` hardcoded nama modul di core.
 
@@ -177,8 +177,9 @@ Ada **dua lapis modularitas** yang keduanya wajib:
 ### Batas Ukuran File
 | Tipe | Batas | Hard Limit |
 | --- | --- | --- |
-| Main process module (service) | 250 baris | 350 baris |
-| Core / helper | 200 baris | 300 baris |
+| Modul Rust (`service.rs`/`commands.rs`) | 250 baris | 350 baris |
+| Core Rust / helper | 200 baris | 300 baris |
+| Manifest / registry TS | 150 baris | 200 baris |
 | Modul JS/TS helper | 200 baris | 300 baris |
 | Halaman/View renderer | 200 baris | 300 baris |
 | Komponen / partial | 150 baris | 200 baris |
@@ -189,9 +190,10 @@ Ada **dua lapis modularitas** yang keduanya wajib:
 ### Naming Convention
 | Konteks | Format | Contoh |
 | --- | --- | --- |
-| Modul folder | kebab-case | `src/main/modules/pool/` |
-| Service / class | PascalCase + `Service`/`Manager` | `PoolService` |
-| IPC channel | `<module>:<action>` | `pool:list` |
+| Modul folder | kebab-case | `src/modules/pool/`, `src-tauri/src/modules/pool/` |
+| Service / struct | PascalCase + `Service`/`Manager` | `PoolService` |
+| Tauri command | `<module>_<action>` (snake_case) | `pool_list` |
+| Event Rust→UI | `<module>:<event>` | `todo:progress` |
 | Type / interface | PascalCase | `PoolKey` |
 | File komponen | PascalCase | `PoolTable.tsx` |
 | Hook | camelCase + `use` | `usePool` |
@@ -199,15 +201,16 @@ Ada **dua lapis modularitas** yang keduanya wajib:
 | Konstanta | UPPER_SNAKE_CASE | `MAX_LOG_LINES` |
 | Tabel & kolom DB hop | snake_case (existing, jangan diubah) | `rotation_state` |
 
-### TypeScript / Electron
-- `strict: true`. Dilarang `any` tanpa alasan tertulis; pakai `unknown` + validasi (zod atau parser manual).
-- Validasi semua payload IPC di main process (schema per channel). Channel whitelist di preload.
-- Path hop/HOME diambil dari satu modul `core/paths.ts` (bisa dioverride test), bukan hardcode tersebar.
-- Spawn proses: `execFile`/`spawn` dengan arg array, timeout, dan capture output yang sudah di-redact.
-- Error ke renderer harus aman (tanpa stack trace); detail lengkap hanya ke log lokal.
-- Jangan `process.env` di renderer.
+### Rust (Tauri core) & TypeScript (UI)
+- TS `strict: true`; Rust bebas warning (`cargo clippy -- -D warnings`). Dilarang `any` tanpa alasan tertulis; Rust pakai `Result<T, AppError>` (dilarang `unwrap()` di jalur runtime).
+- Semua command Tauri didaftarkan eksplisit di `invoke_handler`; payload divalidasi di Rust (serde + validasi manual). Dilarang command generik yang mengeksekusi path/shell arbitrer.
+- Path hop/HOME diambil dari satu modul `core/paths.rs` + `core/paths.ts` (bisa dioverride test), bukan hardcode tersebar.
+- Spawn proses: `tokio::process::Command`/`std::process::Command` dengan arg array, timeout, output yang sudah di-redact. Dilarang shell string.
+- HTTP ke service hop: `reqwest` ke `http://127.0.0.1:<port>`; password dari `service-hop.json` tidak pernah dikirim ke renderer atau ditulis ke log.
+- SQLite: `rusqlite` untuk DB hop (read-only) dan DB state app (read-write, di app data dir).
+- Error ke UI harus aman (tanpa stack trace); detail lengkap hanya ke log lokal.
 - Jangan simpan key/secret di state app atau localStorage renderer.
-- Semua akses file/DB/HTTP dari main process; renderer hanya lewat API preload.
+- Semua akses file/DB/HTTP/proses dari Rust; renderer hanya lewat `invoke` command bertipe dan event Tauri.
 
 ### Database / State
 - DB hop hanya dibaca read-only (`{ readonly: true }` / URI `mode=ro`).
@@ -269,7 +272,7 @@ Kalau disetujui:
 
 ## 8. QA CHECKLIST (sebelum commit fitur)
 
-- [ ] Happy path jalan di app Electron (desktop dan window sempit)
+- [ ] Happy path jalan di app Tauri (desktop dan window sempit)
 - [ ] Input kosong / null / tidak valid di-handle, pesan error tampil
 - [ ] Validasi ada di main process, bukan hanya renderer
 - [ ] Channel IPC baru terdaftar di schema + whitelist preload
@@ -287,13 +290,17 @@ Kalau disetujui:
 ## 9. DEV COMMANDS
 
 ```bash
-npm run dev          # Electron + Vite dev
-npm run build        # build main + renderer
-npm test             # unit test (node:test / vitest sesuai scaffold)
+npm run tauri dev    # jalankan app (Vite + Rust) untuk development
+npm run dev          # Vite dev server saja (frontend)
+npm run build        # tsc + vite build (frontend)
+cd src-tauri; cargo check           # Rust typecheck
+cd src-tauri; cargo test            # unit test Rust
+cd src-tauri; cargo clippy -- -D warnings
+npm test             # vitest (frontend)
 npm run typecheck    # tsc --noEmit
 npm run lint         # eslint
-npm run format       # prettier check/write sesuai scaffold
-npm run package      # electron-builder (belum ada, fase packaging)
+npm run format       # prettier
+npm run tauri build  # build installer (fase akhir)
 ```
 
 Catatan lingkungan: Windows, shell agent bukan admin, PowerShell. Gunakan `npm` (bukan bun/pnpm).
@@ -311,15 +318,15 @@ Jangan tempel atau baca log penuh. Batasi output sesuai shell (mis. PowerShell: 
 
 | Layer | Pilihan |
 | --- | --- |
-| Bahasa | TypeScript (strict) |
-| Framework | Electron (main + preload + renderer) |
+| Bahasa | Rust (backend) + TypeScript (frontend) |
+| Framework | Tauri 2 (Rust core + WebView2) |
 | UI | React + Vite |
 | Styling | Tailwind CSS v4 |
-| State/Data | IPC bertipe + query/refetch; state app JSON di userData |
-| Database | SQLite hop `opencode-hop.db` (read-only); test: fixture/temp |
-| Testing | Vitest (atau `node:test` — final saat scaffold) |
-| Lint/Format | ESLint + Prettier |
-| Packaging | electron-builder (fase akhir) |
+| HTTP client | `reqwest` (ke service hop lokal) |
+| Database | `rusqlite` — SQLite hop read-only + SQLite state app; test: fixture/temp |
+| Testing | `cargo test` + Vitest |
+| Lint/Format | `cargo clippy` + ESLint + Prettier |
+| Packaging | `tauri build` (fase akhir) |
 | Auth | n/a (app lokal; password service hop dibaca dari file service-hop.json, tidak pernah dikirim keluar) |
 
 > Versi exact selalu dibaca dari `package.json`, jangan diasumsikan.
@@ -329,29 +336,22 @@ Jangan tempel atau baca log penuh. Batasi output sesuai shell (mis. PowerShell: 
 ## 11. STRUKTUR APLIKASI
 
 ```
-src/
-  main/
-    index.ts            # entry Electron main, window, lifecycle
-    core/               # paths, logger, ipc router, module registry, redact
-    modules/            # satu folder per modul: manifest.ts, service.ts, ipc.ts
-      chat/
-      extensions/
-      todo/
-      service/
-      pool/
-      rotation/
-      farm/
-      sessions/
-      logs/
-      settings/
-  preload/
-    index.ts            # contextBridge API sempit
-  renderer/
-    src/
-      app/              # shell, sidebar/nav, routing
-      modules/          # view per modul (view.tsx + komponen)
-      components/ui/    # komponen bersama
-  shared/               # tipe & schema IPC yang dipakai main+renderer
+src/                    # frontend React
+  app/                  # shell, sidebar/nav, routing
+  modules/              # view per modul (manifest.ts, view.tsx + komponen)
+    chat/ extensions/ todo/ service/ pool/ rotation/ farm/ logs/ settings/
+  components/ui/        # komponen bersama
+  lib/                  # invoke wrapper, tipe share
+  shared/               # tipe & schema IPC
+src-tauri/
+  Cargo.toml
+  tauri.conf.json
+  capabilities/default.json
+  src/
+    main.rs / lib.rs    # entry, invoke_handler
+    core/               # paths, logger, registry, redact, error, state
+    modules/            # satu folder per modul: mod.rs, service.rs, commands.rs
+      chat/ extensions/ todo/ service/ pool/ rotation/ farm/ logs/ settings/
 docs/
   PRD.md
   SCHEMA.md
@@ -384,10 +384,10 @@ docs/
   6. `logs` — viewer log hop + helper (redacted, tail).
   7. `settings` — path hop, kredensial service (masked), preferensi UI.
 - **Pertanyaan yang masih terbuka** (jangan menebak; tanya user):
-  - Stack final: Electron (rekomendasi — bisa langsung import helper Node/hop) vs Tauri 2 (lebih ringan, butuh sidecar Node untuk helper)?
+  - **Stack diputuskan (18 Des 2026): Tauri 2** (Rust core + React/TS/Vite/Tailwind v4 di WebView2). Electron ditolak (berat).
   - `docs/PRD.md` belum ada — modul mana yang masuk MVP (chat + extensions dulu, atau kontrol hop dulu)?
   - Mekanisme on/off ekstensi: tulis ulang `opencode.json` + pindah folder skill nonaktif (rekomendasi) vs overlay config terpisah?
-  - Apakah chat memakai API/service hop yang sama (sesi yang sama dengan TUI) atau perlu sesi terpisah?
+  - **Chat diputuskan (18 Des 2026):** embed Web UI hop di `http://127.0.0.1:20672/` (SPA OpenCode sudah tersedia di service hop; API `/api/*` memakai Basic auth `opencode:<password>` dari `service-hop.json`). Bukan fork OpenCode Desktop.
   - Todo runner: concurrency 1 (rekomendasi — aman untuk limit akun) dan auto-run menyala otomatis setelah user tambah todo, atau tombol Start manual?
   - Apakah app boleh menulis ke pool file/hop (aksi mutasi) di MVP, atau read-only + kontrol proses dulu?
   - Desain/palet belum ditentukan.
