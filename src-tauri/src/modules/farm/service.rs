@@ -28,6 +28,7 @@ pub struct FarmStatus {
     pub guard_bad: usize,
     pub runner: Option<RunnerInfo>,
     pub runner_age_seconds: Option<i64>,
+    pub last_ingest_age_seconds: Option<i64>,
     pub pool_file: String,
     pub harvest_file: String,
 }
@@ -54,6 +55,24 @@ fn count_guard(path: &std::path::Path) -> usize {
         .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
         .and_then(|value| value.as_object().map(|obj| obj.len()))
         .unwrap_or(0)
+}
+
+fn last_ingest_age(app: &tauri::AppHandle) -> Option<i64> {
+    let paths = AppPaths::resolve(app).ok()?;
+    let log_path = paths
+        .home
+        .join(".opencode-registrar")
+        .join("farm-runner.out.log");
+    let raw = fs::read_to_string(log_path).ok()?;
+    for line in raw.lines().rev() {
+        if !line.contains("INGEST") {
+            continue;
+        }
+        let stamp = line.strip_prefix('[')?.split(']').next()?;
+        let parsed = chrono::DateTime::parse_from_rfc3339(stamp).ok()?;
+        return Some((chrono::Utc::now() - parsed.with_timezone(&chrono::Utc)).num_seconds());
+    }
+    None
 }
 
 fn parse_runner(path: &std::path::Path) -> Option<(RunnerInfo, Option<i64>)> {
@@ -105,6 +124,7 @@ pub fn status(app: &tauri::AppHandle) -> Result<FarmStatus, AppError> {
         guard_bad: count_guard(&paths.guard_bad_file),
         runner,
         runner_age_seconds,
+        last_ingest_age_seconds: last_ingest_age(app),
         pool_file: paths.pool_file.to_string_lossy().to_string(),
         harvest_file: paths.harvest_file.to_string_lossy().to_string(),
     })

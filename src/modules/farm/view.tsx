@@ -55,7 +55,7 @@ export default function FarmView() {
   const [logLoading, setLogLoading] = useState(false);
   const stalledRef = useRef(false);
   const stalled = Boolean(
-    status && (!status.runner?.running || (status.runnerAgeSeconds ?? 0) > 600),
+    status && (!status.runner?.running || (status.lastIngestAgeSeconds ?? 0) > 600),
   );
 
   const load = useCallback(async (quiet = false) => {
@@ -63,7 +63,7 @@ export default function FarmView() {
     try {
       const next = await getFarmStatus();
       setStatus(next);
-      const isStalled = !next.runner?.running || (next.runnerAgeSeconds ?? 0) > 600;
+      const isStalled = !next.runner?.running || (next.lastIngestAgeSeconds ?? 0) > 600;
       if (isStalled && !stalledRef.current) {
         void notify(
           "Farm stagnan",
@@ -146,8 +146,8 @@ export default function FarmView() {
           <TriangleAlertIcon />
           <AlertTitle>Farm stagnan</AlertTitle>
           <AlertDescription>
-            Runner {status?.runner?.running ? "jalan" : "berhenti"} dan update terakhir{" "}
-            {formatAge(status?.runnerAgeSeconds ?? null)}. Restart runner atau cek log.
+            Runner {status?.runner?.running ? "jalan" : "berhenti"}, progres terakhir{" "}
+            {formatAge(status?.lastIngestAgeSeconds ?? null)}. Mulai ulang runner atau cek log.
           </AlertDescription>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
@@ -231,8 +231,12 @@ export default function FarmView() {
                 <span className="font-mono">{status.runner?.poolThk ?? "—"}</span>
               </div>
               <div className="flex justify-between gap-2 border-b py-1.5">
-                <span className="text-muted-foreground">Update terakhir</span>
+                <span className="text-muted-foreground">Update runner</span>
                 <span className="font-mono">{formatAge(status.runnerAgeSeconds)}</span>
+              </div>
+              <div className="flex justify-between gap-2 border-b py-1.5">
+                <span className="text-muted-foreground">Ingest terakhir</span>
+                <span className="font-mono">{formatAge(status.lastIngestAgeSeconds)}</span>
               </div>
               <div className="flex justify-between gap-2 border-b py-1.5 sm:col-span-2">
                 <span className="text-muted-foreground">Berkas pool</span>

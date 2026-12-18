@@ -307,6 +307,7 @@ export type FarmStatus = {
   guardBad: number;
   runner: FarmRunnerInfo | null;
   runnerAgeSeconds: number | null;
+  lastIngestAgeSeconds: number | null;
   poolFile: string;
   harvestFile: string;
 };
