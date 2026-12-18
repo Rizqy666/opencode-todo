@@ -266,7 +266,7 @@ pub fn parse_message(value: &Value) -> Option<ChatMessage> {
                 let is_image = uri.starts_with("data:image")
                     || mime.starts_with("image/")
                     || matches!(
-                        name.to_ascii_lowercase().split('.').last(),
+                        name.to_ascii_lowercase().split('.').next_back(),
                         Some("png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp")
                     );
                 let safe_uri = if is_image && uri.len() <= 3_000_000 {
