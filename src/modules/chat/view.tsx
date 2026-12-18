@@ -542,24 +542,27 @@ export default function ChatView() {
               </Button>
             )}
             <div className="flex w-full flex-col">
-              <ChatToolbar
-                agents={agents}
-                agent={currentAgent}
-                onAgentChange={(next) => void changeAgent(next)}
-                usage={null}
-                onOpenDiff={() => setDiffOpen(true)}
-                showDiff={false}
-                branch=""
-                queueCount={0}
-                onOpenQueue={() => setQueueOpen(true)}
-                onOpenAdvanced={() => setAdvancedOpen(true)}
-              />
               <Composer
                 disabled={false}
                 running={false}
                 onSend={send}
                 onStop={() => void stop()}
                 commands={commands}
+                toolbar={
+                  <ChatToolbar
+                    agents={agents}
+                    agent={currentAgent}
+                    onAgentChange={(next) => void changeAgent(next)}
+                    usage={null}
+                    session={null}
+                    onOpenDiff={() => setDiffOpen(true)}
+                    showDiff={false}
+                    branch=""
+                    queueCount={0}
+                    onOpenQueue={() => setQueueOpen(true)}
+                    onOpenAdvanced={() => setAdvancedOpen(true)}
+                  />
+                }
               />
             </div>
           </div>
@@ -599,24 +602,27 @@ export default function ChatView() {
               loading={messagesLoading}
               diff={diff}
             />
-            <ChatToolbar
-              agents={agents}
-              agent={currentAgent}
-              onAgentChange={(next) => void changeAgent(next)}
-              usage={usage}
-              onOpenDiff={() => setDiffOpen(true)}
-              showDiff={activeId !== null}
-              branch={branch}
-              queueCount={inbox.length}
-              onOpenQueue={() => setQueueOpen(true)}
-              onOpenAdvanced={() => setAdvancedOpen(true)}
-            />
             <Composer
               disabled={false}
               running={running}
               onSend={send}
               onStop={() => void stop()}
               commands={commands}
+              toolbar={
+                <ChatToolbar
+                  agents={agents}
+                  agent={currentAgent}
+                  onAgentChange={(next) => void changeAgent(next)}
+                  usage={usage}
+                  session={active}
+                  onOpenDiff={() => setDiffOpen(true)}
+                  showDiff={activeId !== null}
+                  branch={branch}
+                  queueCount={inbox.length}
+                  onOpenQueue={() => setQueueOpen(true)}
+                  onOpenAdvanced={() => setAdvancedOpen(true)}
+                />
+              }
             />
           </>
         )}

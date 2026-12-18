@@ -245,21 +245,23 @@ function PatchBlock({ part }: { part: MessagePart }) {
   );
 }
 
-function MessageBody({ message }: { message: ChatMessage }) {
-  const parts = message.parts ?? [];
-  if (message.role === "user") {
-    const text = parts
-      .map((part) => part.text ?? "")
-      .filter(Boolean)
-      .join("\n\n");
-    return <p className="whitespace-pre-wrap">{text || "(tanpa teks)"}</p>;
-  }
+function PartsBody({ parts }: { parts: MessagePart[] }) {
   return (
     <div className="flex flex-col gap-2.5">
       {parts.map((part, index) => {
         if (part.kind === "reasoning") return <ReasoningBlock key={index} part={part} />;
         if (part.kind === "tool") return <ToolBlock key={index} part={part} />;
         if (part.kind === "patch") return <PatchBlock key={index} part={part} />;
+        if (part.kind === "image" && part.output) {
+          return (
+            <img
+              key={index}
+              src={part.output}
+              alt={part.text ?? "lampiran"}
+              className="max-h-64 max-w-full rounded-md border object-contain"
+            />
+          );
+        }
         if (part.kind === "file") {
           return (
             <Badge key={index} variant="secondary" className="w-fit gap-1">
@@ -272,6 +274,14 @@ function MessageBody({ message }: { message: ChatMessage }) {
       })}
     </div>
   );
+}
+
+function MessageBody({ message }: { message: ChatMessage }) {
+  const text = (message.parts ?? [])
+    .map((part) => part.text ?? "")
+    .filter(Boolean)
+    .join("\n\n");
+  return <p className="whitespace-pre-wrap">{text || "(tanpa teks)"}</p>;
 }
 
 export function MessageThread({ messages, waiting, loading = false, diff }: MessageThreadProps) {
@@ -355,6 +365,20 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
     );
   }
 
+  const groups = messages.reduce<{ role: "user" | "assistant"; messages: ChatMessage[] }[]>(
+    (acc, message) => {
+      const role = message.role === "user" ? "user" : "assistant";
+      const last = acc.at(-1);
+      if (role === "assistant" && last?.role === "assistant") {
+        last.messages.push(message);
+      } else {
+        acc.push({ role, messages: [message] });
+      }
+      return acc;
+    },
+    [],
+  );
+
   return (
     <div ref={containerRef} className="flex min-h-0 flex-1 flex-col">
       <MessageScrollerProvider autoScroll={false}>
@@ -366,15 +390,13 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
             }}
           >
             <MessageScrollerContent className="px-4 py-5">
-              {messages.map((message, index) => {
-                const isUser = message.role === "user";
-                const isLast = index === messages.length - 1;
+              {groups.map((group, groupIndex) => {
+                const isUser = group.role === "user";
+                const first = group.messages[0];
+                const last = group.messages[group.messages.length - 1];
+                const isLastGroup = groupIndex === groups.length - 1;
                 return (
-                  <MessageScrollerItem
-                    key={message.id}
-                    messageId={message.id}
-                    scrollAnchor={isUser}
-                  >
+                  <MessageScrollerItem key={first.id} messageId={last.id} scrollAnchor={isUser}>
                     <Message align={isUser ? "end" : "start"}>
                       <MessageAvatar>
                         <Avatar className="size-7">
@@ -388,23 +410,43 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
                         </Avatar>
                       </MessageAvatar>
                       <MessageContent>
-                        <Bubble
-                          variant={isUser ? "secondary" : "ghost"}
-                          align={isUser ? "end" : "start"}
-                        >
-                          <BubbleContent>
-                            <MessageBody message={message} />
-                          </BubbleContent>
-                        </Bubble>
-                        <MessageFooter>
-                          <span>{formatClock(message.createdAt)}</span>
-                          {isLast && waiting && (
-                            <span className="ml-2 inline-flex items-center gap-1.5">
-                              <Spinner className="size-3" />
-                              Menunggu jawaban…
-                            </span>
-                          )}
-                        </MessageFooter>
+                        {isUser ? (
+                          <>
+                            <Bubble variant="secondary" align="end">
+                              <BubbleContent>
+                                <MessageBody message={first} />
+                              </BubbleContent>
+                            </Bubble>
+                            <MessageFooter>
+                              <span>{formatClock(first.createdAt)}</span>
+                              {isLastGroup && waiting && (
+                                <span className="ml-2 inline-flex items-center gap-1.5">
+                                  <Spinner className="size-3" />
+                                  Menunggu jawaban…
+                                </span>
+                              )}
+                            </MessageFooter>
+                          </>
+                        ) : (
+                          <div className="flex w-full min-w-0 flex-col gap-2 rounded-xl border border-border/80 bg-muted/20 px-3 py-2.5">
+                            <div className="flex items-center gap-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                              <BotIcon className="size-3" />
+                              Agent
+                            </div>
+                            <PartsBody
+                              parts={group.messages.flatMap((message) => message.parts ?? [])}
+                            />
+                            <div className="flex items-center justify-end gap-2 border-t border-border/60 pt-1.5 text-[11px] text-muted-foreground">
+                              <span>{formatClock(last.createdAt)}</span>
+                              {isLastGroup && waiting && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Spinner className="size-3" />
+                                  Menunggu jawaban…
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </MessageContent>
                     </Message>
                   </MessageScrollerItem>

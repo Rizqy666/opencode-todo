@@ -1,7 +1,13 @@
-import { useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUpIcon, PaperclipIcon, SquareIcon, XIcon } from "lucide-react";
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { ArrowUpIcon, PaperclipIcon, XIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +19,7 @@ type ComposerProps = {
   onSend: (text: string, files: ChatFileInput[]) => Promise<void>;
   onStop: () => void;
   commands: ChatCommand[];
+  toolbar?: ReactNode;
   placeholder?: string;
 };
 
@@ -30,12 +37,17 @@ function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
+function isImageAttachment(file: Attachment): boolean {
+  return file.uri.startsWith("data:image") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
+}
+
 export function Composer({
   disabled,
   running,
   onSend,
   onStop,
   commands,
+  toolbar,
   placeholder = "Tulis pesan untuk hop…",
 }: ComposerProps) {
   const [text, setText] = useState("");
@@ -49,6 +61,7 @@ export function Composer({
     commandQuery === null
       ? []
       : commands.filter((command) => command.name.toLowerCase().includes(commandQuery)).slice(0, 8);
+  const hasContent = text.trim() !== "" || files.length > 0;
 
   const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(event.target.files ?? []);
@@ -80,8 +93,7 @@ export function Composer({
 
   const submit = async () => {
     const trimmed = text.trim();
-    const hasFiles = files.length > 0;
-    if ((!trimmed && !hasFiles) || busy || disabled) return;
+    if ((!trimmed && files.length === 0) || busy || disabled) return;
     setBusy(true);
     try {
       await onSend(
@@ -133,17 +145,27 @@ export function Composer({
         {(files.length > 0 || fileError) && (
           <div className="flex flex-wrap items-center gap-1.5 px-1">
             {files.map((file, index) => (
-              <Badge key={`${file.name}-${index}`} variant="secondary" className="gap-1">
-                {file.name}
+              <div
+                key={`${file.name}-${index}`}
+                className="relative flex items-center gap-1.5 rounded-md border bg-muted/40 p-1 pr-2"
+              >
+                {isImageAttachment(file) ? (
+                  <img src={file.uri} alt={file.name} className="size-9 rounded object-cover" />
+                ) : (
+                  <span className="flex size-9 items-center justify-center rounded bg-muted">
+                    <PaperclipIcon className="size-3.5 text-muted-foreground" />
+                  </span>
+                )}
+                <span className="max-w-32 truncate text-[11px]">{file.name}</span>
                 <button
                   type="button"
                   onClick={() => removeFile(index)}
                   aria-label={`Hapus ${file.name}`}
-                  className="hover:text-destructive"
+                  className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full border bg-background text-muted-foreground hover:text-destructive"
                 >
-                  <XIcon className="size-3" />
+                  <XIcon className="size-2.5" />
                 </button>
-              </Badge>
+              </div>
             ))}
             {fileError && <span className="text-[11px] text-destructive">{fileError}</span>}
           </div>
@@ -153,6 +175,7 @@ export function Composer({
             ref={inputRef}
             type="file"
             multiple
+            accept="image/*,.pdf,.txt,.md,.json,.csv,.log,.zip"
             className="hidden"
             onChange={(event) => void addFiles(event)}
           />
@@ -175,7 +198,7 @@ export function Composer({
             className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
             disabled={disabled || busy}
           />
-          {running && (
+          {running && !hasContent ? (
             <Button
               type="button"
               variant="destructive"
@@ -184,24 +207,28 @@ export function Composer({
               onClick={onStop}
               aria-label="Stop"
             >
-              <SquareIcon />
+              <Spinner />
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              size="icon"
+              className="rounded-full"
+              disabled={disabled || busy || !hasContent}
+              aria-label={running ? "Queue pesan" : "Kirim"}
+            >
+              {busy ? <Spinner /> : <ArrowUpIcon />}
             </Button>
           )}
-          <Button
-            type="submit"
-            size="icon"
-            className="rounded-full"
-            disabled={disabled || busy || (text.trim() === "" && files.length === 0)}
-            aria-label={running ? "Queue pesan" : "Kirim"}
-          >
-            {busy ? <Spinner /> : <ArrowUpIcon />}
-          </Button>
         </div>
+        {toolbar && <div className="border-t pt-2">{toolbar}</div>}
       </div>
       <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-muted-foreground">
         <span>
           {running
-            ? "Sedang berjalan · pesan baru otomatis masuk queue"
+            ? hasContent
+              ? "Pesan baru akan masuk queue"
+              : "Hop bekerja · klik spinner untuk stop"
             : "Enter kirim · Shift+Enter baris baru · lampiran didukung"}
         </span>
         <span className="font-mono">hop</span>

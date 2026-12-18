@@ -258,13 +258,29 @@ pub fn parse_message(value: &Value) -> Option<ChatMessage> {
                     .and_then(|n| n.as_str())
                     .or_else(|| file.get("uri").and_then(|u| u.as_str()))
                     .unwrap_or("file");
+                let uri = file.get("uri").and_then(|u| u.as_str()).unwrap_or("");
+                let mime = file
+                    .get("mime")
+                    .and_then(|m| m.as_str())
+                    .unwrap_or_default();
+                let is_image = uri.starts_with("data:image")
+                    || mime.starts_with("image/")
+                    || matches!(
+                        name.to_ascii_lowercase().split('.').last(),
+                        Some("png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp")
+                    );
+                let safe_uri = if is_image && uri.len() <= 3_000_000 {
+                    Some(uri.to_string())
+                } else {
+                    None
+                };
                 parts.push(MessagePart {
-                    kind: "file".to_string(),
+                    kind: if is_image { "image" } else { "file" }.to_string(),
                     text: Some(truncate_chars(name, 200)),
                     name: None,
                     status: None,
                     input: None,
-                    output: None,
+                    output: safe_uri,
                     duration_ms: None,
                 });
             }
