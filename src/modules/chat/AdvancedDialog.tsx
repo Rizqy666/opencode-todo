@@ -92,7 +92,7 @@ export function AdvancedDialog({ open, onClose }: AdvancedDialogProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <SparklesIcon className="size-4 text-primary" />
-            Advanced
+            Lanjutan
           </DialogTitle>
           <DialogDescription>
             Panggil yang perlu saja: MCP yang disconnect dan skill yang nonaktif tidak makan
@@ -113,8 +113,8 @@ export function AdvancedDialog({ open, onClose }: AdvancedDialogProps) {
           <Tabs defaultValue="mcp">
             <TabsList className="h-auto w-full flex-wrap justify-start">
               <TabsTrigger value="mcp">MCP ({status.mcp.length})</TabsTrigger>
-              <TabsTrigger value="skills">Skills ({status.skills.length})</TabsTrigger>
-              <TabsTrigger value="plugins">Plugins ({status.plugins.length})</TabsTrigger>
+              <TabsTrigger value="skills">Skill ({status.skills.length})</TabsTrigger>
+              <TabsTrigger value="plugins">Plugin ({status.plugins.length})</TabsTrigger>
             </TabsList>
 
             <TabsContent value="mcp" className="max-h-[55vh] overflow-y-auto">
@@ -149,7 +149,7 @@ export function AdvancedDialog({ open, onClose }: AdvancedDialogProps) {
                 ))}
                 {status.mcp.length === 0 && (
                   <p className="py-4 text-center text-sm text-muted-foreground">
-                    Belum ada MCP server.
+                    Belum ada server MCP.
                   </p>
                 )}
               </div>
@@ -188,7 +188,7 @@ export function AdvancedDialog({ open, onClose }: AdvancedDialogProps) {
                   </div>
                 ))}
                 <p className="text-[11px] text-muted-foreground">
-                  Perubahan skill dibaca saat service hop restart.
+                  Perubahan skill dibaca saat layanan hop dimulai ulang.
                 </p>
               </div>
             </TabsContent>

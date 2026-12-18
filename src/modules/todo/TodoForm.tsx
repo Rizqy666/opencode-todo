@@ -69,7 +69,7 @@ export function TodoForm({ open, onAdd, onClose }: TodoFormProps) {
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Todo baru</DialogTitle>
+          <DialogTitle>Tugas baru</DialogTitle>
           <DialogDescription>
             Masukkan tugas ke antrean. Hop akan mengerjakannya berurutan.
           </DialogDescription>
@@ -132,7 +132,7 @@ export function TodoForm({ open, onAdd, onClose }: TodoFormProps) {
                 <FieldDescription>Opsional.</FieldDescription>
               </Field>
               <Field>
-                <FieldLabel htmlFor="todo-agent">Agent</FieldLabel>
+                <FieldLabel htmlFor="todo-agent">Agen</FieldLabel>
                 <Input
                   id="todo-agent"
                   value={agent}

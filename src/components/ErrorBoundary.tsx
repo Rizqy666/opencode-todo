@@ -39,17 +39,17 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       <div className="flex flex-col gap-3">
         <Alert variant="destructive">
           <TriangleAlertIcon />
-          <AlertTitle>Terjadi error di tampilan ini</AlertTitle>
+          <AlertTitle>Terjadi kesalahan di tampilan ini</AlertTitle>
           <AlertDescription>{this.state.error.message}</AlertDescription>
         </Alert>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => void this.copyDiagnostics()}>
             <CopyIcon data-icon="inline-start" />
-            Copy diagnostics
+            Salin diagnostik
           </Button>
           <Button size="sm" onClick={() => window.location.reload()}>
             <RotateCcwIcon data-icon="inline-start" />
-            Reload
+            Muat ulang
           </Button>
         </div>
         <pre className="max-h-64 overflow-auto rounded-lg border bg-muted p-3 font-mono text-[11px] whitespace-pre-wrap">

@@ -26,6 +26,15 @@ const BADGE_VARIANT: Record<TodoStatus, "default" | "secondary" | "destructive" 
   cancelled: "secondary",
 };
 
+const STATUS_LABEL: Record<TodoStatus, string> = {
+  pending: "Menunggu",
+  running: "Berjalan",
+  done: "Selesai",
+  failed: "Gagal",
+  blocked: "Terblokir",
+  cancelled: "Dibatalkan",
+};
+
 export function TodoCard({
   todo,
   canMoveUp,
@@ -44,7 +53,7 @@ export function TodoCard({
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-sm leading-snug font-medium break-words">{todo.title}</span>
             <span className="flex flex-wrap items-center gap-1">
-              <Badge variant={BADGE_VARIANT[todo.status]}>{todo.status}</Badge>
+              <Badge variant={BADGE_VARIANT[todo.status]}>{STATUS_LABEL[todo.status]}</Badge>
               {todo.priority === 2 && (
                 <Badge variant="outline" className="border-warning/40 text-warning">
                   tinggi

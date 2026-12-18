@@ -57,7 +57,7 @@ export function ChatToolbar({
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
             <span className="relative inline-flex size-2 rounded-full bg-primary" />
           </span>
-          <span className="text-[10px]">running</span>
+          <span className="text-[10px]">berjalan</span>
           {runningTools.length > 0 && (
             <span className="max-w-24 truncate font-mono text-[10px] text-muted-foreground">
               {runningTools.slice(0, 1).join(", ")}
@@ -71,7 +71,7 @@ export function ChatToolbar({
         onValueChange={(next) => typeof next === "string" && onAgentChange(next)}
       >
         <SelectTrigger size="sm" className="h-7 w-24 text-xs">
-          <SelectValue placeholder="Agent" />
+          <SelectValue placeholder="Agen" />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
@@ -109,7 +109,7 @@ export function ChatToolbar({
             size="sm"
             className="h-7 gap-1 px-2 text-[11px]"
             onClick={onOpenBackground}
-            title="Proses background"
+            title="Proses latar"
           >
             <ActivityIcon className="size-3.5" />
             {backgroundCount}
@@ -120,8 +120,8 @@ export function ChatToolbar({
           size="icon-sm"
           className="relative"
           onClick={onOpenQueue}
-          aria-label="Queue"
-          title="Queue"
+          aria-label="Antrean"
+          title="Antrean"
         >
           <ListOrderedIcon />
           {queueCount > 0 && (
@@ -134,8 +134,8 @@ export function ChatToolbar({
           variant="ghost"
           size="icon-sm"
           onClick={onOpenAdvanced}
-          aria-label="Advanced"
-          title="Advanced"
+          aria-label="Lanjutan"
+          title="Lanjutan"
         >
           <SlidersHorizontalIcon />
         </Button>
@@ -144,8 +144,8 @@ export function ChatToolbar({
             variant="ghost"
             size="icon-sm"
             onClick={onOpenDiff}
-            aria-label="Changes"
-            title="Changes"
+            aria-label="Perubahan"
+            title="Perubahan"
           >
             <GitBranchIcon />
           </Button>

@@ -77,7 +77,7 @@ export function DiffDialog({ open, sessionId, directory, onClose }: DiffDialogPr
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Changes</DialogTitle>
+          <DialogTitle>Perubahan</DialogTitle>
           <DialogDescription>Diff git untuk sesi ini.</DialogDescription>
         </DialogHeader>
         {loading && (
@@ -92,7 +92,7 @@ export function DiffDialog({ open, sessionId, directory, onClose }: DiffDialogPr
             <EmptyHeader>
               <EmptyTitle>Tidak ada perubahan</EmptyTitle>
               <EmptyDescription>
-                Working tree workspace ini bersih atau belum ada file yang diubah di sesi ini.
+                Working tree ruang kerja ini bersih atau belum ada berkas yang diubah di sesi ini.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

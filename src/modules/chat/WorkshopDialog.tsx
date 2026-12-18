@@ -47,9 +47,9 @@ export function WorkshopDialog({ open, onClose, onCreate }: WorkshopDialogProps)
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Workspace baru</DialogTitle>
+          <DialogTitle>Ruang kerja baru</DialogTitle>
           <DialogDescription>
-            Petakan folder kerja. Sesi dan todo di folder itu masuk workspace ini.
+            Petakan folder kerja. Sesi dan tugas di folder itu masuk ruang kerja ini.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">

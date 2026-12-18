@@ -177,7 +177,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
               onClick={() => void exportBackup()}
             >
               <CopyIcon data-icon="inline-start" />
-              Export backup
+              Ekspor backup
             </Button>
             <Button
               variant="outline"
@@ -185,7 +185,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
               className="flex-1"
               onClick={() => setImportOpen(true)}
             >
-              Import backup
+              Impor backup
             </Button>
           </div>
 
@@ -200,8 +200,8 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Import backup</DialogTitle>
-            <DialogDescription>Tempel JSON hasil Export backup, lalu Import.</DialogDescription>
+            <DialogTitle>Impor backup</DialogTitle>
+            <DialogDescription>Tempel JSON hasil Ekspor backup, lalu Import.</DialogDescription>
           </DialogHeader>
           <Textarea
             value={importText}

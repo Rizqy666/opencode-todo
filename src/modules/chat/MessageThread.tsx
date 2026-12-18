@@ -226,7 +226,7 @@ function PatchBlock({ part }: { part: MessagePart }) {
               <FileCodeIcon />
             </TraceIcon>
             <TraceTitle className="font-mono text-xs">
-              {isWrite ? "Created" : "Patched"} {shortPath}
+              {isWrite ? "Dibuat" : "Diubah"} {shortPath}
             </TraceTitle>
             {removedLines > 0 && (
               <Badge
@@ -251,9 +251,9 @@ function PatchBlock({ part }: { part: MessagePart }) {
           <div className="w-full overflow-hidden rounded-md border">
             <div className="grid grid-cols-2 border-b bg-muted/40 text-[10px] font-medium tracking-wide uppercase">
               <div className="px-2.5 py-1 text-destructive">
-                {isWrite ? "Tidak ada (file baru)" : "Removed"}
+                {isWrite ? "Tidak ada (file berkas baru)" : "Dihapus"}
               </div>
-              <div className="border-l px-2.5 py-1 text-primary">Added</div>
+              <div className="border-l px-2.5 py-1 text-primary">Ditambah</div>
             </div>
             <div className="max-h-64 overflow-auto font-mono text-[11px]">
               <div className="min-w-[480px]">
@@ -552,7 +552,7 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
                           <TraceIcon>
                             <GitBranchIcon />
                           </TraceIcon>
-                          <TraceTitle>Changes</TraceTitle>
+                          <TraceTitle>Perubahan</TraceTitle>
                           <TraceDescription>{diffFileCount(diff)} file</TraceDescription>
                         </TraceLine>
                       </TraceCollapsibleTrigger>

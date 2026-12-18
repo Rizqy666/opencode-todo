@@ -45,17 +45,17 @@ export function QueueDialog({
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Queue pesan</DialogTitle>
+          <DialogTitle>Antrean pesan</DialogTitle>
           <DialogDescription>
-            Pesan yang menunggu giliran; hop mengirimnya setelah pekerjaan saat ini selesai.
+            Pesan yang menunggu giliran; hop mengirimkannya setelah pekerjaan saat ini selesai.
           </DialogDescription>
         </DialogHeader>
         {items.length === 0 ? (
           <Empty className="border border-dashed">
             <EmptyHeader>
-              <EmptyTitle>Queue kosong</EmptyTitle>
+              <EmptyTitle>Antrean kosong</EmptyTitle>
               <EmptyDescription>
-                Kirim pesan saat hop sedang bekerja untuk menambah queue.
+                Kirim pesan saat hop sedang bekerja untuk menambah antrean.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

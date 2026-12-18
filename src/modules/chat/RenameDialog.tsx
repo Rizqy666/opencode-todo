@@ -40,7 +40,7 @@ export function RenameDialog({ open, initialTitle, onClose, onRename }: RenameDi
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Rename sesi</DialogTitle>
+          <DialogTitle>Ganti nama sesi</DialogTitle>
           <DialogDescription>Ganti judul sesi ini.</DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">

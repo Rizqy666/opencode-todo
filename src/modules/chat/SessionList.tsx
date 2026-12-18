@@ -109,13 +109,13 @@ export function SessionList({
           onValueChange={(next) => onWorkshopChange(next === "all" ? null : String(next))}
         >
           <SelectTrigger size="sm" className="flex-1">
-            <SelectValue placeholder="Semua workspace" className="truncate">
+            <SelectValue placeholder="Semua ruang kerja" className="truncate">
               {workshops.find((workshop) => workshop.id === workshopId)?.name ?? "Semua workspace"}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              <SelectItem value="all">Semua workspace</SelectItem>
+              <SelectItem value="all">Semua ruang kerja</SelectItem>
               {workshops.map((workshop) => (
                 <SelectItem key={workshop.id} value={workshop.id}>
                   {workshop.name}
@@ -128,7 +128,7 @@ export function SessionList({
           variant="outline"
           size="icon-sm"
           onClick={onAddWorkshop}
-          aria-label="Workspace baru"
+          aria-label="Ruang kerja baru"
         >
           <PlusIcon />
         </Button>
@@ -205,20 +205,20 @@ export function SessionList({
                             <DropdownMenuGroup>
                               <DropdownMenuItem onClick={() => onRename(session)}>
                                 <PencilIcon />
-                                Rename
+                                Ganti nama
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => onPin(session, !session.pinned)}>
                                 {session.pinned ? <PinOffIcon /> : <PinIcon />}
-                                {session.pinned ? "Lepas pin" : "Pin"}
+                                {session.pinned ? "Lepas sematan" : "Sematkan"}
                               </DropdownMenuItem>
                               <DropdownMenuSub>
                                 <DropdownMenuSubTrigger>
-                                  Pindahkan ke workspace
+                                  Pindahkan ke ruang kerja
                                 </DropdownMenuSubTrigger>
                                 <DropdownMenuSubContent>
                                   {workshops.length === 0 ? (
                                     <DropdownMenuItem disabled>
-                                      Belum ada workspace
+                                      Belum ada ruang kerja
                                     </DropdownMenuItem>
                                   ) : (
                                     workshops.map((workshop) => (

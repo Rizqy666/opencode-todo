@@ -12,8 +12,8 @@ const SHORTCUTS = [
   { keys: "Ctrl + /", label: "Daftar shortcut" },
   { keys: "Enter", label: "Kirim pesan" },
   { keys: "Shift + Enter", label: "Baris baru" },
-  { keys: "Shift + Tab", label: "Cycle reasoning effort (jika aktif)" },
-  { keys: "Ctrl + V", label: "Tempel gambar/screenshot" },
+  { keys: "Shift + Tab", label: "Ganti level reasoning (jika aktif)" },
+  { keys: "Ctrl + V", label: "Tempel gambar/tangkapan layar" },
   { keys: "Esc", label: "Tutup dialog/menu" },
 ];
 
@@ -27,7 +27,7 @@ export function ShortcutDialog({ open, onOpenChange }: ShortcutDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <DialogTitle>Shortcut keyboard</DialogTitle>
           <DialogDescription>Shortcut yang aktif di aplikasi ini.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col">

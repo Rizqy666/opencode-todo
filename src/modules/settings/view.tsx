@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { SettingsPreview } from "./SettingsPreview";
 import {
   applyPreset,
   setSetting,
@@ -85,21 +86,21 @@ export default function SettingsView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Settings" description="Tampilan, blok pesan, dan preferensi chat.">
+      <PageHeader title="Pengaturan" description="Tampilan, blok pesan, dan preferensi chat.">
         <Badge variant="outline">preset: {settings.preset}</Badge>
       </PageHeader>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Display</CardTitle>
-            <CardDescription>Identitas dan tampilan chat.</CardDescription>
+            <CardTitle>Tampilan</CardTitle>
+            <CardDescription>Identitas dan tampilan percakapan.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col">
             <div className="flex flex-col gap-1.5 border-b py-3">
-              <span className="text-sm font-medium">Username</span>
+              <span className="text-sm font-medium">Nama pengguna</span>
               <span className="text-xs text-muted-foreground">
-                Ditampilkan di pesan kamu dalam percakapan.
+                Ditampilkan pada pesan kamu dalam percakapan.
               </span>
               <Input
                 value={settings.username}
@@ -111,13 +112,13 @@ export default function SettingsView() {
 
             <div className="flex flex-col gap-2 border-b py-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Font size</span>
+                <span className="text-sm font-medium">Ukuran font</span>
                 <span className="font-mono text-xs text-muted-foreground">
                   {settings.fontSize}px
                 </span>
               </div>
               <span className="text-xs text-muted-foreground">
-                Mengatur ukuran font UI aplikasi secara independen.
+                Mengatur ukuran font antarmuka secara terpisah.
               </span>
               <input
                 type="range"
@@ -132,9 +133,9 @@ export default function SettingsView() {
             </div>
 
             <div className="flex flex-col gap-1.5 border-b py-3">
-              <span className="text-sm font-medium">Display preset</span>
+              <span className="text-sm font-medium">Preset tampilan</span>
               <span className="text-xs text-muted-foreground">
-                Mengubah default tampilan blok dan font, bukan izin.
+                Mengubah tampilan blok dan font, bukan izin.
               </span>
               <div className="flex gap-2">
                 <Button
@@ -155,26 +156,26 @@ export default function SettingsView() {
             </div>
 
             <SwitchRow
-              label="Cycle reasoning effort with Shift+Tab"
-              description="Shift+Tab di input untuk pindah level reasoning."
+              label="Ganti level reasoning dengan Shift+Tab"
+              description="Tekan Shift+Tab di input untuk pindah level reasoning."
               checked={settings.cycleReasoningShiftTab}
               onChange={(next) => setSetting("cycleReasoningShiftTab", next)}
             />
             <SwitchRow
-              label="Show shortcut hints"
-              description="Tampilkan hint keyboard di prompt kosong."
+              label="Tampilkan petunjuk shortcut"
+              description="Tampilkan petunjuk keyboard saat prompt kosong."
               checked={settings.showShortcutHints}
               onChange={(next) => setSetting("showShortcutHints", next)}
             />
             <SwitchRow
-              label="Show token throughput"
-              description="Tampilkan tok/s pada pesan assistant terakhir."
+              label="Tampilkan throughput token"
+              description="Tampilkan tok/s pada balasan agen terakhir."
               checked={settings.showTokenThroughput}
               onChange={(next) => setSetting("showTokenThroughput", next)}
             />
             <SwitchRow
-              label="Show auto-approval reason"
-              description="Tampilkan alasan tool call di-approve otomatis (jika tersedia)."
+              label="Tampilkan alasan persetujuan otomatis"
+              description="Tampilkan alasan tool dipersetujui otomatis (jika tersedia)."
               checked={settings.showAutoApprovalReason}
               onChange={(next) => setSetting("showAutoApprovalReason", next)}
             />
@@ -203,48 +204,48 @@ export default function SettingsView() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Blocks</CardTitle>
+            <CardTitle>Blok pesan</CardTitle>
             <CardDescription>Kondisi awal saat blok pesan muncul.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col">
             <BlockSelectRow
-              label="Reasoning blocks"
-              description="Expanded, preview singkat, atau headline saja."
+              label="Blok reasoning"
+              description="Terbuka, pratinjau singkat, atau judul saja."
               value={settings.reasoningBlocks}
               options={[
-                { value: "expanded", label: "Expanded" },
-                { value: "preview", label: "Preview" },
-                { value: "headline", label: "Headline" },
+                { value: "expanded", label: "Terbuka" },
+                { value: "preview", label: "Pratinjau" },
+                { value: "headline", label: "Judul saja" },
               ]}
               onChange={(value) => setSetting("reasoningBlocks", value as ReasoningMode)}
             />
             <BlockSelectRow
-              label="Terminal command blocks"
+              label="Blok perintah terminal"
               description="Blok perintah terminal (execute)."
               value={settings.terminalBlocks}
               options={[
-                { value: "expanded", label: "Expanded" },
-                { value: "collapsed", label: "Collapsed" },
+                { value: "expanded", label: "Terbuka" },
+                { value: "collapsed", label: "Tertutup" },
               ]}
               onChange={(value) => setSetting("terminalBlocks", value as BlockMode)}
             />
             <BlockSelectRow
-              label="Code edit blocks"
+              label="Blok edit kode"
               description="Blok patched / edit file."
               value={settings.codeEditBlocks}
               options={[
-                { value: "expanded", label: "Expanded" },
-                { value: "collapsed", label: "Collapsed" },
+                { value: "expanded", label: "Terbuka" },
+                { value: "collapsed", label: "Tertutup" },
               ]}
               onChange={(value) => setSetting("codeEditBlocks", value as BlockMode)}
             />
             <BlockSelectRow
-              label="MCP & generic tool blocks"
+              label="Blok tool MCP & umum"
               description="Tool selain execute dan edit."
               value={settings.mcpToolBlocks}
               options={[
-                { value: "expanded", label: "Expanded" },
-                { value: "collapsed", label: "Collapsed" },
+                { value: "expanded", label: "Terbuka" },
+                { value: "collapsed", label: "Tertutup" },
               ]}
               onChange={(value) => setSetting("mcpToolBlocks", value as BlockMode)}
             />
@@ -256,6 +257,8 @@ export default function SettingsView() {
           </CardContent>
         </Card>
       </div>
+
+      <SettingsPreview />
     </div>
   );
 }

@@ -120,14 +120,14 @@ export default function App() {
     },
     {
       id: "shortcuts",
-      label: "Keyboard shortcuts",
+      label: "Shortcut keyboard",
       hint: "Ctrl+/",
       icon: KeyboardIcon,
       run: () => setShortcutsOpen(true),
     },
     {
       id: "about",
-      label: "About opencode-todo",
+      label: "Tentang opencode-todo",
       hint: "Info aplikasi",
       icon: InfoIcon,
       run: () => setAboutOpen(true),
@@ -158,7 +158,7 @@ export default function App() {
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+              <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {modules.map((m) => (
@@ -189,9 +189,9 @@ export default function App() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="About" onClick={() => setAboutOpen(true)}>
+                <SidebarMenuButton tooltip="Tentang" onClick={() => setAboutOpen(true)}>
                   <InfoIcon />
-                  <span>About</span>
+                  <span>Tentang</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

@@ -47,8 +47,8 @@ const ACTIONS: {
 }[] = [
   {
     action: "start",
-    label: "Start",
-    busyLabel: "Starting…",
+    label: "Mulai",
+    busyLabel: "Memulai…",
     danger: false,
     message: "Start service hop sekarang?",
     icon: PlayIcon,
@@ -56,8 +56,8 @@ const ACTIONS: {
   },
   {
     action: "restart",
-    label: "Restart",
-    busyLabel: "Restarting…",
+    label: "Mulai ulang",
+    busyLabel: "Memulai ulang…",
     danger: true,
     message: "Restart service hop? Sesi hop yang berjalan akan terputus sebentar.",
     icon: RotateCwIcon,
@@ -65,8 +65,8 @@ const ACTIONS: {
   },
   {
     action: "stop",
-    label: "Stop",
-    busyLabel: "Stopping…",
+    label: "Hentikan",
+    busyLabel: "Menghentikan…",
     danger: true,
     message: "Stop service hop? Chat dan todo yang berjalan akan berhenti.",
     icon: SquareIcon,
@@ -128,7 +128,7 @@ export default function ServiceView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Service" description="Status service hop lokal dan kontrol lifecycle.">
+      <PageHeader title="Layanan" description="Status service hop lokal dan kontrol lifecycle.">
         <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={refreshing}>
           {refreshing ? (
             <Spinner data-icon="inline-start" />
@@ -159,11 +159,11 @@ export default function ServiceView() {
                   )}
                   <span className="relative inline-flex size-2 rounded-full bg-current" />
                 </span>
-                {status.online ? "Online" : "Offline"}
+                {status.online ? "Aktif" : "Offline"}
               </Badge>
             )}
           </CardTitle>
-          <CardDescription>Service lokal yang melayani chat, API, dan tool hop.</CardDescription>
+          <CardDescription>Layanan lokal yang melayani chat, API, dan tool hop.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {!status && <Skeleton className="h-5 w-64" />}
@@ -175,7 +175,7 @@ export default function ServiceView() {
               </div>
               {status.error && !status.online && (
                 <Alert>
-                  <AlertTitle>Service tidak merespons</AlertTitle>
+                  <AlertTitle>Layanan tidak merespons</AlertTitle>
                   <AlertDescription>{status.error}</AlertDescription>
                 </Alert>
               )}
@@ -204,8 +204,8 @@ export default function ServiceView() {
                   {busyAction
                     ? "Menunggu service…"
                     : status.online
-                      ? "Service siap menerima request"
-                      : "Service sedang berhenti"}
+                      ? "Layanan siap menerima permintaan"
+                      : "Layanan sedang berhenti"}
                 </span>
               </div>
             </>
@@ -223,7 +223,7 @@ export default function ServiceView() {
               </EmptyMedia>
               <EmptyTitle>Belum ada provider</EmptyTitle>
               <EmptyDescription>
-                Service online, tapi tidak ada provider yang dilaporkan.
+                Layanan online, tapi tidak ada provider yang dilaporkan.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -259,7 +259,7 @@ export default function ServiceView() {
                 <ServerIcon />
               </EmptyMedia>
               <EmptyTitle>Service offline</EmptyTitle>
-              <EmptyDescription>Start service dulu untuk melihat provider aktif.</EmptyDescription>
+              <EmptyDescription>Mulai layanan dulu untuk melihat provider aktif.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}

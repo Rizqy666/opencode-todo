@@ -628,7 +628,7 @@ export default function ChatView() {
         {error && (
           <div className="p-3 pb-0">
             <Alert variant="destructive">
-              <AlertTitle>Error</AlertTitle>
+              <AlertTitle>Kesalahan</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           </div>
@@ -720,7 +720,7 @@ export default function ChatView() {
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => void exportChat()}
-                aria-label="Export chat markdown"
+                aria-label="Ekspor chat markdown"
               >
                 <DownloadIcon />
               </Button>

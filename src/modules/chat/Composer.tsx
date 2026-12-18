@@ -211,7 +211,7 @@ export function Composer({
             className="rounded-full"
             onClick={() => inputRef.current?.click()}
             disabled={disabled || busy}
-            aria-label="Lampirkan file"
+            aria-label="Lampirkan berkas"
           >
             <PaperclipIcon />
           </Button>
@@ -230,7 +230,7 @@ export function Composer({
               dragging
                 ? "Lepaskan file untuk melampirkan…"
                 : running
-                  ? "Hop sedang bekerja — pesan akan masuk queue…"
+                  ? "Hop sedang bekerja — pesan akan masuk antrean…"
                   : placeholder
             }
             className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
@@ -243,7 +243,7 @@ export function Composer({
               size="icon"
               className="rounded-full"
               onClick={onStop}
-              aria-label="Stop"
+              aria-label="Hentikan"
             >
               <Spinner />
             </Button>
@@ -253,7 +253,7 @@ export function Composer({
               size="icon"
               className="rounded-full"
               disabled={disabled || busy || !hasContent}
-              aria-label={running ? "Queue pesan" : "Kirim"}
+              aria-label={running ? "Antrekan pesan" : "Kirim"}
             >
               {busy ? <Spinner /> : <ArrowUpIcon />}
             </Button>
@@ -265,8 +265,8 @@ export function Composer({
         <span>
           {running
             ? hasContent
-              ? "Pesan baru akan masuk queue"
-              : "Hop bekerja · klik spinner untuk stop"
+              ? "Pesan baru akan masuk antrean"
+              : "Hop bekerja · klik spinner untuk berhenti"
             : "Enter kirim · Shift+Enter baris baru · drag/paste lampiran"}
         </span>
         <span className="font-mono">hop</span>

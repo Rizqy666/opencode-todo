@@ -28,12 +28,12 @@ export type ModuleManifest = {
 };
 
 export const modules: ModuleManifest[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard, view: OverviewView },
+  { id: "overview", label: "Ringkasan", icon: LayoutDashboard, view: OverviewView },
   { id: "chat", label: "Chat", icon: MessageSquare, view: ChatView },
-  { id: "todo", label: "Todo", icon: ListTodo, view: TodoView },
+  { id: "todo", label: "Tugas", icon: ListTodo, view: TodoView },
   { id: "pool", label: "Pool", icon: KeyRound, view: PoolView },
   { id: "farm", label: "Farm", icon: Sprout, view: FarmView },
-  { id: "extensions", label: "Extensions", icon: Puzzle, view: ExtensionsView },
-  { id: "service", label: "Service", icon: Server, view: ServiceView },
-  { id: "settings", label: "Settings", icon: SettingsIcon, view: SettingsView },
+  { id: "extensions", label: "Ekstensi", icon: Puzzle, view: ExtensionsView },
+  { id: "service", label: "Layanan", icon: Server, view: ServiceView },
+  { id: "settings", label: "Pengaturan", icon: SettingsIcon, view: SettingsView },
 ];

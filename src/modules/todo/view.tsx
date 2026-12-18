@@ -126,7 +126,7 @@ export default function TodoView() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <PageHeader
-        title="Todo"
+        title="Tugas"
         description="Antrean tugas yang dieksekusi hop berurutan (1 dalam satu waktu)."
       >
         <Button
@@ -259,8 +259,8 @@ export default function TodoView() {
       <TodoForm open={formOpen} onAdd={add} onClose={() => setFormOpen(false)} />
       <ConfirmDialog
         open={deleteId !== null}
-        title="Hapus todo"
-        message="Hapus todo ini dari antrean? Aksi ini tidak bisa dibatalkan."
+        title="Hapus tugas"
+        message="Hapus tugas ini dari antrean? Aksi ini tidak bisa dibatalkan."
         confirmLabel="Hapus"
         danger
         onConfirm={() => {

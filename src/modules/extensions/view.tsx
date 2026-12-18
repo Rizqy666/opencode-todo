@@ -99,7 +99,7 @@ export default function ExtensionsView() {
     try {
       setResults(await searchSkillsSh(trimmed, 20));
     } catch (err: unknown) {
-      toast.add({ title: "Search gagal", description: String(err), type: "error" });
+      toast.add({ title: "Pencarian gagal", description: String(err), type: "error" });
     } finally {
       setSearching(false);
     }
@@ -117,7 +117,7 @@ export default function ExtensionsView() {
       await load(true);
       setRestartOpen(true);
     } catch (err: unknown) {
-      toast.add({ title: "Install gagal", description: String(err), type: "error" });
+      toast.add({ title: "Pemasangan gagal", description: String(err), type: "error" });
     } finally {
       setInstalling(null);
     }
@@ -128,13 +128,13 @@ export default function ExtensionsView() {
     const result = await runServiceAction("restart");
     if (result.ok)
       toast.add({ title: "Service restart", description: result.message, type: "success" });
-    else toast.add({ title: "Restart gagal", description: result.message, type: "error" });
+    else toast.add({ title: "Mulai ulang gagal", description: result.message, type: "error" });
   };
 
   if (error) {
     return (
       <Alert variant="destructive">
-        <AlertTitle>Gagal memuat extensions</AlertTitle>
+        <AlertTitle>Gagal memuat ekstensi</AlertTitle>
         <AlertDescription>{error}</AlertDescription>
       </Alert>
     );
@@ -143,7 +143,7 @@ export default function ExtensionsView() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Extensions"
+        title="Ekstensi"
         description="Skill, MCP server, dan plugin yang tersedia untuk hop."
       >
         <Button variant="outline" size="sm" disabled={refreshing} onClick={() => void load(true)}>
@@ -169,9 +169,9 @@ export default function ExtensionsView() {
       ) : (
         <Tabs defaultValue="skills">
           <TabsList className="h-auto w-full flex-wrap justify-start">
-            <TabsTrigger value="skills">Skills ({status.skills.length})</TabsTrigger>
+            <TabsTrigger value="skills">Skill ({status.skills.length})</TabsTrigger>
             <TabsTrigger value="mcp">MCP ({status.mcp.length})</TabsTrigger>
-            <TabsTrigger value="plugins">Plugins ({status.plugins.length})</TabsTrigger>
+            <TabsTrigger value="plugins">Plugin ({status.plugins.length})</TabsTrigger>
             <TabsTrigger value="catalog">skills.sh</TabsTrigger>
           </TabsList>
 
@@ -195,7 +195,7 @@ export default function ExtensionsView() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium">{skill.name}</span>
                           <Badge variant={skill.enabled ? "default" : "secondary"}>
-                            {skill.enabled ? "enabled" : "disabled"}
+                            {skill.enabled ? "aktif" : "nonaktif"}
                           </Badge>
                           <span className="font-mono text-[11px] text-muted-foreground">
                             {skill.id}
@@ -230,7 +230,7 @@ export default function ExtensionsView() {
                   <EmptyMedia variant="icon">
                     <PlugIcon />
                   </EmptyMedia>
-                  <EmptyTitle>Belum ada MCP server</EmptyTitle>
+                  <EmptyTitle>Belum ada server MCP</EmptyTitle>
                   <EmptyDescription>Tambahkan MCP di config hop.</EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -367,7 +367,7 @@ export default function ExtensionsView() {
 
       <ConfirmDialog
         open={restartOpen}
-        title="Restart service hop"
+        title="Mulai ulang layanan hop"
         message={RESTART_MESSAGE}
         confirmLabel="Restart"
         danger

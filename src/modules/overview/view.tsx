@@ -96,7 +96,7 @@ export default function OverviewView() {
   if (error) {
     return (
       <Alert variant="destructive">
-        <AlertTitle>Gagal memuat overview</AlertTitle>
+        <AlertTitle>Gagal memuat ringkasan</AlertTitle>
         <AlertDescription>{error}</AlertDescription>
       </Alert>
     );
@@ -153,7 +153,7 @@ export default function OverviewView() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Overview"
+        title="Ringkasan"
         description={`${info.name} v${info.version} — desktop modular untuk opencode-hop.`}
       >
         <Button variant="outline" size="sm" onClick={() => void load()}>
@@ -194,7 +194,7 @@ export default function OverviewView() {
         />
         <StatCard label="Biaya" value={`$${totalCost.toFixed(4)}`} hint="total cost sesi hop" />
         <StatCard
-          label="Todo"
+          label="Tugas"
           value={`${pending + running}`}
           hint={`${pending} antre · ${running} jalan · ${done} selesai`}
         />
@@ -202,8 +202,8 @@ export default function OverviewView() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Penggunaan per workspace</CardTitle>
-          <CardDescription>Token dan biaya 5 workspace teratas.</CardDescription>
+          <CardTitle>Penggunaan per ruang kerja</CardTitle>
+          <CardDescription>Token dan biaya 5 ruang kerja teratas.</CardDescription>
         </CardHeader>
         <CardContent>
           {workspaceUsage.length === 0 && (

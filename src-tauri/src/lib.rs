@@ -98,6 +98,7 @@ pub fn run() {
             modules::chat::commands::chat_diff,
             modules::farm::commands::farm_status,
             modules::pool::commands::pool_status,
+            modules::processes::commands::background_processes,
             modules::farm::commands::farm_log_tail,
             modules::farm::commands::farm_restart_runner,
             modules::extensions::commands::extensions_status,

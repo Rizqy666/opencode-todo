@@ -212,7 +212,7 @@ export default function FarmView() {
                 <SproutIcon className="size-4 text-muted-foreground" />
                 Runner farm
                 <Badge variant={status.runner?.running ? "default" : "secondary"}>
-                  {status.runner?.running ? "running" : "idle"}
+                  {status.runner?.running ? "berjalan" : "idle"}
                 </Badge>
               </CardTitle>
               <CardDescription>Status proses harvest TokenHarbor (slot 1).</CardDescription>
@@ -235,11 +235,11 @@ export default function FarmView() {
                 <span className="font-mono">{formatAge(status.runnerAgeSeconds)}</span>
               </div>
               <div className="flex justify-between gap-2 border-b py-1.5 sm:col-span-2">
-                <span className="text-muted-foreground">Pool file</span>
+                <span className="text-muted-foreground">Berkas pool</span>
                 <span className="min-w-0 truncate font-mono text-xs">{status.poolFile}</span>
               </div>
               <div className="flex justify-between gap-2 border-b py-1.5 sm:col-span-2">
-                <span className="text-muted-foreground">Harvest file</span>
+                <span className="text-muted-foreground">Berkas harvest</span>
                 <span className="min-w-0 truncate font-mono text-xs">{status.harvestFile}</span>
               </div>
             </CardContent>

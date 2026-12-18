@@ -121,7 +121,7 @@ export default function PoolView() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ShieldAlertIcon className="size-4 text-destructive" />
-                Guard bad keys
+                Key diblok guard
               </CardTitle>
               <CardDescription>Key yang diblok guard (long-term bad).</CardDescription>
             </CardHeader>

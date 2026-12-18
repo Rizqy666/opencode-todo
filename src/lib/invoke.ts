@@ -429,3 +429,27 @@ export type PoolStatus = {
 export function getPoolStatus(): Promise<PoolStatus> {
   return invoke<PoolStatus>("pool_status");
 }
+
+export type ShellProcess = {
+  id: string;
+  command: string;
+  cwd: string;
+  status: string;
+  pid: number | null;
+  started: number;
+};
+
+export type PtyProcess = {
+  id: string;
+  title: string;
+  command: string;
+  cwd: string;
+  status: string;
+  pid: number;
+};
+
+export type ProcessSnapshot = { shells: ShellProcess[]; ptys: PtyProcess[] };
+
+export function getBackgroundProcesses(): Promise<ProcessSnapshot> {
+  return invoke<ProcessSnapshot>("background_processes");
+}

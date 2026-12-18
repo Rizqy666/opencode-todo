@@ -102,13 +102,13 @@ export function NewSessionDialog({
               <FieldDescription>Kosongkan untuk memakai folder default service.</FieldDescription>
             </Field>
             <Field>
-              <FieldLabel>Agent</FieldLabel>
+              <FieldLabel>Agen</FieldLabel>
               <Select
                 value={agent}
                 onValueChange={(next) => typeof next === "string" && setAgent(next)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih agent" />
+                  <SelectValue placeholder="Pilih agen" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
