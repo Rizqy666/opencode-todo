@@ -38,6 +38,7 @@ import {
   type InboxItem,
   type Workshop,
 } from "@/lib/invoke";
+import { AdvancedDialog } from "./AdvancedDialog";
 import { ChatToolbar } from "./ChatToolbar";
 import { Composer } from "./Composer";
 import { DiffDialog } from "./DiffDialog";
@@ -81,6 +82,7 @@ export default function ChatView() {
   const [workshops, setWorkshops] = useState<Workshop[]>([]);
   const [workshopId, setWorkshopId] = useState<string | null>(null);
   const [workshopOpen, setWorkshopOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [recentSessionId, setRecentSessionId] = useState<string | null>(null);
   const didAutoOpen = useRef(false);
 
@@ -484,6 +486,7 @@ export default function ChatView() {
                 branch=""
                 queueCount={0}
                 onOpenQueue={() => setQueueOpen(true)}
+                onOpenAdvanced={() => setAdvancedOpen(true)}
               />
               <Composer
                 disabled={false}
@@ -531,6 +534,7 @@ export default function ChatView() {
               branch={branch}
               queueCount={inbox.length}
               onOpenQueue={() => setQueueOpen(true)}
+              onOpenAdvanced={() => setAdvancedOpen(true)}
             />
             <Composer
               disabled={false}
@@ -561,6 +565,7 @@ export default function ChatView() {
         onClose={() => setWorkshopOpen(false)}
         onCreate={addWorkshop}
       />
+      <AdvancedDialog open={advancedOpen} onClose={() => setAdvancedOpen(false)} />
       <RenameDialog
         key={renameTarget?.id ?? "none"}
         open={renameTarget !== null}

@@ -1,0 +1,146 @@
+import { useEffect, useState } from "react";
+import {
+  CheckIcon,
+  CopyIcon,
+  GitBranchIcon,
+  LayersIcon,
+  MessageSquareIcon,
+  PuzzleIcon,
+  ServerIcon,
+  SparklesIcon,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
+import { toast } from "@/components/ui/toast";
+import { getAppInfo, isTauri } from "@/lib/invoke";
+import appIcon from "@/assets/app-icon.svg";
+
+const REPO_URL = "https://github.com/Rizqy666/opencode-todo";
+const FEATURES = [
+  {
+    icon: MessageSquareIcon,
+    title: "Chat + riwayat",
+    text: "Sesi hop, antrean pesan, slash command, lampiran.",
+  },
+  {
+    icon: LayersIcon,
+    title: "Kanban todo",
+    text: "Antrean tugas per workspace, dieksekusi hop berurutan.",
+  },
+  {
+    icon: ServerIcon,
+    title: "Service & farm",
+    text: "Kontrol service, pool akun, guard, dan runner farm.",
+  },
+  {
+    icon: PuzzleIcon,
+    title: "Extensions",
+    text: "Skill, MCP, dan plugin bisa dinyalakan sesuai kebutuhan.",
+  },
+];
+
+type AboutDialogProps = {
+  open: boolean;
+  onClose: () => void;
+};
+
+export function AboutDialog({ open, onClose }: AboutDialogProps) {
+  const [version, setVersion] = useState("0.1.0");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!open || !isTauri()) return;
+    getAppInfo()
+      .then((info) => setVersion(info.version))
+      .catch(() => {});
+  }, [open]);
+
+  const copyRepo = async () => {
+    try {
+      await navigator.clipboard.writeText(REPO_URL);
+      setCopied(true);
+      toast.add({ title: "URL repo disalin", type: "success" });
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast.add({ title: "Gagal menyalin", description: REPO_URL, type: "error" });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader className="items-center text-center">
+          <img
+            src={appIcon}
+            alt="opencode-todo"
+            className="size-16 rounded-2xl ring-1 ring-foreground/10"
+          />
+          <DialogTitle className="mt-2 flex items-center gap-2 text-xl">
+            opencode-todo
+            <Badge variant="outline">v{version}</Badge>
+          </DialogTitle>
+          <DialogDescription className="max-w-md text-balance">
+            Desktop modular untuk opencode-hop — chat, todo kanban, kontrol service, farm, dan
+            extensions dalam satu tempat. Cepat, ringan, lokal.
+          </DialogDescription>
+        </DialogHeader>
+
+        <Separator />
+
+        <div className="grid gap-2 sm:grid-cols-2">
+          {FEATURES.map((feature) => (
+            <div key={feature.title} className="flex gap-2.5 rounded-lg border bg-muted/30 p-3">
+              <feature.icon className="mt-0.5 size-4 shrink-0 text-primary" />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-sm font-medium">{feature.title}</span>
+                <span className="text-xs text-muted-foreground">{feature.text}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <Separator />
+
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="secondary">Tauri 2</Badge>
+            <Badge variant="secondary">Rust</Badge>
+            <Badge variant="secondary">React 19</Badge>
+            <Badge variant="secondary">TypeScript</Badge>
+            <Badge variant="secondary">Tailwind v4</Badge>
+            <Badge variant="secondary">shadcn/ui</Badge>
+            <Badge variant="secondary">SQLite</Badge>
+            <Badge variant="secondary">SSE realtime</Badge>
+          </div>
+          <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2">
+            <GitBranchIcon className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate font-mono text-xs">{REPO_URL}</span>
+            <Button variant="outline" size="sm" onClick={() => void copyRepo()}>
+              {copied ? (
+                <CheckIcon data-icon="inline-start" />
+              ) : (
+                <CopyIcon data-icon="inline-start" />
+              )}
+              {copied ? "Disalin" : "Salin"}
+            </Button>
+          </div>
+        </div>
+
+        <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
+          <SparklesIcon className="size-3" />
+          Dibuat untuk operator tunggal · opencode-hop desktop · 2026
+        </p>
+        <DialogDescription className="sr-only">Tentang aplikasi</DialogDescription>
+      </DialogContent>
+    </Dialog>
+  );
+}

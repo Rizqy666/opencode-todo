@@ -104,11 +104,11 @@ export function SessionList({
           onValueChange={(next) => onWorkshopChange(next === "all" ? null : String(next))}
         >
           <SelectTrigger size="sm" className="flex-1">
-            <SelectValue placeholder="Semua workshop" />
+            <SelectValue placeholder="Semua workspace" />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              <SelectItem value="all">Semua workshop</SelectItem>
+              <SelectItem value="all">Semua workspace</SelectItem>
               {workshops.map((workshop) => (
                 <SelectItem key={workshop.id} value={workshop.id}>
                   {workshop.name}
@@ -117,7 +117,12 @@ export function SessionList({
             </SelectGroup>
           </SelectContent>
         </Select>
-        <Button variant="outline" size="icon-sm" onClick={onAddWorkshop} aria-label="Workshop baru">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={onAddWorkshop}
+          aria-label="Workspace baru"
+        >
           <PlusIcon />
         </Button>
       </div>

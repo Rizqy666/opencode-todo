@@ -1,4 +1,4 @@
-import { GitBranchIcon, ListOrderedIcon } from "lucide-react";
+import { ChevronUpIcon, GitBranchIcon, ListOrderedIcon, SlidersHorizontalIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ type ChatToolbarProps = {
   branch: string;
   queueCount: number;
   onOpenQueue: () => void;
+  onOpenAdvanced: () => void;
 };
 
 export function ChatToolbar({
@@ -35,6 +36,7 @@ export function ChatToolbar({
   branch,
   queueCount,
   onOpenQueue,
+  onOpenAdvanced,
 }: ChatToolbarProps) {
   const percent =
     usage && usage.limit > 0 ? Math.round((usage.estimatedTotal / usage.limit) * 100) : 0;
@@ -71,6 +73,12 @@ export function ChatToolbar({
         <ListOrderedIcon data-icon="inline-start" />
         Queue
         {queueCount > 0 && <Badge variant="secondary">{queueCount}</Badge>}
+      </Button>
+
+      <Button variant="ghost" size="sm" onClick={onOpenAdvanced}>
+        <SlidersHorizontalIcon data-icon="inline-start" />
+        Advanced
+        <ChevronUpIcon data-icon="inline-end" />
       </Button>
 
       {usage && (

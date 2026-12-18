@@ -47,9 +47,9 @@ export function WorkshopDialog({ open, onClose, onCreate }: WorkshopDialogProps)
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Workshop baru</DialogTitle>
+          <DialogTitle>Workspace baru</DialogTitle>
           <DialogDescription>
-            Petakan folder kerja. Sesi dan todo di folder itu masuk workshop ini.
+            Petakan folder kerja. Sesi dan todo di folder itu masuk workspace ini.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
@@ -77,7 +77,7 @@ export function WorkshopDialog({ open, onClose, onCreate }: WorkshopDialogProps)
                   type="button"
                   variant="outline"
                   onClick={() =>
-                    void pickFolder("Pilih folder workshop").then(
+                    void pickFolder("Pilih folder workspace").then(
                       (picked) => picked && setPath(picked),
                     )
                   }

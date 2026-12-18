@@ -34,11 +34,11 @@ pub fn add(conn: &Connection, name: &str, path: &str) -> Result<Workshop, AppErr
     let name = name.trim();
     let path = path.trim();
     if name.is_empty() || name.chars().count() > 80 {
-        return Err(AppError::Invalid("nama workshop wajib diisi".to_string()));
+        return Err(AppError::Invalid("nama workspace wajib diisi".to_string()));
     }
     if path.is_empty() || !std::path::Path::new(path).is_dir() {
         return Err(AppError::Invalid(format!(
-            "folder workshop tidak ditemukan: {path}"
+            "folder workspace tidak ditemukan: {path}"
         )));
     }
     let existing: Option<String> = conn
