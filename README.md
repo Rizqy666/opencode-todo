@@ -20,7 +20,8 @@ Dibangun dengan **Tauri 2** (Rust core + WebView2) dan **React + TypeScript + Vi
 ## Prasyarat
 
 - Windows 10/11 x64 dengan WebView2.
-- `opencode-hop.exe` di `~/bin/opencode-hop.exe` (atau `%USERPROFILE%\bin\opencode-hop.exe`) beserta service-nya.
+- `opencode-hop.exe` di `~/bin/opencode-hop.exe` (atau `%USERPROFILE%\bin\opencode-hop.exe`) beserta service-nya. **opencode-hop tidak dibundel di installer** — pasang/update terpisah dari repo upstream.
+- Plugin multi-account opencode-hop (opsional, untuk rotasi akun) di `D:\Software\AI\opencode-multi-account\v2`, terdaftar di `opencode.json`.
 - Untuk build dari source: Node.js 20+ (npm) dan Rust (toolchain `x86_64-pc-windows-msvc` + Visual Studio Build Tools).
 
 ## Unduh installer
@@ -71,6 +72,17 @@ CHANGELOG.md
 - Penulisan `opencode.json` selalu backup (`opencode.json.bak-<timestamp>`) lalu tulis atomik; nonaktifkan plugin menyimpan entri di state app tanpa menghapus data asli.
 - Aksi destruktif memakai dialog konfirmasi; restart service hop hanya atas aksi eksplisit user.
 - Tidak ada telemetry/analytics; panggilan jaringan hanya ke service hop lokal, GitHub (cek versi), dan skills.sh (katalog skill).
+
+## Dibangun di atas
+
+- [opencode-hop](https://github.com/TkgJamuKeliling/opencode-hop) — binary + service hop yang dikelola app ini (API lokal `127.0.0.1:20672`).
+- [OpenCode](https://github.com/sst/opencode) — basis upstream CLI/hop beserta protokol sesi, tool, dan MCP.
+- Plugin multi-account opencode-hop v2 — rotasi akun dan pemilihan key.
+- [Tauri](https://tauri.app), [React](https://react.dev), [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) — stack aplikasi.
+- [skills.sh](https://skills.sh) — katalog dan audit skill pihak ketiga.
+- [Lucide](https://lucide.dev) — ikon.
+
+Terima kasih ke upstream opencode-hop/OpenCode dan kontributor plugin multi-account: app ini cuma lapisan desktop lokal di atas kerja mereka.
 
 ## Lisensi
 
