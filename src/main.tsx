@@ -9,3 +9,14 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <App />
   </React.StrictMode>,
 );
+
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    const boot = document.getElementById("boot");
+    if (!boot) return;
+    window.setTimeout(() => {
+      boot.classList.add("hide");
+      window.setTimeout(() => boot.remove(), 260);
+    }, 180);
+  });
+});
