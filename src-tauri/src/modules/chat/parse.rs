@@ -90,7 +90,64 @@ fn parse_parts(value: &Value) -> Vec<MessagePart> {
     let Some(parts) = value.get("content").and_then(|c| c.as_array()) else {
         return Vec::new();
     };
-    parts.iter().filter_map(parse_part).collect()
+    let mut result = Vec::new();
+    for part in parts {
+        if let Some(main) = parse_part(part) {
+            result.push(main);
+        }
+        result.extend(parse_patches(part));
+    }
+    result
+}
+
+fn parse_patches(part: &Value) -> Vec<MessagePart> {
+    let Some(calls) = part
+        .get("state")
+        .and_then(|state| state.get("metadata"))
+        .and_then(|meta| meta.get("toolCalls"))
+        .and_then(|calls| calls.as_array())
+    else {
+        return Vec::new();
+    };
+    calls
+        .iter()
+        .filter_map(|call| {
+            let tool = call.get("tool")?.as_str()?;
+            if !matches!(tool, "edit" | "write" | "patch" | "apply_patch") {
+                return None;
+            }
+            let input = call.get("input").cloned().unwrap_or(Value::Null);
+            let path = input
+                .get("path")
+                .or_else(|| input.get("filePath"))
+                .and_then(|p| p.as_str())
+                .unwrap_or("(unknown file)");
+            let old = input
+                .get("oldString")
+                .or_else(|| input.get("old_string"))
+                .and_then(|v| v.as_str())
+                .map(|s| truncate_chars(s, 6_000));
+            let new = input
+                .get("newString")
+                .or_else(|| input.get("new_string"))
+                .or_else(|| input.get("content"))
+                .and_then(|v| v.as_str())
+                .map(|s| truncate_chars(s, 8_000));
+            let status = call
+                .get("status")
+                .and_then(|s| s.as_str())
+                .map(|s| s.to_string());
+            Some(MessagePart {
+                kind: "patch".to_string(),
+                text: Some(path.to_string()),
+                name: Some(tool.to_string()),
+                status,
+                input: old,
+                output: new,
+                duration_ms: None,
+            })
+        })
+        .collect()
 }
 
 fn part_duration(part: &Value) -> Option<i64> {

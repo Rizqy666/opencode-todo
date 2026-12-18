@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   BotIcon,
   BrainIcon,
@@ -187,6 +187,41 @@ function ToolBlock({ part }: { part: MessagePart }) {
   );
 }
 
+function PatchBlock({ part }: { part: MessagePart }) {
+  const isWrite = part.name === "write";
+  const path = part.text ?? "(unknown file)";
+  const shortPath = path.split(/[\\/]/).slice(-3).join("/");
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-primary/25 bg-primary/5 p-2.5">
+      <TraceLine>
+        <TraceIcon>
+          <FileCodeIcon />
+        </TraceIcon>
+        <TraceTitle className="font-mono text-xs">
+          {isWrite ? "Created" : "Patched"} {shortPath}
+        </TraceTitle>
+        {part.status && <TraceDescription>{part.status}</TraceDescription>}
+      </TraceLine>
+      {part.input && (
+        <CodeBlock size="sm">
+          <CodeBlockHeader>
+            <CodeBlockTitle>removed</CodeBlockTitle>
+          </CodeBlockHeader>
+          <CodeBlockContent className="max-h-48">{part.input}</CodeBlockContent>
+        </CodeBlock>
+      )}
+      {part.output && (
+        <CodeBlock size="sm">
+          <CodeBlockHeader>
+            <CodeBlockTitle>{isWrite ? "content" : "added"}</CodeBlockTitle>
+          </CodeBlockHeader>
+          <CodeBlockContent className="max-h-48">{part.output}</CodeBlockContent>
+        </CodeBlock>
+      )}
+    </div>
+  );
+}
+
 function MessageBody({ message }: { message: ChatMessage }) {
   const parts = message.parts ?? [];
   if (message.role === "user") {
@@ -201,6 +236,7 @@ function MessageBody({ message }: { message: ChatMessage }) {
       {parts.map((part, index) => {
         if (part.kind === "reasoning") return <ReasoningBlock key={index} part={part} />;
         if (part.kind === "tool") return <ToolBlock key={index} part={part} />;
+        if (part.kind === "patch") return <PatchBlock key={index} part={part} />;
         if (part.kind === "file") {
           return (
             <Badge key={index} variant="secondary" className="w-fit gap-1">
@@ -216,16 +252,24 @@ function MessageBody({ message }: { message: ChatMessage }) {
 }
 
 export function MessageThread({ messages, waiting, loading = false, diff }: MessageThreadProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const lastMessage = messages.at(-1);
+  const signature = `${messages.length}:${
+    lastMessage?.parts
+      ?.map((part) => `${part.text?.length ?? 0}/${part.output?.length ?? 0}`)
+      .join(",") ?? ""
+  }`;
+
   useEffect(() => {
-    const viewport = document.querySelector('[data-slot="message-scroller-viewport"]');
+    const viewport = containerRef.current?.querySelector('[data-slot="message-scroller-viewport"]');
     if (viewport instanceof HTMLElement) {
       const timer = window.setTimeout(() => {
         viewport.scrollTop = viewport.scrollHeight;
-      }, 50);
+      }, 60);
       return () => window.clearTimeout(timer);
     }
     return undefined;
-  }, [messages.length, waiting, loading]);
+  }, [signature, waiting, loading]);
 
   if (loading) {
     return (
@@ -259,79 +303,87 @@ export function MessageThread({ messages, waiting, loading = false, diff }: Mess
   }
 
   return (
-    <MessageScrollerProvider autoScroll>
-      <MessageScroller className="min-h-0 flex-1">
-        <MessageScrollerViewport>
-          <MessageScrollerContent className="px-4 py-5">
-            {messages.map((message, index) => {
-              const isUser = message.role === "user";
-              const isLast = index === messages.length - 1;
-              return (
-                <MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor={isUser}>
-                  <Message align={isUser ? "end" : "start"}>
-                    <MessageAvatar>
-                      <Avatar className="size-7">
-                        <AvatarFallback className="bg-muted text-muted-foreground">
-                          {isUser ? (
-                            <UserIcon className="size-3.5" />
-                          ) : (
-                            <BotIcon className="size-3.5" />
+    <div ref={containerRef} className="flex min-h-0 flex-1 flex-col">
+      <MessageScrollerProvider autoScroll>
+        <MessageScroller className="min-h-0 flex-1">
+          <MessageScrollerViewport>
+            <MessageScrollerContent className="px-4 py-5">
+              {messages.map((message, index) => {
+                const isUser = message.role === "user";
+                const isLast = index === messages.length - 1;
+                return (
+                  <MessageScrollerItem
+                    key={message.id}
+                    messageId={message.id}
+                    scrollAnchor={isUser}
+                  >
+                    <Message align={isUser ? "end" : "start"}>
+                      <MessageAvatar>
+                        <Avatar className="size-7">
+                          <AvatarFallback className="bg-muted text-muted-foreground">
+                            {isUser ? (
+                              <UserIcon className="size-3.5" />
+                            ) : (
+                              <BotIcon className="size-3.5" />
+                            )}
+                          </AvatarFallback>
+                        </Avatar>
+                      </MessageAvatar>
+                      <MessageContent>
+                        <Bubble
+                          variant={isUser ? "secondary" : "ghost"}
+                          align={isUser ? "end" : "start"}
+                        >
+                          <BubbleContent>
+                            <MessageBody message={message} />
+                          </BubbleContent>
+                        </Bubble>
+                        <MessageFooter>
+                          <span>{formatClock(message.createdAt)}</span>
+                          {isLast && waiting && (
+                            <span className="ml-2 inline-flex items-center gap-1.5">
+                              <Spinner className="size-3" />
+                              Menunggu jawaban…
+                            </span>
                           )}
-                        </AvatarFallback>
-                      </Avatar>
-                    </MessageAvatar>
-                    <MessageContent>
-                      <Bubble
-                        variant={isUser ? "secondary" : "ghost"}
-                        align={isUser ? "end" : "start"}
-                      >
-                        <BubbleContent>
-                          <MessageBody message={message} />
-                        </BubbleContent>
-                      </Bubble>
-                      <MessageFooter>
-                        <span>{formatClock(message.createdAt)}</span>
-                        {isLast && waiting && (
-                          <span className="ml-2 inline-flex items-center gap-1.5">
-                            <Spinner className="size-3" />
-                            Menunggu jawaban…
-                          </span>
-                        )}
-                      </MessageFooter>
-                    </MessageContent>
-                  </Message>
+                        </MessageFooter>
+                      </MessageContent>
+                    </Message>
+                  </MessageScrollerItem>
+                );
+              })}
+              {diffFileCount(diff) > 0 && (
+                <MessageScrollerItem messageId="diff" scrollAnchor={false}>
+                  <Trace>
+                    <TraceCollapsible>
+                      <TraceCollapsibleTrigger>
+                        <TraceLine>
+                          <TraceIcon>
+                            <GitBranchIcon />
+                          </TraceIcon>
+                          <TraceTitle>Changes</TraceTitle>
+                          <TraceDescription>{diffFileCount(diff)} file</TraceDescription>
+                        </TraceLine>
+                      </TraceCollapsibleTrigger>
+                      <TraceCollapsibleContent>
+                        <CodeBlock size="sm">
+                          <CodeBlockHeader>
+                            <CodeBlockTitle>diff</CodeBlockTitle>
+                          </CodeBlockHeader>
+                          <CodeBlockContent className="max-h-64">
+                            {diffToText(diff)}
+                          </CodeBlockContent>
+                        </CodeBlock>
+                      </TraceCollapsibleContent>
+                    </TraceCollapsible>
+                  </Trace>
                 </MessageScrollerItem>
-              );
-            })}
-            {diffFileCount(diff) > 0 && (
-              <MessageScrollerItem messageId="diff" scrollAnchor={false}>
-                <Trace>
-                  <TraceCollapsible>
-                    <TraceCollapsibleTrigger>
-                      <TraceLine>
-                        <TraceIcon>
-                          <GitBranchIcon />
-                        </TraceIcon>
-                        <TraceTitle>Changes</TraceTitle>
-                        <TraceDescription>{diffFileCount(diff)} file</TraceDescription>
-                      </TraceLine>
-                    </TraceCollapsibleTrigger>
-                    <TraceCollapsibleContent>
-                      <CodeBlock size="sm">
-                        <CodeBlockHeader>
-                          <CodeBlockTitle>diff</CodeBlockTitle>
-                        </CodeBlockHeader>
-                        <CodeBlockContent className="max-h-64">{diffToText(diff)}</CodeBlockContent>
-                      </CodeBlock>
-                    </TraceCollapsibleContent>
-                  </TraceCollapsible>
-                </Trace>
-              </MessageScrollerItem>
-            )}
-          </MessageScrollerContent>
-        </MessageScrollerViewport>
-        <MessageScrollerButton />
-      </MessageScroller>
-    </MessageScrollerProvider>
+              )}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>
+    </div>
   );
 }
