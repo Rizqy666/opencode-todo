@@ -1,7 +1,17 @@
 import type { ComponentType } from "react";
-import { LayoutDashboard, ListTodo, MessageSquare, Server, type LucideIcon } from "lucide-react";
+import {
+  LayoutDashboard,
+  ListTodo,
+  MessageSquare,
+  Puzzle,
+  Server,
+  Sprout,
+  type LucideIcon,
+} from "lucide-react";
 
 import ChatView from "./chat/view";
+import ExtensionsView from "./extensions/view";
+import FarmView from "./farm/view";
 import OverviewView from "./overview/view";
 import ServiceView from "./service/view";
 import TodoView from "./todo/view";
@@ -17,5 +27,7 @@ export const modules: ModuleManifest[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, view: OverviewView },
   { id: "chat", label: "Chat", icon: MessageSquare, view: ChatView },
   { id: "todo", label: "Todo", icon: ListTodo, view: TodoView },
+  { id: "farm", label: "Farm", icon: Sprout, view: FarmView },
+  { id: "extensions", label: "Extensions", icon: Puzzle, view: ExtensionsView },
   { id: "service", label: "Service", icon: Server, view: ServiceView },
 ];

@@ -126,6 +126,7 @@ export type ChatSession = {
   model: string | null;
   createdAt: number;
   updatedAt: number;
+  pinned: boolean;
 };
 
 export type ChatAgent = {
@@ -136,11 +137,27 @@ export type ChatAgent = {
   hidden: boolean;
 };
 
+export type MessagePart = {
+  kind: "text" | "reasoning" | "tool" | string;
+  text: string | null;
+  name: string | null;
+  status: string | null;
+  input: string | null;
+  output: string | null;
+};
+
 export type ChatMessage = {
   id: string;
   role: "user" | "assistant" | string;
-  text: string;
   createdAt: number;
+  parts: MessagePart[];
+};
+
+export type ContextUsage = {
+  estimatedTotal: number;
+  measured: number;
+  limit: number;
+  model: string | null;
 };
 
 export function chatListSessions(search?: string): Promise<ChatSession[]> {
@@ -173,4 +190,93 @@ export function chatSend(sessionId: string, text: string): Promise<void> {
 
 export function chatInterrupt(sessionId: string): Promise<void> {
   return invoke<void>("chat_interrupt", { sessionId });
+}
+
+export function chatRename(sessionId: string, title: string): Promise<void> {
+  return invoke<void>("chat_rename", { sessionId, title });
+}
+
+export function chatDelete(sessionId: string): Promise<void> {
+  return invoke<void>("chat_delete", { sessionId });
+}
+
+export function chatPin(sessionId: string, pinned: boolean): Promise<void> {
+  return invoke<void>("chat_pin", { sessionId, pinned });
+}
+
+export function chatContextUsage(sessionId: string): Promise<ContextUsage> {
+  return invoke<ContextUsage>("chat_context_usage", { sessionId });
+}
+
+export function chatActive(): Promise<string[]> {
+  return invoke<string[]>("chat_active");
+}
+
+export function chatDiff(sessionId: string): Promise<unknown> {
+  return invoke<unknown>("chat_diff", { sessionId });
+}
+
+export type FarmRunnerInfo = {
+  pid: number | null;
+  running: boolean;
+  added: number;
+  poolThk: number;
+  attempts: number | null;
+  updatedAt: string | null;
+};
+
+export type FarmStatus = {
+  poolTotal: number;
+  poolThk: number;
+  poolOther: number;
+  harvestTotal: number;
+  guardBad: number;
+  runner: FarmRunnerInfo | null;
+  runnerAgeSeconds: number | null;
+  poolFile: string;
+  harvestFile: string;
+};
+
+export function getFarmStatus(): Promise<FarmStatus> {
+  return invoke<FarmStatus>("farm_status");
+}
+
+export type SkillInfo = {
+  id: string;
+  name: string;
+  description: string | null;
+  enabled: boolean;
+};
+
+export type McpInfo = {
+  name: string;
+  title: string | null;
+  status: string;
+  connected: boolean;
+};
+
+export type PluginInfo = {
+  id: string;
+  source: string;
+  features: string[];
+  status: string;
+};
+
+export type ExtensionsStatus = {
+  skills: SkillInfo[];
+  mcp: McpInfo[];
+  plugins: PluginInfo[];
+  disabledDir: string;
+};
+
+export function getExtensionsStatus(): Promise<ExtensionsStatus> {
+  return invoke<ExtensionsStatus>("extensions_status");
+}
+
+export function toggleSkill(id: string, enabled: boolean): Promise<void> {
+  return invoke<void>("extensions_toggle_skill", { id, enabled });
+}
+
+export function toggleMcp(name: string, connect: boolean): Promise<void> {
+  return invoke<void>("extensions_toggle_mcp", { name, connect });
 }

@@ -1,0 +1,126 @@
+use std::fs;
+
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::core::error::AppError;
+use crate::core::paths::AppPaths;
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunnerInfo {
+    pub pid: Option<i64>,
+    pub running: bool,
+    pub added: i64,
+    pub pool_thk: i64,
+    pub attempts: Option<i64>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FarmStatus {
+    pub pool_total: usize,
+    pub pool_thk: usize,
+    pub pool_other: usize,
+    pub harvest_total: usize,
+    pub guard_bad: usize,
+    pub runner: Option<RunnerInfo>,
+    pub runner_age_seconds: Option<i64>,
+    pub pool_file: String,
+    pub harvest_file: String,
+}
+
+fn count_lines(path: &std::path::Path) -> usize {
+    fs::read_to_string(path)
+        .map(|raw| raw.lines().filter(|line| !line.trim().is_empty()).count())
+        .unwrap_or(0)
+}
+
+fn count_prefix(path: &std::path::Path, prefix: &str) -> usize {
+    fs::read_to_string(path)
+        .map(|raw| {
+            raw.lines()
+                .filter(|line| line.trim_start().starts_with(prefix))
+                .count()
+        })
+        .unwrap_or(0)
+}
+
+fn count_guard(path: &std::path::Path) -> usize {
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+        .and_then(|value| value.as_object().map(|obj| obj.len()))
+        .unwrap_or(0)
+}
+
+fn parse_runner(path: &std::path::Path) -> Option<(RunnerInfo, Option<i64>)> {
+    let raw = fs::read_to_string(path).ok()?;
+    let value: Value = serde_json::from_str(&raw).ok()?;
+    let slots = value.get("slots").and_then(|s| s.as_array());
+    let slot = slots.and_then(|items| items.first());
+    let running = slot
+        .and_then(|s| s.get("running"))
+        .and_then(|r| r.as_bool())
+        .unwrap_or(false);
+    let updated_at = value
+        .get("updatedAt")
+        .and_then(|t| t.as_str())
+        .map(|s| s.to_string());
+    let age = updated_at.as_deref().and_then(|raw| {
+        chrono::DateTime::parse_from_rfc3339(raw)
+            .ok()
+            .map(|dt| (chrono::Utc::now() - dt.with_timezone(&chrono::Utc)).num_seconds())
+    });
+    Some((
+        RunnerInfo {
+            pid: value.get("pid").and_then(|p| p.as_i64()),
+            running,
+            added: value.get("added").and_then(|a| a.as_i64()).unwrap_or(0),
+            pool_thk: value.get("poolThk").and_then(|p| p.as_i64()).unwrap_or(0),
+            attempts: slot
+                .and_then(|s| s.get("attempts"))
+                .and_then(|a| a.as_i64()),
+            updated_at,
+        },
+        age,
+    ))
+}
+
+pub fn status(app: &tauri::AppHandle) -> Result<FarmStatus, AppError> {
+    let paths = AppPaths::resolve(app)?;
+    let pool_total = count_lines(&paths.pool_file);
+    let pool_thk = count_prefix(&paths.pool_file, "thk");
+    let (runner, runner_age_seconds) = match parse_runner(&paths.farm_runner_file) {
+        Some((info, age)) => (Some(info), age),
+        None => (None, None),
+    };
+    Ok(FarmStatus {
+        pool_total,
+        pool_thk,
+        pool_other: pool_total.saturating_sub(pool_thk),
+        harvest_total: count_lines(&paths.harvest_file),
+        guard_bad: count_guard(&paths.guard_bad_file),
+        runner,
+        runner_age_seconds,
+        pool_file: paths.pool_file.to_string_lossy().to_string(),
+        harvest_file: paths.harvest_file.to_string_lossy().to_string(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_lines_and_prefix() {
+        let dir = std::env::temp_dir().join("opencode-todo-farm-test");
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("pool.txt");
+        fs::write(&file, "thk abc\nthk def\ncf xyz\n\n").unwrap();
+        assert_eq!(count_lines(&file), 3);
+        assert_eq!(count_prefix(&file, "thk"), 2);
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

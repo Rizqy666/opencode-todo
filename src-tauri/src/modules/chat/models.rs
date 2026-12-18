@@ -9,6 +9,7 @@ pub struct ChatSession {
     pub model: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
+    pub pinned: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -23,9 +24,29 @@ pub struct ChatAgent {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct MessagePart {
+    pub kind: String,
+    pub text: Option<String>,
+    pub name: Option<String>,
+    pub status: Option<String>,
+    pub input: Option<String>,
+    pub output: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ChatMessage {
     pub id: String,
     pub role: String,
-    pub text: String,
     pub created_at: i64,
+    pub parts: Vec<MessagePart>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextUsage {
+    pub estimated_total: i64,
+    pub measured: i64,
+    pub limit: i64,
+    pub model: Option<String>,
 }

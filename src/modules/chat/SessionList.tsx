@@ -1,6 +1,24 @@
-import { FolderPlusIcon, MessageSquareIcon, PlusIcon, SearchIcon } from "lucide-react";
+import {
+  FolderPlusIcon,
+  MessageSquareIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  PinIcon,
+  PinOffIcon,
+  PlusIcon,
+  SearchIcon,
+  Trash2Icon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -13,7 +31,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { ChatSession } from "@/lib/invoke";
-import { formatSessionTime } from "./format";
+import { formatSessionTime, groupSessionsByDay } from "./format";
 
 type SessionListProps = {
   sessions: ChatSession[];
@@ -24,6 +42,9 @@ type SessionListProps = {
   onSelect: (id: string) => void;
   onNew: () => void;
   onNewWithFolder: () => void;
+  onRename: (session: ChatSession) => void;
+  onDelete: (session: ChatSession) => void;
+  onPin: (session: ChatSession, pinned: boolean) => void;
 };
 
 export function SessionList({
@@ -35,7 +56,12 @@ export function SessionList({
   onSelect,
   onNew,
   onNewWithFolder,
+  onRename,
+  onDelete,
+  onPin,
 }: SessionListProps) {
+  const groups = groupSessionsByDay(sessions);
+
   return (
     <div className="flex w-72 shrink-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -74,24 +100,66 @@ export function SessionList({
       {!loading && sessions.length > 0 && (
         <ScrollArea className="min-h-0 flex-1">
           <div className="flex flex-col gap-1 pr-2">
-            {sessions.map((session) => (
-              <button
-                key={session.id}
-                type="button"
-                onClick={() => onSelect(session.id)}
-                className={cn(
-                  "flex w-full flex-col gap-0.5 rounded-lg border border-transparent px-2.5 py-2 text-left transition-colors",
-                  session.id === activeId
-                    ? "border-primary/20 bg-primary/10 text-foreground"
-                    : "hover:bg-muted",
-                )}
-              >
-                <span className="w-full truncate text-sm font-medium">{session.title}</span>
-                <span className="flex w-full items-center gap-2 text-xs text-muted-foreground">
-                  <span className="min-w-0 flex-1 truncate font-mono">{session.model ?? "—"}</span>
-                  <span className="shrink-0">{formatSessionTime(session.updatedAt)}</span>
-                </span>
-              </button>
+            {groups.map((group) => (
+              <div key={group.key} className="flex flex-col gap-1">
+                <div className="px-1 pt-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                  {group.label}
+                </div>
+                {group.sessions.map((session) => (
+                  <div key={session.id} className="group/row relative">
+                    <button
+                      type="button"
+                      onClick={() => onSelect(session.id)}
+                      className={cn(
+                        "flex w-full flex-col gap-0.5 rounded-lg border border-transparent py-2 pr-8 pl-2.5 text-left transition-colors",
+                        session.id === activeId
+                          ? "border-primary/20 bg-primary/10 text-foreground"
+                          : "hover:bg-muted",
+                      )}
+                    >
+                      <span className="flex w-full items-center gap-1.5">
+                        {session.pinned && <PinIcon className="size-3 shrink-0 text-primary" />}
+                        <span className="w-full truncate text-sm font-medium">{session.title}</span>
+                      </span>
+                      <span className="flex w-full items-center gap-2 text-xs text-muted-foreground">
+                        <span className="min-w-0 flex-1 truncate font-mono">
+                          {session.model ?? "—"}
+                        </span>
+                        <span className="shrink-0">{formatSessionTime(session.updatedAt)}</span>
+                      </span>
+                    </button>
+                    <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-xs" aria-label="Menu sesi" />}
+                        >
+                          <MoreHorizontalIcon />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuGroup>
+                            <DropdownMenuItem onClick={() => onRename(session)}>
+                              <PencilIcon />
+                              Rename
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => onPin(session, !session.pinned)}>
+                              {session.pinned ? <PinOffIcon /> : <PinIcon />}
+                              {session.pinned ? "Lepas pin" : "Pin"}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onClick={() => onDelete(session)}
+                            >
+                              <Trash2Icon />
+                              Hapus
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                ))}
+              </div>
             ))}
           </div>
         </ScrollArea>

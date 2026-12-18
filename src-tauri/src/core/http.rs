@@ -64,6 +64,29 @@ impl HopClient {
         json_from_response(response).await
     }
 
+    pub async fn patch_json(&self, path: &str, body: &Value) -> Result<Value, AppError> {
+        let response = self
+            .client
+            .patch(self.url(path))
+            .headers(self.headers.clone())
+            .json(body)
+            .send()
+            .await
+            .map_err(|e| AppError::Http(format!("tidak bisa menghubungi service: {e}")))?;
+        json_from_response(response).await
+    }
+
+    pub async fn delete(&self, path: &str) -> Result<Value, AppError> {
+        let response = self
+            .client
+            .delete(self.url(path))
+            .headers(self.headers.clone())
+            .send()
+            .await
+            .map_err(|e| AppError::Http(format!("tidak bisa menghubungi service: {e}")))?;
+        json_from_response(response).await
+    }
+
     pub async fn post_empty(&self, path: &str) -> Result<Value, AppError> {
         let response = self
             .client

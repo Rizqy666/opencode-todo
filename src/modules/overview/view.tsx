@@ -9,10 +9,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getAppInfo,
+  getFarmStatus,
   getServiceStatus,
   isTauri,
   todoList,
   type AppInfo,
+  type FarmStatus,
   type ServiceStatus,
   type Todo,
 } from "@/lib/invoke";
@@ -46,6 +48,7 @@ export default function OverviewView() {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [status, setStatus] = useState<ServiceStatus | null>(null);
   const [todos, setTodos] = useState<Todo[] | null>(null);
+  const [farm, setFarm] = useState<FarmStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -56,14 +59,16 @@ export default function OverviewView() {
     }
     setLoading(true);
     try {
-      const [appInfo, serviceStatus, todoItems] = await Promise.all([
+      const [appInfo, serviceStatus, todoItems, farmStatus] = await Promise.all([
         getAppInfo(),
         getServiceStatus(),
         todoList(),
+        getFarmStatus(),
       ]);
       setInfo(appInfo);
       setStatus(serviceStatus);
       setTodos(todoItems);
+      setFarm(farmStatus);
       setError(null);
     } catch (err: unknown) {
       setError(String(err));
@@ -92,11 +97,12 @@ export default function OverviewView() {
     );
   }
 
-  if (loading || !info || !status || !todos) {
+  if (loading || !info || !status || !todos || !farm) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-10 w-56" />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-24" />
           <Skeleton className="h-24" />
           <Skeleton className="h-24" />
           <Skeleton className="h-24" />
@@ -122,7 +128,7 @@ export default function OverviewView() {
         </Button>
       </PageHeader>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           label="Service hop"
           value={status.online ? "Online" : "Offline"}
@@ -132,6 +138,20 @@ export default function OverviewView() {
           label="Provider aktif"
           value={String(status.providers.length)}
           hint={status.providers.map((p) => p.name).join(", ") || "—"}
+        />
+        <StatCard
+          label="Akun pool"
+          value={String(farm.poolTotal)}
+          hint={`${farm.poolThk} thk · harvest ${farm.harvestTotal}`}
+        />
+        <StatCard
+          label="Farm"
+          value={farm.runner?.running ? "Aktif" : "Berhenti"}
+          hint={
+            farm.runner
+              ? `+${farm.runner.added} akun · guard ${farm.guardBad}`
+              : "farm-runner.json belum ada"
+          }
         />
         <StatCard
           label="Todo"

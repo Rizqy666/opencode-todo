@@ -1,3 +1,6 @@
 pub mod commands;
 pub mod models;
+pub mod ops;
+pub mod parse;
+pub mod pinned;
 pub mod service;

@@ -1,33 +1,35 @@
 import { useEffect, useState } from "react";
-import { OctagonXIcon, SparklesIcon } from "lucide-react";
+import { PinIcon, SparklesIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
+  chatActive,
   chatAgents,
+  chatContextUsage,
   chatCreateSession,
+  chatDelete,
   chatInterrupt,
   chatListSessions,
   chatMessages,
+  chatPin,
+  chatRename,
   chatSend,
   chatSetAgent,
   isTauri,
   type ChatAgent,
   type ChatMessage,
   type ChatSession,
+  type ContextUsage,
 } from "@/lib/invoke";
+import { ChatToolbar } from "./ChatToolbar";
 import { Composer } from "./Composer";
+import { DiffDialog } from "./DiffDialog";
 import { MessageThread } from "./MessageThread";
 import { NewSessionDialog } from "./NewSessionDialog";
+import { RenameDialog } from "./RenameDialog";
 import { SessionList } from "./SessionList";
 
 const SUGGESTIONS = [
@@ -35,33 +37,8 @@ const SUGGESTIONS = [
   "Buat plan fitur auth",
   "Jelaskan struktur project ini",
 ];
-
-function AgentPicker({
-  agents,
-  value,
-  onChange,
-}: {
-  agents: ChatAgent[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Select value={value} onValueChange={(next) => typeof next === "string" && onChange(next)}>
-      <SelectTrigger size="sm" className="w-32">
-        <SelectValue placeholder="Agent" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectGroup>
-          {agents.map((agent) => (
-            <SelectItem key={agent.id} value={agent.id}>
-              {agent.name}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
-  );
-}
+const RESUME_WINDOW_MS = 30 * 60 * 1000;
+const POLL_MS = 2000;
 
 export default function ChatView() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
@@ -71,9 +48,14 @@ export default function ChatView() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [agents, setAgents] = useState<ChatAgent[]>([]);
   const [agent, setAgent] = useState("build");
-  const [freshChat, setFreshChat] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  const [usage, setUsage] = useState<ContextUsage | null>(null);
+  const [activeIds, setActiveIds] = useState<string[]>([]);
+  const [renameTarget, setRenameTarget] = useState<ChatSession | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [recentSessionId, setRecentSessionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -96,31 +78,37 @@ export default function ChatView() {
       chatListSessions(search)
         .then((list) => {
           setSessions(list);
+          const now = Date.now();
+          const recent = list
+            .filter((session) => now - session.updatedAt <= RESUME_WINDOW_MS)
+            .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+          setRecentSessionId(recent?.id ?? null);
           setError(null);
-          if (!activeId && !freshChat && list.length > 0) setActiveId(list[0].id);
         })
         .catch((err: unknown) => setError(String(err)))
         .finally(() => setLoadingSessions(false));
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [search, activeId, freshChat]);
+  }, [search]);
 
   useEffect(() => {
     if (!isTauri() || !activeId) return;
     let stopped = false;
     const tick = async () => {
       try {
-        const list = await chatMessages(activeId);
-        if (!stopped) {
-          setMessages(list);
-          setError(null);
-        }
+        const [list, active] = await Promise.all([chatMessages(activeId), chatActive()]);
+        if (stopped) return;
+        setMessages(list);
+        setActiveIds(active);
+        const nextUsage = await chatContextUsage(activeId).catch(() => null);
+        if (!stopped && nextUsage) setUsage(nextUsage);
+        setError(null);
       } catch (err: unknown) {
         if (!stopped) setError(String(err));
       }
     };
     const initial = window.setTimeout(() => void tick(), 0);
-    const interval = window.setInterval(() => void tick(), 1500);
+    const interval = window.setInterval(() => void tick(), POLL_MS);
     return () => {
       stopped = true;
       window.clearTimeout(initial);
@@ -131,6 +119,7 @@ export default function ChatView() {
   const active = sessions.find((s) => s.id === activeId) ?? null;
   const lastMessage = messages.at(-1);
   const waiting = lastMessage?.role === "user";
+  const running = (activeId !== null && activeIds.includes(activeId)) || waiting;
 
   const refreshSessions = async () => {
     const list = await chatListSessions(search);
@@ -139,15 +128,15 @@ export default function ChatView() {
 
   const selectSession = (id: string) => {
     setActiveId(id);
-    setFreshChat(false);
     setMessages([]);
+    setUsage(null);
     setError(null);
   };
 
   const startFreshChat = () => {
     setActiveId(null);
-    setFreshChat(true);
     setMessages([]);
+    setUsage(null);
     setError(null);
   };
 
@@ -170,7 +159,6 @@ export default function ChatView() {
         sessionId = created.id;
         setSessions((prev) => [created, ...prev]);
         setActiveId(created.id);
-        setFreshChat(false);
       }
       await chatSend(sessionId, text);
       const [list] = await Promise.all([chatMessages(sessionId), refreshSessions()]);
@@ -181,10 +169,39 @@ export default function ChatView() {
     }
   };
 
-  const interrupt = async () => {
+  const stop = async () => {
     if (!activeId) return;
     try {
       await chatInterrupt(activeId);
+      setActiveIds((prev) => prev.filter((id) => id !== activeId));
+    } catch (err: unknown) {
+      setError(String(err));
+    }
+  };
+
+  const pin = async (session: ChatSession, pinned: boolean) => {
+    try {
+      await chatPin(session.id, pinned);
+      setSessions((prev) => prev.map((s) => (s.id === session.id ? { ...s, pinned } : s)));
+    } catch (err: unknown) {
+      setError(String(err));
+    }
+  };
+
+  const rename = async (title: string) => {
+    if (!renameTarget) return;
+    await chatRename(renameTarget.id, title);
+    setSessions((prev) => prev.map((s) => (s.id === renameTarget.id ? { ...s, title } : s)));
+  };
+
+  const remove = async () => {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
+    setDeleteTarget(null);
+    try {
+      await chatDelete(id);
+      setSessions((prev) => prev.filter((s) => s.id !== id));
+      if (activeId === id) startFreshChat();
     } catch (err: unknown) {
       setError(String(err));
     }
@@ -194,13 +211,14 @@ export default function ChatView() {
     const session = await chatCreateSession(title, directory, agentId);
     setSessions((prev) => [session, ...prev]);
     setActiveId(session.id);
-    setFreshChat(false);
     setMessages([]);
+    setUsage(null);
     setError(null);
   };
 
   const currentAgent = active?.agent ?? agent;
   const showEmpty = activeId === null;
+  const recentSession = sessions.find((session) => session.id === recentSessionId) ?? null;
 
   return (
     <div className="flex h-full min-h-0 gap-4">
@@ -213,6 +231,9 @@ export default function ChatView() {
         onSelect={selectSession}
         onNew={startFreshChat}
         onNewWithFolder={() => setNewOpen(true)}
+        onRename={setRenameTarget}
+        onDelete={setDeleteTarget}
+        onPin={(session, pinned) => void pin(session, pinned)}
       />
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10">
@@ -249,16 +270,21 @@ export default function ChatView() {
                 </Button>
               ))}
             </div>
-            <div className="flex w-full flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">Agent</span>
-                <AgentPicker
-                  agents={agents}
-                  value={currentAgent}
-                  onChange={(next) => void changeAgent(next)}
-                />
-              </div>
-              <Composer disabled={false} onSend={send} placeholder="Tulis pesan untuk hop…" />
+            {recentSession && (
+              <Button variant="secondary" size="sm" onClick={() => selectSession(recentSession.id)}>
+                Lanjutkan: {recentSession.title}
+              </Button>
+            )}
+            <div className="flex w-full flex-col">
+              <ChatToolbar
+                agents={agents}
+                agent={currentAgent}
+                onAgentChange={(next) => void changeAgent(next)}
+                usage={null}
+                onOpenDiff={() => setDiffOpen(true)}
+                showDiff={false}
+              />
+              <Composer disabled={false} running={false} onSend={send} onStop={() => void stop()} />
             </div>
           </div>
         )}
@@ -266,6 +292,7 @@ export default function ChatView() {
         {!showEmpty && (
           <>
             <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5">
+              {active?.pinned && <PinIcon className="size-3.5 text-primary" />}
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {active?.title ?? "Sesi"}
               </span>
@@ -274,20 +301,17 @@ export default function ChatView() {
                   {active.model}
                 </Badge>
               )}
-              <AgentPicker
-                agents={agents}
-                value={currentAgent}
-                onChange={(next) => void changeAgent(next)}
-              />
-              {waiting && (
-                <Button variant="destructive" size="sm" onClick={() => void interrupt()}>
-                  <OctagonXIcon data-icon="inline-start" />
-                  Interrupt
-                </Button>
-              )}
             </header>
             <MessageThread messages={messages} waiting={waiting} />
-            <Composer disabled={false} onSend={send} placeholder="Tulis pesan untuk hop…" />
+            <ChatToolbar
+              agents={agents}
+              agent={currentAgent}
+              onAgentChange={(next) => void changeAgent(next)}
+              usage={usage}
+              onOpenDiff={() => setDiffOpen(true)}
+              showDiff={activeId !== null}
+            />
+            <Composer disabled={false} running={running} onSend={send} onStop={() => void stop()} />
           </>
         )}
       </section>
@@ -298,6 +322,23 @@ export default function ChatView() {
         onCreate={create}
         agents={agents}
       />
+      <RenameDialog
+        key={renameTarget?.id ?? "none"}
+        open={renameTarget !== null}
+        initialTitle={renameTarget?.title ?? ""}
+        onClose={() => setRenameTarget(null)}
+        onRename={rename}
+      />
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Hapus sesi"
+        message={`Hapus sesi "${deleteTarget?.title ?? ""}"? Riwayat chat ini akan hilang.`}
+        confirmLabel="Hapus"
+        danger
+        onConfirm={() => void remove()}
+        onCancel={() => setDeleteTarget(null)}
+      />
+      <DiffDialog open={diffOpen} sessionId={activeId} onClose={() => setDiffOpen(false)} />
     </div>
   );
 }

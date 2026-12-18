@@ -15,6 +15,10 @@ pub struct AppPaths {
     pub hop_bin: PathBuf,
     pub hop_db: PathBuf,
     pub service_file: PathBuf,
+    pub pool_file: PathBuf,
+    pub harvest_file: PathBuf,
+    pub farm_runner_file: PathBuf,
+    pub guard_bad_file: PathBuf,
 }
 
 impl AppPaths {
@@ -32,6 +36,12 @@ impl AppPaths {
             hop_bin: home.join("bin").join("opencode-hop.exe"),
             hop_db: data_dir.join("opencode-hop.db"),
             service_file: config_dir.join("service-hop.json"),
+            pool_file: config_dir.join("tjk-pool.txt"),
+            harvest_file: home
+                .join(".opencode-registrar")
+                .join("API-Keys-TokenHarbor.txt"),
+            farm_runner_file: home.join(".opencode-registrar").join("farm-runner.json"),
+            guard_bad_file: config_dir.join("hop-helpers").join("guard-bad.json"),
             home,
             config_dir,
             data_dir,

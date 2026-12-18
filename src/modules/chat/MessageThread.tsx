@@ -1,4 +1,4 @@
-import { BotIcon, MessageSquareIcon, UserIcon } from "lucide-react";
+import { BotIcon, BrainIcon, MessageSquareIcon, TerminalIcon, UserIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -25,7 +25,17 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import { Spinner } from "@/components/ui/spinner";
-import type { ChatMessage } from "@/lib/invoke";
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceLine,
+  TraceIcon,
+  TraceTitle,
+  TraceDescription,
+} from "@/components/ui/trace";
+import type { ChatMessage, MessagePart } from "@/lib/invoke";
 import { formatClock, splitCodeBlocks } from "./format";
 
 type MessageThreadProps = {
@@ -33,10 +43,7 @@ type MessageThreadProps = {
   waiting: boolean;
 };
 
-function MessageBody({ text, isUser }: { text: string; isUser: boolean }) {
-  if (isUser) {
-    return <p className="whitespace-pre-wrap">{text || "(tanpa teks)"}</p>;
-  }
+function TextBlocks({ text }: { text: string }) {
   const segments = splitCodeBlocks(text);
   return (
     <div className="flex flex-col gap-2">
@@ -49,13 +56,95 @@ function MessageBody({ text, isUser }: { text: string; isUser: boolean }) {
             <CodeBlockContent>{segment.content.trimEnd()}</CodeBlockContent>
           </CodeBlock>
         ) : (
-          segment.content.trim() && (
+          segment.content.trim() !== "" && (
             <p key={index} className="whitespace-pre-wrap">
               {segment.content}
             </p>
           )
         ),
       )}
+    </div>
+  );
+}
+
+function ReasoningBlock({ part }: { part: MessagePart }) {
+  return (
+    <Trace>
+      <TraceCollapsible>
+        <TraceCollapsibleTrigger>
+          <TraceLine>
+            <TraceIcon>
+              <BrainIcon />
+            </TraceIcon>
+            <TraceTitle>Thought</TraceTitle>
+          </TraceLine>
+        </TraceCollapsibleTrigger>
+        <TraceCollapsibleContent>
+          <p className="text-xs whitespace-pre-wrap">{part.text}</p>
+        </TraceCollapsibleContent>
+      </TraceCollapsible>
+    </Trace>
+  );
+}
+
+function ToolBlock({ part }: { part: MessagePart }) {
+  return (
+    <Trace>
+      <TraceCollapsible>
+        <TraceCollapsibleTrigger>
+          <TraceLine
+            status={
+              part.status === "error" ? "error" : part.status === "running" ? "running" : undefined
+            }
+          >
+            <TraceIcon>
+              <TerminalIcon />
+            </TraceIcon>
+            <TraceTitle>{part.name ?? "tool"}</TraceTitle>
+            {part.status && <TraceDescription>{part.status}</TraceDescription>}
+          </TraceLine>
+        </TraceCollapsibleTrigger>
+        <TraceCollapsibleContent>
+          <div className="flex flex-col gap-2">
+            {part.input && (
+              <CodeBlock size="sm">
+                <CodeBlockHeader>
+                  <CodeBlockTitle>input</CodeBlockTitle>
+                </CodeBlockHeader>
+                <CodeBlockContent>{part.input}</CodeBlockContent>
+              </CodeBlock>
+            )}
+            {part.output && (
+              <CodeBlock size="sm">
+                <CodeBlockHeader>
+                  <CodeBlockTitle>output</CodeBlockTitle>
+                </CodeBlockHeader>
+                <CodeBlockContent>{part.output}</CodeBlockContent>
+              </CodeBlock>
+            )}
+          </div>
+        </TraceCollapsibleContent>
+      </TraceCollapsible>
+    </Trace>
+  );
+}
+
+function MessageBody({ message }: { message: ChatMessage }) {
+  const parts = message.parts ?? [];
+  if (message.role === "user") {
+    const text = parts
+      .map((part) => part.text ?? "")
+      .filter(Boolean)
+      .join("\n\n");
+    return <p className="whitespace-pre-wrap">{text || "(tanpa teks)"}</p>;
+  }
+  return (
+    <div className="flex flex-col gap-2.5">
+      {parts.map((part, index) => {
+        if (part.kind === "reasoning") return <ReasoningBlock key={index} part={part} />;
+        if (part.kind === "tool") return <ToolBlock key={index} part={part} />;
+        return part.text ? <TextBlocks key={index} text={part.text} /> : null;
+      })}
     </div>
   );
 }
@@ -103,7 +192,7 @@ export function MessageThread({ messages, waiting }: MessageThreadProps) {
                         align={isUser ? "end" : "start"}
                       >
                         <BubbleContent>
-                          <MessageBody text={message.text} isUser={isUser} />
+                          <MessageBody message={message} />
                         </BubbleContent>
                       </Bubble>
                       <MessageFooter>

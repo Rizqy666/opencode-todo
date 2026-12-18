@@ -1,0 +1,174 @@
+use serde_json::Value;
+
+use crate::modules::chat::models::{ChatAgent, ChatMessage, ChatSession, MessagePart};
+
+fn as_i64(value: Option<&Value>) -> i64 {
+    value.and_then(|v| v.as_i64()).unwrap_or(0)
+}
+
+pub fn truncate_chars(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        text.to_string()
+    } else {
+        text.chars().take(max).collect::<String>() + "…"
+    }
+}
+
+pub fn parse_session(value: &Value) -> Option<ChatSession> {
+    let id = value.get("id")?.as_str()?.to_string();
+    let title = value
+        .get("title")
+        .and_then(|t| t.as_str())
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or("(tanpa judul)")
+        .to_string();
+    let agent = value
+        .get("agent")
+        .and_then(|a| a.as_str())
+        .map(|s| s.to_string());
+    let model = value.get("model").and_then(|m| {
+        let id = m.get("id")?.as_str()?;
+        let provider = m
+            .get("providerID")
+            .and_then(|p| p.as_str())
+            .unwrap_or_default();
+        Some(format!("{provider}/{id}"))
+    });
+    let time = value.get("time");
+    let created = as_i64(time.and_then(|t| t.get("created")));
+    let updated = time
+        .and_then(|t| t.get("updated"))
+        .map(|v| as_i64(Some(v)))
+        .filter(|v| *v > 0)
+        .unwrap_or(created);
+    Some(ChatSession {
+        id,
+        title,
+        agent,
+        model,
+        created_at: created,
+        updated_at: updated,
+        pinned: false,
+    })
+}
+
+pub fn parse_agent(value: &Value) -> Option<ChatAgent> {
+    let id = value.get("id")?.as_str()?.to_string();
+    let name = value
+        .get("name")
+        .and_then(|n| n.as_str())
+        .unwrap_or(&id)
+        .to_string();
+    let description = value
+        .get("description")
+        .and_then(|d| d.as_str())
+        .map(|s| s.to_string());
+    let mode = value
+        .get("mode")
+        .and_then(|m| m.as_str())
+        .map(|s| s.to_string());
+    let hidden = value
+        .get("hidden")
+        .and_then(|h| h.as_bool())
+        .unwrap_or(false);
+    Some(ChatAgent {
+        id,
+        name,
+        description,
+        mode,
+        hidden,
+    })
+}
+
+fn parse_parts(value: &Value) -> Vec<MessagePart> {
+    let Some(parts) = value.get("content").and_then(|c| c.as_array()) else {
+        return Vec::new();
+    };
+    parts.iter().filter_map(parse_part).collect()
+}
+
+fn parse_part(part: &Value) -> Option<MessagePart> {
+    let kind = part.get("type")?.as_str()?;
+    match kind {
+        "text" => Some(MessagePart {
+            kind: "text".to_string(),
+            text: part
+                .get("text")
+                .and_then(|t| t.as_str())
+                .map(|s| s.to_string()),
+            name: None,
+            status: None,
+            input: None,
+            output: None,
+        }),
+        "reasoning" => Some(MessagePart {
+            kind: "reasoning".to_string(),
+            text: part
+                .get("text")
+                .and_then(|t| t.as_str())
+                .map(|s| truncate_chars(s, 12_000)),
+            name: None,
+            status: None,
+            input: None,
+            output: None,
+        }),
+        "tool" => {
+            let state = part.get("state");
+            let status = state
+                .and_then(|s| s.get("status"))
+                .and_then(|s| s.as_str())
+                .map(|s| s.to_string());
+            let input = state
+                .and_then(|s| s.get("input"))
+                .map(|v| truncate_chars(&v.to_string(), 4_000));
+            let output = state
+                .and_then(|s| s.get("content"))
+                .and_then(|c| c.as_array())
+                .map(|items| {
+                    let text = items
+                        .iter()
+                        .filter_map(|item| item.get("text").and_then(|t| t.as_str()))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    truncate_chars(&text, 8_000)
+                });
+            Some(MessagePart {
+                kind: "tool".to_string(),
+                text: None,
+                name: part
+                    .get("name")
+                    .and_then(|n| n.as_str())
+                    .map(|s| s.to_string()),
+                status,
+                input,
+                output,
+            })
+        }
+        _ => None,
+    }
+}
+
+pub fn parse_message(value: &Value) -> Option<ChatMessage> {
+    let id = value.get("id")?.as_str()?.to_string();
+    let role = value.get("type")?.as_str()?.to_string();
+    let created_at = as_i64(value.get("time").and_then(|t| t.get("created")));
+    let mut parts = parse_parts(value);
+    if role == "user" || parts.is_empty() {
+        if let Some(text) = value.get("text").and_then(|t| t.as_str()) {
+            parts = vec![MessagePart {
+                kind: "text".to_string(),
+                text: Some(text.to_string()),
+                name: None,
+                status: None,
+                input: None,
+                output: None,
+            }];
+        }
+    }
+    Some(ChatMessage {
+        id,
+        role,
+        created_at,
+        parts,
+    })
+}
