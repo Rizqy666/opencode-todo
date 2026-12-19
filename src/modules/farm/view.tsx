@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { farmLogTail, farmRestartRunner, getFarmStatus, type FarmStatus } from "@/lib/invoke";
+import { isFarmStalled } from "@/lib/farm";
 import { notify } from "@/lib/notify";
 import { useAppSettings } from "@/lib/settings";
 
@@ -57,9 +58,7 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
   const [logLoading, setLogLoading] = useState(false);
   const stalledRef = useRef(false);
   const settings = useAppSettings();
-  const stalled = Boolean(
-    status && (!status.runner?.running || (status.lastIngestAgeSeconds ?? 0) > 600),
-  );
+  const stalled = Boolean(status && isFarmStalled(status));
 
   const load = useCallback(
     async (quiet = false) => {
@@ -67,7 +66,7 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
       try {
         const next = await getFarmStatus();
         setStatus(next);
-        const isStalled = !next.runner?.running || (next.lastIngestAgeSeconds ?? 0) > 600;
+        const isStalled = isFarmStalled(next);
         if (isStalled && !stalledRef.current) {
           void notify(
             "Farm stagnan",

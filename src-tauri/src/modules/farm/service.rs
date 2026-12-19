@@ -57,7 +57,7 @@ fn count_guard(path: &std::path::Path) -> usize {
         .unwrap_or(0)
 }
 
-fn last_ingest_age(app: &tauri::AppHandle) -> Option<i64> {
+fn ingest_line_age(app: &tauri::AppHandle) -> Option<i64> {
     let paths = AppPaths::resolve(app).ok()?;
     let log_path = paths
         .home
@@ -73,6 +73,25 @@ fn last_ingest_age(app: &tauri::AppHandle) -> Option<i64> {
         return Some((chrono::Utc::now() - parsed.with_timezone(&chrono::Utc)).num_seconds());
     }
     None
+}
+
+fn file_age_seconds(path: &std::path::Path) -> Option<i64> {
+    let modified = fs::metadata(path).ok()?.modified().ok()?;
+    let stamp: chrono::DateTime<chrono::Utc> = modified.into();
+    Some((chrono::Utc::now() - stamp).num_seconds().max(0))
+}
+
+fn newest_age(candidates: [Option<i64>; 3]) -> Option<i64> {
+    candidates.into_iter().flatten().min()
+}
+
+fn last_ingest_age(app: &tauri::AppHandle) -> Option<i64> {
+    let paths = AppPaths::resolve(app).ok()?;
+    newest_age([
+        ingest_line_age(app),
+        file_age_seconds(&paths.pool_file),
+        file_age_seconds(&paths.harvest_file),
+    ])
 }
 
 fn parse_runner(path: &std::path::Path) -> Option<(RunnerInfo, Option<i64>)> {
@@ -154,14 +173,16 @@ pub async fn restart_runner() -> RestartResult {
     const SCRIPT: &str = r#"$ErrorActionPreference='SilentlyContinue'
 $task = Get-ScheduledTask -TaskName 'opencode-hop-farm-runner'
 if (-not $task) { Write-Error 'task opencode-hop-farm-runner tidak ditemukan'; exit 1 }
+$targets = @()
 $json = Join-Path $env:USERPROFILE '.opencode-registrar/farm-runner.json'
 if (Test-Path $json) {
   $j = Get-Content $json -Raw | ConvertFrom-Json
-  if ($j.pid) { Stop-Process -Id $j.pid -Force }
-  foreach ($s in $j.slots) { if ($s.pid) { Stop-Process -Id $s.pid -Force } }
+  if ($j.pid) { $targets += [int]$j.pid }
+  foreach ($s in $j.slots) { if ($s.pid) { $targets += [int]$s.pid } }
 }
 $pidFile = Join-Path $env:USERPROFILE '.opencode-registrar/farm-runner.pid'
-if (Test-Path $pidFile) { $p = Get-Content $pidFile; if ($p) { Stop-Process -Id $p -Force } }
+if (Test-Path $pidFile) { $p = Get-Content $pidFile | Select-Object -First 1; if ($p) { $targets += [int]$p } }
+foreach ($target in ($targets | Select-Object -Unique)) { & taskkill /PID $target /T /F | Out-Null }
 Start-Sleep -Seconds 1
 Start-ScheduledTask -TaskName 'opencode-hop-farm-runner'
 Start-Sleep -Seconds 2
@@ -215,5 +236,12 @@ mod tests {
         assert_eq!(count_lines(&file), 3);
         assert_eq!(count_prefix(&file, "thk"), 2);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn newest_age_picks_most_recent_signal() {
+        assert_eq!(newest_age([None, None, None]), None);
+        assert_eq!(newest_age([Some(900), None, Some(30)]), Some(30));
+        assert_eq!(newest_age([Some(1200), Some(700), None]), Some(700));
     }
 }
