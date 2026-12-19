@@ -483,57 +483,74 @@ function isSkipped(node: Node): boolean {
   return false;
 }
 
-const textOriginals = new WeakMap<Text, string>();
-const attrOriginals = new WeakMap<Element, Map<string, string>>();
+type TranslatedEntry = { original: string; translated: string };
+
+const textState = new WeakMap<Text, TranslatedEntry>();
+const attrState = new WeakMap<Element, Map<string, TranslatedEntry>>();
 const ATTRS = ["placeholder", "title", "aria-label"] as const;
 
-function translateTextNode(node: Text, locale: Language) {
-  const stored = textOriginals.get(node);
-  if (stored === undefined) {
-    textOriginals.set(node, node.textContent ?? "");
-  }
-  const original = textOriginals.get(node) ?? "";
-  if (locale !== "en") {
-    if (node.textContent !== original) node.textContent = original;
+function applyText(node: Text, locale: Language) {
+  const state = textState.get(node);
+  const current = node.textContent ?? "";
+  if (locale === "id") {
+    if (state && current === state.translated && current !== state.original) {
+      node.textContent = state.original;
+    }
+    textState.delete(node);
     return;
   }
-  const trimmed = original.trim();
-  const hit = EN_PHRASES[trimmed];
-  if (hit) {
-    const next = original.replace(trimmed, hit);
-    if (node.textContent !== next) node.textContent = next;
+  if (state && current === state.translated) {
+    return;
   }
+  const trimmed = current.trim();
+  const hit = EN_PHRASES[trimmed];
+  if (!hit) {
+    textState.delete(node);
+    return;
+  }
+  const translated = current.replace(trimmed, hit);
+  if (translated === current) return;
+  textState.set(node, { original: current, translated });
+  node.textContent = translated;
 }
 
-function translateElementAttrs(el: Element, locale: Language) {
-  let map = attrOriginals.get(el);
-  if (!map) {
-    map = new Map();
-    attrOriginals.set(el, map);
-  }
+function applyAttrs(el: Element, locale: Language) {
+  let map = attrState.get(el);
   for (const attr of ATTRS) {
     const current = el.getAttribute(attr);
     if (current === null) continue;
-    if (!map.has(attr)) map.set(attr, current);
-    const original = map.get(attr) ?? "";
-    if (locale === "en") {
-      const hit = EN_PHRASES[original.trim()];
-      if (hit) el.setAttribute(attr, hit);
-    } else if (current !== original) {
-      el.setAttribute(attr, original);
+    const state = map?.get(attr);
+    if (locale === "id") {
+      if (state && current === state.translated && current !== state.original) {
+        el.setAttribute(attr, state.original);
+      }
+      map?.delete(attr);
+      continue;
     }
+    if (state && current === state.translated) continue;
+    const hit = EN_PHRASES[current.trim()];
+    if (!hit) {
+      map?.delete(attr);
+      continue;
+    }
+    if (!map) {
+      map = new Map();
+      attrState.set(el, map);
+    }
+    map.set(attr, { original: current, translated: hit });
+    el.setAttribute(attr, hit);
   }
 }
 
 function walk(root: Node, locale: Language) {
   if (root.nodeType === Node.TEXT_NODE) {
-    if (!isSkipped(root)) translateTextNode(root as Text, locale);
+    if (!isSkipped(root)) applyText(root as Text, locale);
     return;
   }
   if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return;
   if (root instanceof Element) {
     if (isSkipped(root)) return;
-    translateElementAttrs(root, locale);
+    applyAttrs(root, locale);
   }
   for (const child of Array.from(root.childNodes)) walk(child, locale);
 }
@@ -550,18 +567,13 @@ export function applyDomTranslation(locale: Language) {
     }
   };
   run(document.body);
+  if (locale === "id") return () => {};
   const observer = new MutationObserver((mutations) => {
     if (applying) return;
     for (const mutation of mutations) {
       if (mutation.type === "characterData") {
         const parent = mutation.target.parentElement;
-        if (parent && !isSkipped(parent)) {
-          if (!textOriginals.has(mutation.target as Text)) {
-            textOriginals.set(mutation.target as Text, mutation.target.textContent ?? "");
-          }
-          if (locale === "id") continue;
-          run(mutation.target.parentNode ?? mutation.target);
-        }
+        if (parent && !isSkipped(parent)) run(mutation.target.parentNode ?? mutation.target);
       } else if (mutation.type === "childList") {
         for (const added of Array.from(mutation.addedNodes)) run(added);
       } else if (mutation.type === "attributes" && mutation.target instanceof Element) {

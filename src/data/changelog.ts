@@ -2,6 +2,13 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.5.4",
+    date: "19 Des 2026",
+    changes: [
+      "Fix judul & isi chat tidak mengikuti sesi yang diklik: penerjemah DOM otomatis (i18n) tidak lagi memulihkan teks lama saat teks React berubah/atribut title berubah; state terjemahan kini hanya menyimpan teks yang benar-benar diterjemahkan dan observer nonaktif saat bahasa Indonesia.",
+    ],
+  },
+  {
     version: "0.5.3",
     date: "19 Des 2026",
     changes: [

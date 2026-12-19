@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.4 - 19 Des 2026
+
+- Fix judul & isi chat tidak mengikuti sesi yang diklik: penerjemah DOM otomatis (i18n) tidak lagi memulihkan teks lama saat teks React berubah/atribut title berubah; state terjemahan kini hanya menyimpan teks yang benar-benar diterjemahkan dan observer nonaktif saat bahasa Indonesia.
+
 ## v0.5.3 - 19 Des 2026
 
 - Kelola ruang kerja: dialog baru (ikon gear di samping tombol + ruang kerja) untuk ubah nama/folder dan hapus workspace (dengan konfirmasi; sesi & tugas tidak ikut terhapus).
