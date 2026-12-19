@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.0 - 20 Des 2026
+
+- Modul Ekstensi tab Paket: paket bawaan siap pasang (Caveman, Ponytail, Hemat Token, Audit Aman, Berpikir Jelas) yang otomatis mengunduh skill dari skills.sh dan mendaftarkan MCP yang belum ada, plus pembuat paket custom (skill terinstal, cari skills.sh, MCP, plugin), duplikat, edit, hapus dengan konfirmasi, dan tombol paket di Preset development (Lanjutan workspace & Pengaturan).
+
 ## v0.6.1 - 20 Des 2026
 
 - Fix watchdog farm di app tidak pernah jalan saat runner hang: umur ingest terakhir kini fallback ke mtime tjk-pool.txt / file harvest kalau log runner (yang ditimpa tiap restart) belum punya baris INGEST; nilai null dianggap stalled; heartbeat runner yang beku >60 detik juga dihitung stalled.

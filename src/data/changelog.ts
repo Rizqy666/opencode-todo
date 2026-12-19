@@ -2,6 +2,13 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.0",
+    date: "20 Des 2026",
+    changes: [
+      "Modul Ekstensi tab Paket: paket bawaan siap pasang (Caveman, Ponytail, Hemat Token, Audit Aman, Berpikir Jelas) yang otomatis mengunduh skill dari skills.sh dan mendaftarkan MCP yang belum ada, plus pembuat paket custom (skill terinstal, cari skills.sh, MCP, plugin), duplikat, edit, hapus dengan konfirmasi, dan tombol paket di Preset development (Lanjutan workspace & Pengaturan).",
+    ],
+  },
+  {
     version: "0.6.1",
     date: "20 Des 2026",
     changes: [
