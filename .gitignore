@@ -8,3 +8,5 @@ src-tauri/gen/
 .DS_Store
 SHA256SUMS.txt
 latest.json
+opencode.json
+opencode.json.bak-*
