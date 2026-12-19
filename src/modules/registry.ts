@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from "react";
 import {
   Activity,
+  CalendarClock,
   LayoutDashboard,
   ListTodo,
   MessageSquare,
@@ -14,6 +15,7 @@ const OverviewView = lazy(() => import("./overview/view"));
 const ChatView = lazy(() => import("./chat/view"));
 const TodoView = lazy(() => import("./todo/view"));
 const MonitorView = lazy(() => import("./monitor/view"));
+const CronView = lazy(() => import("./cron/view"));
 const ExtensionsView = lazy(() => import("./extensions/view"));
 const SettingsView = lazy(() => import("./settings/view"));
 const LogsView = lazy(() => import("./logs/view"));
@@ -31,6 +33,7 @@ export const modules: ModuleManifest[] = [
   { id: "chat", label: "Chat", group: "Utama", icon: MessageSquare, view: ChatView },
   { id: "todo", label: "Tugas", group: "Utama", icon: ListTodo, view: TodoView },
   { id: "monitor", label: "Pemantauan", group: "Pemantauan", icon: Activity, view: MonitorView },
+  { id: "cron", label: "Jadwal & Cron", group: "Pemantauan", icon: CalendarClock, view: CronView },
   { id: "extensions", label: "Ekstensi", group: "Sistem", icon: Puzzle, view: ExtensionsView },
   { id: "logs", label: "Log", group: "Sistem", icon: ScrollText, view: LogsView },
   { id: "settings", label: "Pengaturan", group: "Sistem", icon: SettingsIcon, view: SettingsView },

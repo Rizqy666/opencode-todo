@@ -202,6 +202,7 @@ export async function applyDevPreset(tier: PresetTier): Promise<PresetApplyResul
       mcp: installedMcp,
       skills: installedSkills,
       plugins,
+      memoryProjects: [],
     },
     messages,
   };

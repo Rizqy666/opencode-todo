@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.0 - 19 Des 2026
+
+- Modul baru Jadwal & Cron (sidebar Pemantauan): daftar scheduled task Windows non-Microsoft (state Running/Ready/Disabled, jadwal + interval, run terakhir + hasil, run berikutnya + countdown, command), tombol Jalankan dengan konfirmasi, auto-refresh 10 detik, dan panel Log cron (membaca ~/.oci/cron.log & ~/.oci/night-apply.log).
+- Link memori codebase antar sesi/workspace: di dialog Lanjutan workspace pilih project terindeks codebase-memory-mcp; saat sesi pertama kali mengirim pesan, app menyuntikkan synthetic context agar agent bisa membaca index project lain lewat MCP (list_projects/search_graph project=...).
+
 ## v0.5.4 - 19 Des 2026
 
 - Fix judul & isi chat tidak mengikuti sesi yang diklik: penerjemah DOM otomatis (i18n) tidak lagi memulihkan teks lama saat teks React berubah/atribut title berubah; state terjemahan kini hanya menyimpan teks yang benar-benar diterjemahkan dan observer nonaktif saat bahasa Indonesia.

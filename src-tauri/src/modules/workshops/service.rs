@@ -11,6 +11,7 @@ pub struct WorkshopAdvanced {
     pub mcp: Vec<String>,
     pub skills: Vec<String>,
     pub plugins: Vec<String>,
+    pub memory_projects: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -41,13 +42,15 @@ fn normalize_advanced(input: Option<WorkshopAdvanced>) -> Option<WorkshopAdvance
     let mcp = clean_list(&value.mcp);
     let skills = clean_list(&value.skills);
     let plugins = clean_list(&value.plugins);
-    if mcp.is_empty() && skills.is_empty() && plugins.is_empty() {
+    let memory_projects = clean_list(&value.memory_projects);
+    if mcp.is_empty() && skills.is_empty() && plugins.is_empty() && memory_projects.is_empty() {
         None
     } else {
         Some(WorkshopAdvanced {
             mcp,
             skills,
             plugins,
+            memory_projects,
         })
     }
 }
@@ -209,6 +212,7 @@ mod tests {
             mcp: vec![" mcp-a ".to_string(), "mcp-a".to_string(), "".to_string()],
             skills: vec!["skill-x".to_string()],
             plugins: vec![],
+            memory_projects: vec!["project-a".to_string()],
         };
         let created = add(&conn, "demo", &dir, Some(advanced)).unwrap();
         let stored = created.advanced.expect("advanced tersimpan");

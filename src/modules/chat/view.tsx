@@ -58,6 +58,7 @@ import {
   chatRevert,
   chatSend,
   chatSetAgent,
+  chatSynthetic,
   chatSetModel,
   chatTrashList,
   chatTrashPurge,
@@ -545,6 +546,19 @@ export default function ChatView() {
       } else if (slash) {
         await chatCommand(sessionId, slash[1], slash[2] ?? "", files, delivery, skills);
       } else {
+        const linked = activeWorkshop?.advanced?.memoryProjects ?? [];
+        if (linked.length > 0) {
+          const signature = linked.join(",");
+          const memoKey = `opencode-todo.chat.memory.${sessionId}`;
+          if (localStorage.getItem(memoKey) !== signature) {
+            await chatSynthetic(
+              sessionId,
+              `Konteks memori codebase: project terindeks yang ditautkan ke workspace ini: ${linked.join(", ")}. Gunakan MCP codebase-memory-mcp (list_projects, search_graph dengan parameter project, get_code_snippet, trace_path, query_graph) untuk membaca index project tersebut saat relevan.`,
+              "Memori codebase terkait",
+            ).catch(() => {});
+            localStorage.setItem(memoKey, signature);
+          }
+        }
         await chatSend(sessionId, text, files, delivery, skills);
       }
       if (delivery === "queue") {
@@ -1232,6 +1246,7 @@ export default function ChatView() {
           mcp: settings.defaultMcp,
           skills: settings.defaultSkills,
           plugins: settings.defaultPlugins,
+          memoryProjects: [],
         }}
         onCreate={addWorkshop}
       />

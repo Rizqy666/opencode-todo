@@ -361,6 +361,35 @@ pub async fn run_command(
     Ok(())
 }
 
+pub async fn send_synthetic(
+    app: &tauri::AppHandle,
+    session_id: &str,
+    text: &str,
+    description: Option<String>,
+) -> Result<(), AppError> {
+    validate_session_id(session_id)?;
+    let trimmed = text.trim();
+    if trimmed.is_empty() || trimmed.chars().count() > 8_000 {
+        return Err(AppError::Invalid("teks synthetic tidak valid".to_string()));
+    }
+    let mut body = serde_json::Map::new();
+    body.insert("text".to_string(), json!(trimmed));
+    body.insert("resume".to_string(), json!(false));
+    if let Some(description) = description.filter(|d| !d.trim().is_empty()) {
+        body.insert(
+            "description".to_string(),
+            json!(crate::modules::chat::parse::truncate_chars(
+                description.trim(),
+                120
+            )),
+        );
+    }
+    let client = hop_client(app)?;
+    let path = format!("/api/session/{session_id}/synthetic");
+    client.post_json(&path, &Value::Object(body)).await?;
+    Ok(())
+}
+
 pub async fn list_permissions(
     app: &tauri::AppHandle,
     session_id: &str,

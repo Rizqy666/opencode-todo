@@ -120,6 +120,16 @@ pub async fn chat_command(
 }
 
 #[tauri::command]
+pub async fn chat_synthetic(
+    app: AppHandle,
+    session_id: String,
+    text: String,
+    description: Option<String>,
+) -> Result<(), AppError> {
+    service::send_synthetic(&app, &session_id, &text, description).await
+}
+
+#[tauri::command]
 pub async fn chat_permissions(
     app: AppHandle,
     session_id: String,

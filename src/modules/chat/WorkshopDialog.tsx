@@ -16,7 +16,12 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { pickFolder } from "@/lib/dialog";
-import { getExtensionsStatus, type ExtensionsStatus, type WorkshopAdvanced } from "@/lib/invoke";
+import {
+  getExtensionsStatus,
+  memoryProjects,
+  type ExtensionsStatus,
+  type WorkshopAdvanced,
+} from "@/lib/invoke";
 import { cn } from "@/lib/utils";
 
 type WorkshopDialogProps = {
@@ -34,6 +39,7 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [advanced, setAdvanced] = useState<WorkshopAdvanced>(defaults);
   const [extensions, setExtensions] = useState<ExtensionsStatus | null>(null);
+  const [memoryOptions, setMemoryOptions] = useState<string[]>([]);
   const defaultsRef = useRef(defaults);
 
   useEffect(() => {
@@ -48,11 +54,15 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
         mcp: [...current.mcp],
         skills: [...current.skills],
         plugins: [...current.plugins],
+        memoryProjects: [...(current.memoryProjects ?? [])],
       });
       setShowAdvanced(false);
       setError(null);
       getExtensionsStatus()
         .then(setExtensions)
+        .catch(() => {});
+      memoryProjects()
+        .then((items) => setMemoryOptions(items.map((item) => item.name)))
         .catch(() => {});
     }, 0);
     return () => window.clearTimeout(timer);
@@ -64,13 +74,18 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
     setBusy(true);
     setError(null);
     try {
+      const memory = advanced.memoryProjects ?? [];
       const hasAdvanced =
-        advanced.mcp.length > 0 || advanced.skills.length > 0 || advanced.plugins.length > 0;
+        advanced.mcp.length > 0 ||
+        advanced.skills.length > 0 ||
+        advanced.plugins.length > 0 ||
+        memory.length > 0;
       const cleaned: WorkshopAdvanced | null = hasAdvanced
         ? {
             mcp: advanced.mcp.map((item) => item.trim()).filter(Boolean),
             skills: advanced.skills.map((item) => item.trim()).filter(Boolean),
             plugins: advanced.plugins.map((item) => item.trim()).filter(Boolean),
+            memoryProjects: memory.map((item) => item.trim()).filter(Boolean),
           }
         : null;
       await onCreate(name.trim(), path.trim(), cleaned);
@@ -185,6 +200,15 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
                   options={pluginOptions}
                   value={advanced.plugins}
                   onChange={(plugins) => setAdvanced((prev) => ({ ...prev, plugins }))}
+                />
+                <MultiSelectField
+                  label="Memori codebase (link sesi lain)"
+                  description="Project terindeks codebase-memory-mcp yang boleh dibaca sesi di workspace ini."
+                  options={memoryOptions}
+                  value={advanced.memoryProjects ?? []}
+                  onChange={(memoryProjects) =>
+                    setAdvanced((prev) => ({ ...prev, memoryProjects }))
+                  }
                 />
               </div>
             )}

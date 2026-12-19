@@ -336,6 +336,7 @@ export type WorkshopAdvanced = {
   mcp: string[];
   skills: string[];
   plugins: string[];
+  memoryProjects: string[];
 };
 
 export type Workshop = {
@@ -719,4 +720,61 @@ export function importSkillFile(path: string): Promise<string> {
 
 export function importConfigFile(path: string, kind: "mcp" | "plugins"): Promise<string[]> {
   return invoke<string[]>("extensions_import_config", { path, kind });
+}
+
+export function chatSynthetic(
+  sessionId: string,
+  text: string,
+  description?: string,
+): Promise<void> {
+  return invoke<void>("chat_synthetic", { sessionId, text, description });
+}
+
+export type CronAction = {
+  execute: string | null;
+  arguments: string | null;
+  workingDirectory: string | null;
+};
+
+export type CronTrigger = {
+  kind: string | null;
+  startBoundary: string | null;
+  enabled: boolean | null;
+  interval: string | null;
+  duration: string | null;
+};
+
+export type CronTask = {
+  name: string;
+  path: string;
+  state: string;
+  description: string | null;
+  actions: CronAction[];
+  triggers: CronTrigger[];
+  lastRunTime: string | null;
+  nextRunTime: string | null;
+  lastTaskResult: number | null;
+  missedRuns: number | null;
+};
+
+export function cronList(): Promise<CronTask[]> {
+  return invoke<CronTask[]>("cron_list");
+}
+
+export function cronRun(name: string, path: string): Promise<string> {
+  return invoke<string>("cron_run", { name, path });
+}
+
+export function cronLogTail(source = "cron", lines = 150): Promise<string[]> {
+  return invoke<string[]>("cron_log_tail", { source, lines });
+}
+
+export type MemoryProject = {
+  name: string;
+  rootPath: string;
+  branch: string | null;
+};
+
+export function memoryProjects(): Promise<MemoryProject[]> {
+  return invoke<MemoryProject[]>("memory_projects");
 }
