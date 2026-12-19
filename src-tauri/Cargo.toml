@@ -1,6 +1,6 @@
 [package]
 name = "opencode-todo"
-version = "0.6.0"
+version = "0.6.1"
 description = "Desktop modular opencode-hop"
 edition = "2021"
 

@@ -2,6 +2,15 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.6.1",
+    date: "20 Des 2026",
+    changes: [
+      "Fix watchdog farm di app tidak pernah jalan saat runner hang: umur ingest terakhir kini fallback ke mtime tjk-pool.txt / file harvest kalau log runner (yang ditimpa tiap restart) belum punya baris INGEST; nilai null dianggap stalled; heartbeat runner yang beku >60 detik juga dihitung stalled.",
+      "Restart runner dari app sekarang memakai taskkill /T sehingga child Chrome yatim ikut mati.",
+      "Helper farm: runner membunuh worker yang tidak menulis output 5 menit (security check macet) lalu retry otomatis; watchdog scheduled task (tiap 5 menit) restart runner kalau pool/harvest/log run tidak bergerak >=15 menit.",
+    ],
+  },
+  {
     version: "0.6.0",
     date: "19 Des 2026",
     changes: [

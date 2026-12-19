@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.1 - 20 Des 2026
+
+- Fix watchdog farm di app tidak pernah jalan saat runner hang: umur ingest terakhir kini fallback ke mtime tjk-pool.txt / file harvest kalau log runner (yang ditimpa tiap restart) belum punya baris INGEST; nilai null dianggap stalled; heartbeat runner yang beku >60 detik juga dihitung stalled.
+- Restart runner dari app sekarang memakai taskkill /T sehingga child Chrome yatim ikut mati.
+- Helper farm: runner membunuh worker yang tidak menulis output 5 menit (security check macet) lalu retry otomatis; watchdog scheduled task (tiap 5 menit) restart runner kalau pool/harvest/log run tidak bergerak >=15 menit.
+
 ## v0.6.0 - 19 Des 2026
 
 - Modul baru Jadwal & Cron (sidebar Pemantauan): daftar scheduled task Windows non-Microsoft (state Running/Ready/Disabled, jadwal + interval, run terakhir + hasil, run berikutnya + countdown, command), tombol Jalankan dengan konfirmasi, auto-refresh 10 detik, dan panel Log cron (membaca ~/.oci/cron.log & ~/.oci/night-apply.log).
