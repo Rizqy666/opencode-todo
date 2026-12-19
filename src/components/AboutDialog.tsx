@@ -67,7 +67,7 @@ type AboutDialogProps = {
 };
 
 export function AboutDialog({ open, onClose }: AboutDialogProps) {
-  const [version, setVersion] = useState("0.7.2");
+  const [version, setVersion] = useState("0.7.3");
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [importOpen, setImportOpen] = useState(false);

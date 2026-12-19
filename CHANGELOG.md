@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.3 - 20 Des 2026
+
+- Preset development (Easy–Superadvance) tetap single-select (hanya satu aktif), sedangkan Paket skill (Caveman, Ponytail, Hemat Token, Berpikir Jelas, custom) kini multi-select seperti MCP/skill/plugin — bisa dicentang beberapa sekaligus dan digabung. Workspace advanced menyimpan daftar bundles; skill paket otomatis ikut terkirim ke prompt chat dan MCP/plugin paket ikut ditulis ke opencode.json project. Pengaturan → Default ruang kerja menyimpan defaultBundles; paket custom tetap dibuat di Ekstensi → Paket.
+
 ## v0.7.2 - 20 Des 2026
 
 - i18n Inggris diperluas ke seluruh halaman (Chat, Tugas, Pemantauan, Jadwal & Cron, Ekstensi & Paket, Farm, Pool, Layanan, Log, Pengaturan, Tentang): ~240 frasa baru, kamus dipecah per area di src/lib/phrases/en-*.ts, plus pola dinamis (waktu relatif, interval, toast, dialog konfirmasi, nama task/paket/sesi) ikut diterjemahkan; test i18n naik jadi 15.
