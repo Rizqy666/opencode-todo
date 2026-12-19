@@ -6,3 +6,4 @@ src-tauri/gen/
 .env
 .env.*
 .DS_Store
+SHA256SUMS.txt
