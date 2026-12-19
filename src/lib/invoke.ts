@@ -137,6 +137,7 @@ export type ChatSession = {
   tokensInput: number;
   tokensOutput: number;
   tokensCacheRead: number;
+  detached: boolean;
 };
 
 export type ChatAgent = {
@@ -358,6 +359,19 @@ export function workshopAdd(
 
 export function workshopApplyConfig(id: string): Promise<string> {
   return invoke<string>("workshop_apply_config", { id });
+}
+
+export function workshopUpdate(
+  id: string,
+  name: string,
+  path: string,
+  advanced?: WorkshopAdvanced | null,
+): Promise<Workshop> {
+  return invoke<Workshop>("workshop_update", { id, name, path, advanced: advanced ?? null });
+}
+
+export function chatDetach(sessionId: string, detached: boolean): Promise<void> {
+  return invoke<void>("chat_detach", { sessionId, detached });
 }
 
 export function workshopRemove(id: string): Promise<void> {

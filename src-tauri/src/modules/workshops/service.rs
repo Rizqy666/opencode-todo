@@ -139,6 +139,56 @@ pub fn add(
     })
 }
 
+pub fn update(
+    conn: &Connection,
+    id: &str,
+    name: &str,
+    path: &str,
+    advanced: Option<WorkshopAdvanced>,
+) -> Result<Workshop, AppError> {
+    let name = name.trim();
+    let path = path.trim();
+    if name.is_empty() || name.chars().count() > 80 {
+        return Err(AppError::Invalid("nama workspace wajib diisi".to_string()));
+    }
+    if path.is_empty() || !std::path::Path::new(path).is_dir() {
+        return Err(AppError::Invalid(format!(
+            "folder workspace tidak ditemukan: {path}"
+        )));
+    }
+    let advanced = normalize_advanced(advanced);
+    let advanced_json = advanced
+        .as_ref()
+        .map(|value| serde_json::to_string(value).unwrap_or_default());
+    let duplicate: Option<String> = conn
+        .query_row(
+            "SELECT id FROM workshops WHERE path = ?1 AND id <> ?2",
+            params![path, id],
+            |row| row.get(0),
+        )
+        .ok();
+    if duplicate.is_some() {
+        return Err(AppError::Invalid(format!(
+            "path sudah dipakai workspace lain: {path}"
+        )));
+    }
+    let changed = conn
+        .execute(
+            "UPDATE workshops SET name = ?1, path = ?2, advanced = ?3 WHERE id = ?4",
+            params![name, path, advanced_json, id],
+        )
+        .map_err(|e| AppError::Io(e.to_string()))?;
+    if changed == 0 {
+        return Err(AppError::Invalid("workspace tidak ditemukan".to_string()));
+    }
+    Ok(Workshop {
+        id: id.to_string(),
+        name: name.to_string(),
+        path: path.to_string(),
+        advanced,
+    })
+}
+
 pub fn remove(conn: &Connection, id: &str) -> Result<(), AppError> {
     conn.execute("DELETE FROM workshops WHERE id = ?1", [id])
         .map_err(|e| AppError::Io(e.to_string()))?;

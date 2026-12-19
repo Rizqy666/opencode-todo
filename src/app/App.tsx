@@ -29,7 +29,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { Toaster } from "@/components/ui/toast";
+import { toast, Toaster } from "@/components/ui/toast";
 import appIcon from "@/assets/app-icon.svg";
 import {
   backupDaily,
@@ -76,6 +76,37 @@ export default function App() {
     }, 500);
     return () => window.clearTimeout(timer);
   }, [settings]);
+
+  useEffect(() => {
+    if (!isTauri() || !settings.autoRestartFarm) return undefined;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const farm = await getFarmStatus();
+        const stalled = !farm.runner?.running || (farm.lastIngestAgeSeconds ?? 0) > 600;
+        if (!stalled) return;
+        const lastAuto = Number(localStorage.getItem("opencode-todo.farm.lastAutoRestart") ?? "0");
+        if (Date.now() - lastAuto < 5 * 60 * 1000) return;
+        localStorage.setItem("opencode-todo.farm.lastAutoRestart", String(Date.now()));
+        const result = await farmRestartRunner();
+        if (cancelled) return;
+        toast.add({
+          title: result.ok ? "Farm direstart otomatis" : "Auto-restart farm gagal",
+          description: result.message,
+          type: result.ok ? "success" : "error",
+        });
+      } catch {
+        // abaikan error sementara
+      }
+    };
+    const initial = window.setTimeout(() => void check(), 15000);
+    const timer = window.setInterval(() => void check(), 60_000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
+  }, [settings.autoRestartFarm]);
 
   useEffect(() => {
     const onNavigate = (event: Event) => {

@@ -8,7 +8,7 @@ use crate::modules::chat::models::{
     ChatAgent, ChatSession, CommandInfo, ContextUsage, FileAttachmentInput, FormInfo, InboxItem,
     MessagePage, ModelOption, PermissionRequest,
 };
-use crate::modules::chat::{ops, pinned, service, trash};
+use crate::modules::chat::{detach, ops, pinned, service, trash};
 
 fn pinned_set(app: &AppHandle) -> HashSet<String> {
     let state = app.state::<AppState>();
@@ -25,6 +25,12 @@ fn trash_set(app: &AppHandle) -> HashSet<String> {
     trash::ids(&conn)
 }
 
+fn detached_set(app: &AppHandle) -> HashSet<String> {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    detach::ids(&conn)
+}
+
 #[tauri::command]
 pub async fn chat_list_sessions(
     app: AppHandle,
@@ -33,11 +39,13 @@ pub async fn chat_list_sessions(
     let sessions = service::list_sessions(&app, search).await?;
     let pinned_ids = pinned_set(&app);
     let trashed = trash_set(&app);
+    let detached = detached_set(&app);
     Ok(sessions
         .into_iter()
         .filter(|session| !trashed.contains(&session.id))
         .map(|mut session| {
             session.pinned = pinned_ids.contains(&session.id);
+            session.detached = detached.contains(&session.id);
             session
         })
         .collect())
@@ -225,7 +233,19 @@ pub async fn chat_move_session(
     session_id: String,
     directory: String,
 ) -> Result<(), AppError> {
-    service::move_session(&app, &session_id, &directory).await
+    service::move_session(&app, &session_id, &directory).await?;
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    let _ = detach::set(&conn, &session_id, false);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn chat_detach(app: AppHandle, session_id: String, detached: bool) -> Result<(), AppError> {
+    service::validate_session_id(&session_id)?;
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    detach::set(&conn, &session_id, detached)
 }
 
 #[tauri::command]
@@ -266,11 +286,13 @@ pub async fn chat_trash_list(app: AppHandle) -> Result<Vec<ChatSession>, AppErro
     let sessions = service::list_sessions(&app, None).await?;
     let pinned_ids = pinned_set(&app);
     let trashed = trash_set(&app);
+    let detached = detached_set(&app);
     let mut items: Vec<ChatSession> = sessions
         .into_iter()
         .filter(|session| trashed.contains(&session.id))
         .map(|mut session| {
             session.pinned = pinned_ids.contains(&session.id);
+            session.detached = detached.contains(&session.id);
             session
         })
         .collect();

@@ -1,0 +1,51 @@
+{
+  "mcp": {
+    "codebase-memory-mcp": {
+      "command": [
+        "C:/Users/Bian/AppData/Local/Programs/codebase-memory-mcp/codebase-memory-mcp.exe"
+      ],
+      "type": "local"
+    },
+    "craft-anything": {
+      "command": [
+        "C:/Program Files/Craft Anything/craft-anything-cli.exe",
+        "mcp"
+      ],
+      "enabled": true,
+      "type": "local"
+    }
+  },
+  "plugins": [
+    {
+      "options": {
+        "cooldownMinutes": 65,
+        "errorPatterns": [
+          "rate limit",
+          "rate-limit",
+          "rate_limit",
+          "ratelimit",
+          "too many requests",
+          "quota",
+          "usage limit",
+          "limit reached",
+          "daily limit",
+          "insufficient",
+          "allowance",
+          "free allowance",
+          "add balance",
+          "get a pass"
+        ],
+        "maxRotationsPerSession": 200,
+        "providers": [
+          "opencode",
+          "tokenharbor"
+        ],
+        "statuses": [
+          429,
+          402
+        ]
+      },
+      "package": "D:/Software/AI/opencode-multi-account/v2"
+    }
+  ]
+}

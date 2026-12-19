@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronDownIcon } from "lucide-react";
 
 import { DevPresetBar } from "@/components/DevPresetBar";
@@ -34,14 +34,20 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [advanced, setAdvanced] = useState<WorkshopAdvanced>(defaults);
   const [extensions, setExtensions] = useState<ExtensionsStatus | null>(null);
+  const defaultsRef = useRef(defaults);
+
+  useEffect(() => {
+    defaultsRef.current = defaults;
+  });
 
   useEffect(() => {
     if (!open) return;
     const timer = window.setTimeout(() => {
+      const current = defaultsRef.current;
       setAdvanced({
-        mcp: [...defaults.mcp],
-        skills: [...defaults.skills],
-        plugins: [...defaults.plugins],
+        mcp: [...current.mcp],
+        skills: [...current.skills],
+        plugins: [...current.plugins],
       });
       setShowAdvanced(false);
       setError(null);
@@ -50,7 +56,7 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
         .catch(() => {});
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [open, defaults]);
+  }, [open]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

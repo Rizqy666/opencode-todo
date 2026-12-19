@@ -74,6 +74,7 @@ pub fn parse_session(value: &Value) -> Option<ChatSession> {
         tokens_input,
         tokens_output,
         tokens_cache_read,
+        detached: false,
     })
 }
 

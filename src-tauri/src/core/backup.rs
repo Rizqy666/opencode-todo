@@ -152,6 +152,10 @@ fn build_export(app: &AppHandle, include_chat: bool) -> Result<String, AppError>
     let settings = dump_query(&conn, "SELECT key, value FROM settings")?;
     let todos = dump_query(&conn, "SELECT * FROM todos ORDER BY sort_order ASC")?;
     let trashed = dump_query(&conn, "SELECT session_id, trashed_at FROM trashed_sessions")?;
+    let detached = dump_query(
+        &conn,
+        "SELECT session_id, created_at FROM detached_sessions",
+    )?;
     drop(conn);
     let mut payload = json!({
         "version": 2,
@@ -163,6 +167,7 @@ fn build_export(app: &AppHandle, include_chat: bool) -> Result<String, AppError>
         "settings": settings,
         "todos": todos,
         "trashed": trashed,
+        "detached": detached,
     });
     if include_chat {
         if let Some(object) = payload.as_object_mut() {
@@ -315,6 +320,22 @@ fn restore_app_data(conn: &mut Connection, value: &Value) -> Result<(), AppError
                     .unwrap_or(&now);
                 let _ = tx.execute(
                     "INSERT OR IGNORE INTO trashed_sessions (session_id, trashed_at) VALUES (?1, ?2)",
+                    params![id, at],
+                );
+            }
+        }
+    }
+    if let Some(detached) = value.get("detached").and_then(|d| d.as_array()) {
+        tx.execute("DELETE FROM detached_sessions", [])
+            .map_err(io_err)?;
+        for item in detached {
+            if let Some(id) = item.get("session_id").and_then(|s| s.as_str()) {
+                let at = item
+                    .get("created_at")
+                    .and_then(|c| c.as_str())
+                    .unwrap_or(&now);
+                let _ = tx.execute(
+                    "INSERT OR IGNORE INTO detached_sessions (session_id, created_at) VALUES (?1, ?2)",
                     params![id, at],
                 );
             }

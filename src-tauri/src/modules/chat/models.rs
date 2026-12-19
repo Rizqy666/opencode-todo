@@ -22,6 +22,7 @@ pub struct ChatSession {
     pub tokens_input: i64,
     pub tokens_output: i64,
     pub tokens_cache_read: i64,
+    pub detached: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

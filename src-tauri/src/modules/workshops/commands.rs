@@ -25,6 +25,19 @@ pub fn workshop_add(
 }
 
 #[tauri::command]
+pub fn workshop_update(
+    app: AppHandle,
+    id: String,
+    name: String,
+    path: String,
+    advanced: Option<WorkshopAdvanced>,
+) -> Result<Workshop, AppError> {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    service::update(&conn, &id, &name, &path, advanced)
+}
+
+#[tauri::command]
 pub fn workshop_apply_config(app: AppHandle, id: String) -> Result<String, AppError> {
     config::apply_project_config(&app, &id)
 }

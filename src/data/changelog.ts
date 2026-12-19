@@ -2,6 +2,16 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.5.3",
+    date: "19 Des 2026",
+    changes: [
+      "Kelola ruang kerja: dialog baru (ikon gear di samping tombol + ruang kerja) untuk ubah nama/folder dan hapus workspace (dengan konfirmasi; sesi & tugas tidak ikut terhapus).",
+      "Sesi bisa dilepas dari ruang kerja / dipasang lagi label workspace lewat menu sesi (disimpan di tabel detached_sessions, ikut backup); tombol X untuk melepas filter ruang kerja di daftar chat.",
+      "Watchdog farm global di app: cek tiap 60 detik (runner mati atau INGEST terakhir >10 menit → auto-restart runner dengan cooldown 5 menit + toast), sehingga slot yang hang di security check tidak diam 40+ menit.",
+      "Filter ruang kerja tidak lagi otomatis mengunci ke workspace baru saat menambah workspace; dialog Lanjutan tidak lagi reset saat chat streaming (defaults pakai ref).",
+    ],
+  },
+  {
     version: "0.5.2",
     date: "19 Des 2026",
     changes: [

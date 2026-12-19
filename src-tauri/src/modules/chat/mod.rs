@@ -1,4 +1,5 @@
 pub mod commands;
+pub mod detach;
 pub mod models;
 pub mod ops;
 pub mod parse;

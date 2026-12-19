@@ -9,8 +9,11 @@ import {
   PinOffIcon,
   PlusIcon,
   SearchIcon,
+  Settings2Icon,
   Trash2Icon,
+  UnlinkIcon,
   ArchiveRestoreIcon,
+  XIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -66,9 +69,11 @@ type SessionListProps = {
   workshopId: string | null;
   onWorkshopChange: (id: string | null) => void;
   onAddWorkshop: () => void;
+  onManageWorkshops: () => void;
   onOpenTrash: () => void;
   onImportSession: () => void;
   onMove: (session: ChatSession, workshop: Workshop) => void;
+  onDetach: (session: ChatSession) => void;
 };
 
 export function SessionList({
@@ -89,9 +94,11 @@ export function SessionList({
   workshopId,
   onWorkshopChange,
   onAddWorkshop,
+  onManageWorkshops,
   onOpenTrash,
   onImportSession,
   onMove,
+  onDetach,
 }: SessionListProps) {
   const groups = groupSessionsByDay(sessions);
 
@@ -133,13 +140,34 @@ export function SessionList({
             </SelectGroup>
           </SelectContent>
         </Select>
+        {workshopId !== null && (
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={() => onWorkshopChange(null)}
+            aria-label="Lepas filter ruang kerja"
+            title="Tampilkan semua ruang kerja"
+          >
+            <XIcon />
+          </Button>
+        )}
         <Button
           variant="outline"
           size="icon-sm"
           onClick={onAddWorkshop}
           aria-label="Ruang kerja baru"
+          title="Tambah ruang kerja"
         >
           <PlusIcon />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={onManageWorkshops}
+          aria-label="Kelola ruang kerja"
+          title="Kelola ruang kerja (ubah / hapus)"
+        >
+          <Settings2Icon />
         </Button>
       </div>
       {loading && (
@@ -169,7 +197,9 @@ export function SessionList({
                   {group.label}
                 </div>
                 {group.sessions.map((session) => {
-                  const workspace = workshops.find((item) => item.path === session.directory);
+                  const workspace = session.detached
+                    ? undefined
+                    : workshops.find((item) => item.path === session.directory);
                   const displayTitle = workspace
                     ? `${session.title} (${workspace.name})`
                     : session.title;
@@ -229,6 +259,14 @@ export function SessionList({
                                 <GitForkIcon />
                                 Duplikat (fork)
                               </DropdownMenuItem>
+                              {(session.directory || session.detached) && (
+                                <DropdownMenuItem onClick={() => onDetach(session)}>
+                                  <UnlinkIcon />
+                                  {session.detached
+                                    ? "Pasang lagi label workspace"
+                                    : "Lepas dari ruang kerja"}
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuSub>
                                 <DropdownMenuSubTrigger>
                                   Pindahkan ke ruang kerja

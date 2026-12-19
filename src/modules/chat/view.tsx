@@ -35,6 +35,7 @@ import {
   chatContextUsage,
   chatCreateSession,
   chatDelete,
+  chatDetach,
   chatDiff,
   chatExportJson,
   chatFork,
@@ -95,6 +96,7 @@ import { RenameDialog } from "./RenameDialog";
 import { SessionList } from "./SessionList";
 import { TrashDialog } from "./TrashDialog";
 import { WorkshopDialog } from "./WorkshopDialog";
+import { WorkspaceManagerDialog } from "./WorkspaceManagerDialog";
 
 const SUGGESTIONS = [
   "Buatkan halaman login",
@@ -139,6 +141,7 @@ export default function ChatView() {
   const [workshops, setWorkshops] = useState<Workshop[]>([]);
   const [workshopId, setWorkshopId] = useState<string | null>(null);
   const [workshopOpen, setWorkshopOpen] = useState(false);
+  const [managerOpen, setManagerOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
@@ -370,7 +373,7 @@ export default function ChatView() {
 
   const selectedWorkshop = workshops.find((workshop) => workshop.id === workshopId) ?? null;
   const visibleSessions = selectedWorkshop
-    ? sessions.filter((session) => session.directory === selectedWorkshop.path)
+    ? sessions.filter((session) => !session.detached && session.directory === selectedWorkshop.path)
     : sessions;
   const lastMessage = messages.at(-1);
   const waiting = lastMessage?.role === "user";
@@ -756,10 +759,37 @@ export default function ChatView() {
     try {
       await chatMoveSession(session.id, workshop.path);
       setSessions((prev) =>
-        prev.map((item) => (item.id === session.id ? { ...item, directory: workshop.path } : item)),
+        prev.map((item) =>
+          item.id === session.id ? { ...item, directory: workshop.path, detached: false } : item,
+        ),
       );
     } catch (err: unknown) {
       setError(String(err));
+    }
+  };
+
+  const detachSession = async (session: ChatSession) => {
+    const next = !session.detached;
+    try {
+      await chatDetach(session.id, next);
+      setSessions((prev) =>
+        prev.map((item) => (item.id === session.id ? { ...item, detached: next } : item)),
+      );
+      toast.add({
+        title: next ? "Sesi dilepas dari ruang kerja" : "Sesi dipasang ke ruang kerja lagi",
+        description: session.title,
+        type: "success",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal ubah workspace sesi", description: String(err), type: "error" });
+    }
+  };
+
+  const reloadWorkshops = async () => {
+    try {
+      setWorkshops(await workshopList());
+    } catch {
+      // ignore
     }
   };
 
@@ -771,7 +801,7 @@ export default function ChatView() {
         ? prev.map((item) => (item.id === workshop.id ? workshop : item))
         : [...prev, workshop];
     });
-    setWorkshopId(workshop.id);
+    if (workshopId !== null) setWorkshopId(workshop.id);
     if (advanced && (advanced.mcp.length > 0 || advanced.plugins.length > 0)) {
       try {
         const summary = await workshopApplyConfig(workshop.id);
@@ -823,7 +853,9 @@ export default function ChatView() {
   };
 
   const currentAgent = active?.agent ?? agent;
-  const activeWorkshop = workshops.find((workshop) => workshop.path === active?.directory);
+  const activeWorkshop = active?.detached
+    ? undefined
+    : workshops.find((workshop) => workshop.path === active?.directory);
   const activeTitle = active
     ? `${active.title}${activeWorkshop ? ` (${activeWorkshop.name})` : ""}`
     : "Chat baru";
@@ -845,9 +877,11 @@ export default function ChatView() {
     workshopId,
     onWorkshopChange: setWorkshopId,
     onAddWorkshop: () => setWorkshopOpen(true),
+    onManageWorkshops: () => setManagerOpen(true),
     onOpenTrash: () => void openTrash(),
     onImportSession: () => setImportOpen(true),
     onMove: (session: ChatSession, workshop: Workshop) => void moveSession(session, workshop),
+    onDetach: (session: ChatSession) => void detachSession(session),
   };
 
   return (
@@ -1174,6 +1208,22 @@ export default function ChatView() {
         onSendNow={(id) => void sendNow(id)}
         onMove={(index, delta) => void moveQueue(index, delta)}
         onClose={() => setQueueOpen(false)}
+      />
+      <WorkspaceManagerDialog
+        open={managerOpen}
+        workshops={workshops}
+        onClose={() => setManagerOpen(false)}
+        onChanged={async () => {
+          await reloadWorkshops();
+          await refreshSessions();
+        }}
+        onAdd={() => {
+          setManagerOpen(false);
+          setWorkshopOpen(true);
+        }}
+        onDeleted={(id) => {
+          if (workshopId === id) setWorkshopId(null);
+        }}
       />
       <WorkshopDialog
         open={workshopOpen}
