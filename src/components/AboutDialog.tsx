@@ -56,7 +56,7 @@ type AboutDialogProps = {
 };
 
 export function AboutDialog({ open, onClose }: AboutDialogProps) {
-  const [version, setVersion] = useState("0.2.0");
+  const [version, setVersion] = useState("0.3.0");
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -116,8 +116,8 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
     if (importText.trim() === "") return;
     setImporting(true);
     try {
-      await backupImport(importText);
-      toast.add({ title: "Backup dipulihkan", type: "success" });
+      const summary = await backupImport(importText);
+      toast.add({ title: "Backup dipulihkan", description: summary, type: "success" });
       setImportOpen(false);
       setImportText("");
     } catch (err: unknown) {

@@ -19,6 +19,9 @@ export type AppSettings = {
   budgetUsd: number;
   resumeQueue: boolean;
   autoRestartFarm: boolean;
+  defaultMcp: string[];
+  defaultSkills: string[];
+  defaultPlugins: string[];
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -37,6 +40,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   budgetUsd: 0,
   resumeQueue: true,
   autoRestartFarm: true,
+  defaultMcp: [],
+  defaultSkills: [],
+  defaultPlugins: [],
 };
 
 const STORAGE_KEY = "opencode-todo.settings.v1";

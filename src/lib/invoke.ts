@@ -238,18 +238,29 @@ export function chatBranch(directory: string): Promise<string> {
   return invoke<string>("chat_branch", { directory });
 }
 
+export type WorkshopAdvanced = {
+  mcp: string[];
+  skills: string[];
+  plugins: string[];
+};
+
 export type Workshop = {
   id: string;
   name: string;
   path: string;
+  advanced: WorkshopAdvanced | null;
 };
 
 export function workshopList(): Promise<Workshop[]> {
   return invoke<Workshop[]>("workshop_list");
 }
 
-export function workshopAdd(name: string, path: string): Promise<Workshop> {
-  return invoke<Workshop>("workshop_add", { name, path });
+export function workshopAdd(
+  name: string,
+  path: string,
+  advanced?: WorkshopAdvanced | null,
+): Promise<Workshop> {
+  return invoke<Workshop>("workshop_add", { name, path, advanced: advanced ?? null });
 }
 
 export function workshopRemove(id: string): Promise<void> {
@@ -266,6 +277,22 @@ export function chatRename(sessionId: string, title: string): Promise<void> {
 
 export function chatDelete(sessionId: string): Promise<void> {
   return invoke<void>("chat_delete", { sessionId });
+}
+
+export function chatTrashList(): Promise<ChatSession[]> {
+  return invoke<ChatSession[]>("chat_trash_list");
+}
+
+export function chatTrashRestore(sessionId: string): Promise<void> {
+  return invoke<void>("chat_trash_restore", { sessionId });
+}
+
+export function chatTrashPurge(sessionId: string): Promise<void> {
+  return invoke<void>("chat_trash_purge", { sessionId });
+}
+
+export function chatCompact(sessionId: string, delivery?: "steer" | "queue"): Promise<void> {
+  return invoke<void>("chat_compact", { sessionId, delivery });
 }
 
 export function chatPin(sessionId: string, pinned: boolean): Promise<void> {
@@ -441,8 +468,12 @@ export function backupExport(): Promise<string> {
   return invoke<string>("backup_export");
 }
 
-export function backupImport(jsonText: string): Promise<void> {
-  return invoke<void>("backup_import", { jsonText });
+export function backupImport(jsonText: string): Promise<string> {
+  return invoke<string>("backup_import", { jsonText });
+}
+
+export function backupDaily(): Promise<string> {
+  return invoke<string>("backup_daily");
 }
 
 export type FarmLog = string[];

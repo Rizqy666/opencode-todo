@@ -40,7 +40,12 @@ CREATE TABLE IF NOT EXISTS workshops (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     path TEXT NOT NULL UNIQUE,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    advanced TEXT
+);
+CREATE TABLE IF NOT EXISTS trashed_sessions (
+    session_id TEXT PRIMARY KEY,
+    trashed_at TEXT NOT NULL
 );
 "#;
 
@@ -57,6 +62,7 @@ pub fn open(db_path: &Path) -> Result<Connection, AppError> {
         "ALTER TABLE todos ADD COLUMN priority INTEGER NOT NULL DEFAULT 1",
         [],
     );
+    let _ = conn.execute("ALTER TABLE workshops ADD COLUMN advanced TEXT", []);
     let now = chrono::Utc::now().to_rfc3339();
     conn.execute(
         "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (1, ?1)",

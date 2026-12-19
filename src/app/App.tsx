@@ -31,7 +31,7 @@ import {
 import { Toaster } from "@/components/ui/toast";
 import appIcon from "@/assets/app-icon.svg";
 import {
-  backupExport,
+  backupDaily,
   chatListSessions,
   farmRestartRunner,
   getFarmStatus,
@@ -71,13 +71,24 @@ export default function App() {
   }, [settings]);
 
   useEffect(() => {
+    const onNavigate = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (typeof detail === "string" && modules.some((m) => m.id === detail)) {
+        setActiveId(detail);
+      }
+    };
+    window.addEventListener("opencode-todo.navigate", onNavigate);
+    return () => window.removeEventListener("opencode-todo.navigate", onNavigate);
+  }, []);
+
+  useEffect(() => {
     if (!settings.dailyBackup || !isTauri()) return undefined;
     const today = new Date().toISOString().slice(0, 10);
     if (localStorage.getItem("opencode-todo.backup.lastDate") === today) return undefined;
     const timer = window.setTimeout(() => {
-      backupExport()
-        .then((payload) => {
-          localStorage.setItem("opencode-todo.backup.daily", payload);
+      backupDaily()
+        .then(() => {
+          localStorage.removeItem("opencode-todo.backup.daily");
           localStorage.setItem("opencode-todo.backup.lastDate", today);
         })
         .catch(() => {});
@@ -202,11 +213,11 @@ export default function App() {
       <SidebarProvider className="h-full min-h-0">
         <Sidebar collapsible="icon">
           <SidebarHeader>
-            <div className="flex items-center gap-2 px-1 py-1">
+            <div className="flex items-center gap-2 px-1 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
               <img
                 src={appIcon}
                 alt="opencode-todo"
-                className="size-8 shrink-0 rounded-lg ring-1 ring-foreground/10"
+                className="size-8 max-w-none shrink-0 rounded-lg ring-1 ring-foreground/10"
               />
               <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
                 <span className="truncate text-sm leading-tight font-semibold">opencode-todo</span>

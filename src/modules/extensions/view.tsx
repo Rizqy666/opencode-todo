@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCwIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { getExtensionsStatus, runServiceAction, type ExtensionsStatus } from "@/lib/invoke";
@@ -67,14 +65,13 @@ export default function ExtensionsView() {
         title="Ekstensi"
         description="Skill, MCP server, dan plugin yang tersedia untuk hop."
       >
-        <Button variant="outline" size="sm" disabled={refreshing} onClick={() => void load(true)}>
-          {refreshing ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <RefreshCwIcon data-icon="inline-start" />
-          )}
-          Segarkan
-        </Button>
+        <RefreshButton
+          loading={loading || refreshing}
+          onRefresh={() => {
+            setLoading(true);
+            void load(true);
+          }}
+        />
       </PageHeader>
 
       <Alert>

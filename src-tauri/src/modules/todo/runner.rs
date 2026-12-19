@@ -141,7 +141,14 @@ fn reset_to_pending(app: &AppHandle, id: &str) {
 
 async fn run_one(app: &AppHandle, todo: Todo) {
     let Ok(paths) = AppPaths::resolve(app) else {
-        finalize(app, &todo.id, "failed", None, Some("gagal resolve path"));
+        finalize(
+            app,
+            &todo.id,
+            "failed",
+            None,
+            Some("gagal resolve path"),
+            None,
+        );
         return;
     };
     let timeout_minutes = read_timeout_minutes(app);
@@ -178,9 +185,10 @@ async fn run_one(app: &AppHandle, todo: Todo) {
                 "failed",
                 None,
                 Some(&format!("timeout setelah {timeout_minutes} menit")),
+                None,
             );
         }
-        Ok(Err(err)) => finalize(app, &todo.id, "failed", None, Some(&err)),
+        Ok(Err(err)) => finalize(app, &todo.id, "failed", None, Some(&err), None),
         Ok(Ok(result)) => {
             let lowered = result.stdout.to_lowercase();
             let blocked =
@@ -197,12 +205,14 @@ async fn run_one(app: &AppHandle, todo: Todo) {
             } else {
                 Some(truncate(&result.tail, MAX_ERROR_CHARS))
             };
+            let session_id = extract_session_id(&result.stdout);
             finalize(
                 app,
                 &todo.id,
                 status,
                 Some(&result.stdout),
                 error.as_deref(),
+                session_id.as_deref(),
             );
         }
     }
@@ -258,13 +268,34 @@ async fn collect_output(
     })
 }
 
-fn finalize(app: &AppHandle, id: &str, status: &str, summary: Option<&str>, error: Option<&str>) {
+fn extract_session_id(text: &str) -> Option<String> {
+    for key in ["\"sessionID\":\"", "\"sessionId\":\"", "\"session_id\":\""] {
+        if let Some(index) = text.find(key) {
+            let rest = &text[index + key.len()..];
+            let end = rest.find('"')?;
+            let value = &rest[..end];
+            if value.starts_with("ses") && value.len() <= 80 {
+                return Some(value.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn finalize(
+    app: &AppHandle,
+    id: &str,
+    status: &str,
+    summary: Option<&str>,
+    error: Option<&str>,
+    session_id: Option<&str>,
+) {
     let state = app.state::<AppState>();
     let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
     let now = Utc::now().to_rfc3339();
     let _ = conn.execute(
-        "UPDATE todos SET status = ?1, output_summary = ?2, error = ?3, finished_at = ?4 WHERE id = ?5",
-        params![status, summary, error, now, id],
+        "UPDATE todos SET status = ?1, output_summary = ?2, error = ?3, finished_at = ?4, session_id = COALESCE(?6, session_id) WHERE id = ?5",
+        params![status, summary, error, now, id, session_id],
     );
 }
 

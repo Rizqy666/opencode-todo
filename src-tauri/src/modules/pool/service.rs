@@ -7,6 +7,16 @@ use crate::core::error::AppError;
 use crate::core::paths::AppPaths;
 use crate::core::redact::mask_key;
 
+fn mask_pool_key(value: &str) -> String {
+    let chars: Vec<char> = value.chars().collect();
+    if chars.len() <= 8 {
+        return mask_key(value);
+    }
+    let head: String = chars[..6].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}…{tail}")
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PoolKey {
@@ -53,10 +63,10 @@ pub fn status(app: &tauri::AppHandle) -> Result<PoolStatus, AppError> {
         if active {
             first_thk = false;
         }
-        if keys.len() < 200 {
+        if keys.len() < 500 {
             keys.push(PoolKey {
                 provider,
-                masked: mask_key(&key),
+                masked: mask_pool_key(&key),
                 active,
             });
         }
@@ -73,7 +83,7 @@ pub fn status(app: &tauri::AppHandle) -> Result<PoolStatus, AppError> {
         .unwrap_or_default()
         .into_iter()
         .take(100)
-        .map(|key| mask_key(&key))
+        .map(|key| mask_pool_key(&key))
         .collect();
 
     Ok(PoolStatus {

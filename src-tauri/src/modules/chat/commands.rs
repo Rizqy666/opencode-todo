@@ -7,7 +7,7 @@ use crate::core::state::AppState;
 use crate::modules::chat::models::{
     ChatAgent, ChatSession, CommandInfo, ContextUsage, FileAttachmentInput, InboxItem, MessagePage,
 };
-use crate::modules::chat::{ops, pinned, service};
+use crate::modules::chat::{ops, pinned, service, trash};
 
 fn pinned_set(app: &AppHandle) -> HashSet<String> {
     let state = app.state::<AppState>();
@@ -18,6 +18,12 @@ fn pinned_set(app: &AppHandle) -> HashSet<String> {
         .collect()
 }
 
+fn trash_set(app: &AppHandle) -> HashSet<String> {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    trash::ids(&conn)
+}
+
 #[tauri::command]
 pub async fn chat_list_sessions(
     app: AppHandle,
@@ -25,8 +31,10 @@ pub async fn chat_list_sessions(
 ) -> Result<Vec<ChatSession>, AppError> {
     let sessions = service::list_sessions(&app, search).await?;
     let pinned_ids = pinned_set(&app);
+    let trashed = trash_set(&app);
     Ok(sessions
         .into_iter()
+        .filter(|session| !trashed.contains(&session.id))
         .map(|mut session| {
             session.pinned = pinned_ids.contains(&session.id);
             session
@@ -162,12 +170,57 @@ pub async fn chat_rename(
 }
 
 #[tauri::command]
-pub async fn chat_delete(app: AppHandle, session_id: String) -> Result<(), AppError> {
+pub fn chat_delete(app: AppHandle, session_id: String) -> Result<(), AppError> {
+    service::validate_session_id(&session_id)?;
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    trash::add(&conn, &session_id)?;
+    let _ = pinned::set(&conn, &session_id, false);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn chat_trash_list(app: AppHandle) -> Result<Vec<ChatSession>, AppError> {
+    let sessions = service::list_sessions(&app, None).await?;
+    let pinned_ids = pinned_set(&app);
+    let trashed = trash_set(&app);
+    let mut items: Vec<ChatSession> = sessions
+        .into_iter()
+        .filter(|session| trashed.contains(&session.id))
+        .map(|mut session| {
+            session.pinned = pinned_ids.contains(&session.id);
+            session
+        })
+        .collect();
+    items.sort_by_key(|a| std::cmp::Reverse(a.updated_at));
+    Ok(items)
+}
+
+#[tauri::command]
+pub fn chat_trash_restore(app: AppHandle, session_id: String) -> Result<(), AppError> {
+    service::validate_session_id(&session_id)?;
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    trash::remove(&conn, &session_id)
+}
+
+#[tauri::command]
+pub async fn chat_trash_purge(app: AppHandle, session_id: String) -> Result<(), AppError> {
+    service::validate_session_id(&session_id)?;
     ops::delete_session(&app, &session_id).await?;
     let state = app.state::<AppState>();
     let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
-    pinned::set(&conn, &session_id, false)?;
-    Ok(())
+    let _ = pinned::set(&conn, &session_id, false);
+    trash::remove(&conn, &session_id)
+}
+
+#[tauri::command]
+pub async fn chat_compact(
+    app: AppHandle,
+    session_id: String,
+    delivery: Option<String>,
+) -> Result<(), AppError> {
+    service::compact(&app, &session_id, delivery).await
 }
 
 #[tauri::command]

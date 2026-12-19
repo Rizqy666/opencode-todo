@@ -8,6 +8,7 @@ import {
   PlusIcon,
   SearchIcon,
   Trash2Icon,
+  Undo2Icon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,7 @@ type SessionListProps = {
   workshopId: string | null;
   onWorkshopChange: (id: string | null) => void;
   onAddWorkshop: () => void;
+  onOpenTrash: () => void;
   onMove: (session: ChatSession, workshop: Workshop) => void;
 };
 
@@ -82,6 +84,7 @@ export function SessionList({
   workshopId,
   onWorkshopChange,
   onAddWorkshop,
+  onOpenTrash,
   onMove,
 }: SessionListProps) {
   const groups = groupSessionsByDay(sessions);
@@ -170,10 +173,10 @@ export function SessionList({
                         type="button"
                         onClick={() => onSelect(session.id)}
                         className={cn(
-                          "flex w-full flex-col gap-0.5 rounded-lg border border-transparent py-2 pr-8 pl-2.5 text-left transition-colors",
+                          "flex w-full flex-col gap-0.5 rounded-lg border py-2 pr-11 pl-2.5 text-left transition-colors",
                           session.id === activeId
-                            ? "border-primary/20 bg-primary/10 text-foreground"
-                            : "hover:bg-muted",
+                            ? "border-primary/30 bg-primary/10 text-foreground"
+                            : "border-transparent hover:border-border hover:bg-muted/70",
                         )}
                       >
                         <span className="flex w-full items-center gap-1.5">
@@ -192,16 +195,21 @@ export function SessionList({
                           <span className="shrink-0">{formatSessionTime(session.updatedAt)}</span>
                         </span>
                       </button>
-                      <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100">
+                      <div className="absolute top-1/2 right-1.5 -translate-y-1/2 opacity-60 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100">
                         <DropdownMenu>
                           <DropdownMenuTrigger
                             render={
-                              <Button variant="ghost" size="icon-xs" aria-label="Menu sesi" />
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="hover:bg-background/80"
+                                aria-label="Menu sesi"
+                              />
                             }
                           >
                             <MoreHorizontalIcon />
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent align="end" className="w-56">
                             <DropdownMenuGroup>
                               <DropdownMenuItem onClick={() => onRename(session)}>
                                 <PencilIcon />
@@ -252,15 +260,26 @@ export function SessionList({
           </div>
         </ScrollArea>
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="justify-start text-muted-foreground"
-        onClick={onNewWithFolder}
-      >
-        <FolderPlusIcon data-icon="inline-start" />
-        Sesi dengan folder…
-      </Button>
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="flex-1 justify-start text-muted-foreground"
+          onClick={onNewWithFolder}
+        >
+          <FolderPlusIcon data-icon="inline-start" />
+          Sesi dengan folder…
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="justify-start text-muted-foreground"
+          onClick={onOpenTrash}
+        >
+          <Undo2Icon data-icon="inline-start" />
+          Sampah
+        </Button>
+      </div>
     </div>
   );
 }

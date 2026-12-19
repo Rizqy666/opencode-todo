@@ -16,6 +16,7 @@ import {
   chatCancelInbox,
   chatCommand,
   chatCommands,
+  chatCompact,
   chatContextUsage,
   chatCreateSession,
   chatDelete,
@@ -32,6 +33,9 @@ import {
   chatRename,
   chatSend,
   chatSetAgent,
+  chatTrashList,
+  chatTrashPurge,
+  chatTrashRestore,
   isTauri,
   workshopAdd,
   workshopList,
@@ -43,6 +47,7 @@ import {
   type ContextUsage,
   type InboxItem,
   type Workshop,
+  type WorkshopAdvanced,
 } from "@/lib/invoke";
 import { AdvancedDialog } from "./AdvancedDialog";
 import { BackgroundDialog } from "./BackgroundDialog";
@@ -57,6 +62,7 @@ import { NewSessionDialog } from "./NewSessionDialog";
 import { QueueDialog } from "./QueueDialog";
 import { RenameDialog } from "./RenameDialog";
 import { SessionList } from "./SessionList";
+import { TrashDialog } from "./TrashDialog";
 import { WorkshopDialog } from "./WorkshopDialog";
 
 const SUGGESTIONS = [
@@ -105,6 +111,10 @@ export default function ChatView() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [trashItems, setTrashItems] = useState<ChatSession[]>([]);
+  const [trashLoading, setTrashLoading] = useState(false);
+  const [purgeTarget, setPurgeTarget] = useState<ChatSession | null>(null);
   const settings = useAppSettings();
   const warnedContext = useRef<Set<string>>(new Set());
   const chatRootRef = useRef<HTMLDivElement>(null);
@@ -439,7 +449,9 @@ export default function ChatView() {
       localStorage.setItem(LAST_SESSION_KEY, sessionId);
       const delivery = running ? "queue" : undefined;
       const slash = text.match(/^\/(\S+)\s?([\s\S]*)$/);
-      if (slash) {
+      if (slash && slash[1].toLowerCase() === "compact") {
+        await chatCompact(sessionId, delivery);
+      } else if (slash) {
         await chatCommand(sessionId, slash[1], slash[2] ?? "", files, delivery);
       } else {
         await chatSend(sessionId, text, files, delivery);
@@ -590,13 +602,57 @@ export default function ChatView() {
     }
   };
 
-  const addWorkshop = async (name: string, path: string) => {
-    const workshop = await workshopAdd(name, path);
-    setWorkshops((prev) => [...prev, workshop]);
+  const addWorkshop = async (name: string, path: string, advanced: WorkshopAdvanced | null) => {
+    const workshop = await workshopAdd(name, path, advanced);
+    setWorkshops((prev) => {
+      const exists = prev.some((item) => item.id === workshop.id);
+      return exists
+        ? prev.map((item) => (item.id === workshop.id ? workshop : item))
+        : [...prev, workshop];
+    });
     setWorkshopId(workshop.id);
   };
 
+  const openTrash = async () => {
+    setTrashOpen(true);
+    setTrashLoading(true);
+    try {
+      setTrashItems(await chatTrashList());
+    } catch (err: unknown) {
+      setError(String(err));
+    } finally {
+      setTrashLoading(false);
+    }
+  };
+
+  const restoreTrash = async (session: ChatSession) => {
+    try {
+      await chatTrashRestore(session.id);
+      setTrashItems((prev) => prev.filter((item) => item.id !== session.id));
+      await refreshSessions();
+      toast.add({ title: "Sesi dipulihkan", description: session.title, type: "success" });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal memulihkan", description: String(err), type: "error" });
+    }
+  };
+
+  const purgeTrash = async () => {
+    if (!purgeTarget) return;
+    const target = purgeTarget;
+    setPurgeTarget(null);
+    try {
+      await chatTrashPurge(target.id);
+      setTrashItems((prev) => prev.filter((item) => item.id !== target.id));
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal hapus permanen", description: String(err), type: "error" });
+    }
+  };
+
   const currentAgent = active?.agent ?? agent;
+  const activeWorkshop = workshops.find((workshop) => workshop.path === active?.directory);
+  const activeTitle = active
+    ? `${active.title}${activeWorkshop ? ` (${activeWorkshop.name})` : ""}`
+    : "Chat baru";
   const showEmpty = activeId === null;
   const recentSession = sessions.find((session) => session.id === recentSessionId) ?? null;
 
@@ -614,6 +670,7 @@ export default function ChatView() {
     workshopId,
     onWorkshopChange: setWorkshopId,
     onAddWorkshop: () => setWorkshopOpen(true),
+    onOpenTrash: () => void openTrash(),
     onMove: (session: ChatSession, workshop: Workshop) => void moveSession(session, workshop),
   };
 
@@ -654,9 +711,7 @@ export default function ChatView() {
           <PanelLeftIcon data-icon="inline-start" />
           Sesi
         </Button>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-          {active?.title ?? "Chat baru"}
-        </span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{activeTitle}</span>
       </div>
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10">
@@ -737,9 +792,26 @@ export default function ChatView() {
           <>
             <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5">
               {active?.pinned && <PinIcon className="size-3.5 text-primary" />}
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                {active?.title ?? "Sesi"}
+              <span className="min-w-0 flex-1 truncate text-sm font-medium" title={activeTitle}>
+                {activeTitle}
               </span>
+              {activeWorkshop?.advanced && (
+                <Badge variant="outline" className="hidden text-[10px] sm:inline-flex">
+                  {[
+                    activeWorkshop.advanced.mcp.length
+                      ? `${activeWorkshop.advanced.mcp.length} MCP`
+                      : "",
+                    activeWorkshop.advanced.skills.length
+                      ? `${activeWorkshop.advanced.skills.length} skill`
+                      : "",
+                    activeWorkshop.advanced.plugins.length
+                      ? `${activeWorkshop.advanced.plugins.length} plugin`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Badge>
+              )}
               {active?.model && (
                 <Badge variant="secondary" className="font-mono">
                   {active.model}
@@ -817,7 +889,29 @@ export default function ChatView() {
       <WorkshopDialog
         open={workshopOpen}
         onClose={() => setWorkshopOpen(false)}
+        defaults={{
+          mcp: settings.defaultMcp,
+          skills: settings.defaultSkills,
+          plugins: settings.defaultPlugins,
+        }}
         onCreate={addWorkshop}
+      />
+      <TrashDialog
+        open={trashOpen}
+        items={trashItems}
+        loading={trashLoading}
+        onClose={() => setTrashOpen(false)}
+        onRestore={(session) => void restoreTrash(session)}
+        onPurge={(session) => setPurgeTarget(session)}
+      />
+      <ConfirmDialog
+        open={purgeTarget !== null}
+        title="Hapus permanen"
+        message={`Hapus permanen sesi "${purgeTarget?.title ?? ""}" dari hop? Tidak bisa dipulihkan lagi.`}
+        confirmLabel="Hapus permanen"
+        danger
+        onConfirm={() => void purgeTrash()}
+        onCancel={() => setPurgeTarget(null)}
       />
       <AdvancedDialog open={advancedOpen} onClose={() => setAdvancedOpen(false)} />
       <BackgroundDialog
@@ -835,9 +929,9 @@ export default function ChatView() {
       />
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Hapus sesi"
-        message={`Hapus sesi "${deleteTarget?.title ?? ""}"? Riwayat chat ini akan hilang.`}
-        confirmLabel="Hapus"
+        title="Pindahkan ke Sampah"
+        message={`Pindahkan sesi "${deleteTarget?.title ?? ""}" ke Sampah? Bisa dipulihkan kapan saja.`}
+        confirmLabel="Pindahkan"
         danger
         onConfirm={() => void remove()}
         onCancel={() => setDeleteTarget(null)}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCwIcon, SproutIcon, TriangleAlertIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-export default function FarmView() {
+export default function FarmView({ embedded = false }: { embedded?: boolean } = {}) {
   const [status, setStatus] = useState<FarmStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -149,19 +150,20 @@ export default function FarmView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Farm"
-        description="Pool akun TokenHarbor, harvest, guard, dan status runner."
-      >
-        <Button variant="outline" size="sm" disabled={refreshing} onClick={() => void load(true)}>
-          {refreshing ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <RefreshCwIcon data-icon="inline-start" />
-          )}
-          Refresh
-        </Button>
-      </PageHeader>
+      {!embedded && (
+        <PageHeader
+          title="Farm"
+          description="Pool akun TokenHarbor, harvest, guard, dan status runner."
+        >
+          <RefreshButton
+            loading={loading || refreshing}
+            onRefresh={() => {
+              setLoading(true);
+              void load(true);
+            }}
+          />
+        </PageHeader>
+      )}
 
       {stalled && (
         <Alert variant="destructive">

@@ -4,3 +4,4 @@ pub mod ops;
 pub mod parse;
 pub mod pinned;
 pub mod service;
+pub mod trash;

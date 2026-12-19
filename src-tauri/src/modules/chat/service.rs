@@ -336,6 +336,22 @@ pub async fn run_command(
     Ok(())
 }
 
+pub async fn compact(
+    app: &tauri::AppHandle,
+    session_id: &str,
+    delivery: Option<String>,
+) -> Result<(), AppError> {
+    validate_session_id(session_id)?;
+    let mut body = serde_json::Map::new();
+    if let Some(delivery) = delivery.filter(|d| matches!(d.as_str(), "steer" | "queue")) {
+        body.insert("delivery".to_string(), json!(delivery));
+    }
+    let client = hop_client(app)?;
+    let path = format!("/api/session/{session_id}/compact");
+    client.post_json(&path, &Value::Object(body)).await?;
+    Ok(())
+}
+
 pub async fn set_inbox_delivery(
     app: &tauri::AppHandle,
     session_id: &str,

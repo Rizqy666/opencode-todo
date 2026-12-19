@@ -3,13 +3,13 @@ import {
   GlobeIcon,
   KeyRoundIcon,
   PlayIcon,
-  RefreshCwIcon,
   RotateCwIcon,
   ServerIcon,
   SquareIcon,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -74,7 +74,7 @@ const ACTIONS: {
   },
 ];
 
-export default function ServiceView() {
+export default function ServiceView({ embedded = false }: { embedded?: boolean } = {}) {
   const [status, setStatus] = useState<ServiceStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction>(null);
@@ -128,16 +128,17 @@ export default function ServiceView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Layanan" description="Status service hop lokal dan kontrol lifecycle.">
-        <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={refreshing}>
-          {refreshing ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <RefreshCwIcon data-icon="inline-start" />
-          )}
-          Refresh
-        </Button>
-      </PageHeader>
+      {!embedded && (
+        <PageHeader title="Layanan" description="Status service hop lokal dan kontrol lifecycle.">
+          <RefreshButton
+            loading={refreshing}
+            onRefresh={() => {
+              setStatus(null);
+              void refresh();
+            }}
+          />
+        </PageHeader>
+      )}
 
       {error && (
         <Alert variant="destructive">

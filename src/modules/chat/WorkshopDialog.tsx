@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ChevronDownIcon } from "lucide-react";
 
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,18 +15,41 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { pickFolder } from "@/lib/dialog";
+import { getExtensionsStatus, type ExtensionsStatus, type WorkshopAdvanced } from "@/lib/invoke";
+import { cn } from "@/lib/utils";
 
 type WorkshopDialogProps = {
   open: boolean;
   onClose: () => void;
-  onCreate: (name: string, path: string) => Promise<void>;
+  defaults: WorkshopAdvanced;
+  onCreate: (name: string, path: string, advanced: WorkshopAdvanced | null) => Promise<void>;
 };
 
-export function WorkshopDialog({ open, onClose, onCreate }: WorkshopDialogProps) {
+export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDialogProps) {
   const [name, setName] = useState("");
   const [path, setPath] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [advanced, setAdvanced] = useState<WorkshopAdvanced>(defaults);
+  const [extensions, setExtensions] = useState<ExtensionsStatus | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      setAdvanced({
+        mcp: [...defaults.mcp],
+        skills: [...defaults.skills],
+        plugins: [...defaults.plugins],
+      });
+      setShowAdvanced(false);
+      setError(null);
+      getExtensionsStatus()
+        .then(setExtensions)
+        .catch(() => {});
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open, defaults]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -32,7 +57,16 @@ export function WorkshopDialog({ open, onClose, onCreate }: WorkshopDialogProps)
     setBusy(true);
     setError(null);
     try {
-      await onCreate(name.trim(), path.trim());
+      const hasAdvanced =
+        advanced.mcp.length > 0 || advanced.skills.length > 0 || advanced.plugins.length > 0;
+      const cleaned: WorkshopAdvanced | null = hasAdvanced
+        ? {
+            mcp: advanced.mcp.map((item) => item.trim()).filter(Boolean),
+            skills: advanced.skills.map((item) => item.trim()).filter(Boolean),
+            plugins: advanced.plugins.map((item) => item.trim()).filter(Boolean),
+          }
+        : null;
+      await onCreate(name.trim(), path.trim(), cleaned);
       setName("");
       setPath("");
       onClose();
@@ -43,9 +77,18 @@ export function WorkshopDialog({ open, onClose, onCreate }: WorkshopDialogProps)
     }
   };
 
+  const mcpOptions = extensions?.mcp.map((server) => server.name) ?? [];
+  const skillOptions = extensions?.skills.map((skill) => skill.id) ?? [];
+  const pluginOptions = Array.from(
+    new Set([
+      ...(extensions?.pluginConfig.map((item) => item.package) ?? []),
+      ...(extensions?.plugins.map((item) => item.id) ?? []),
+    ]),
+  );
+
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Ruang kerja baru</DialogTitle>
           <DialogDescription>
@@ -88,6 +131,50 @@ export function WorkshopDialog({ open, onClose, onCreate }: WorkshopDialogProps)
               <FieldDescription>Folder harus sudah ada.</FieldDescription>
             </Field>
           </FieldGroup>
+
+          <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((prev) => !prev)}
+              className="flex items-center justify-between gap-2 text-left"
+            >
+              <span className="flex flex-col gap-0.5">
+                <span className="text-sm font-medium">Lanjutan · MCP, skill, plugin</span>
+                <span className="text-[11px] text-muted-foreground">
+                  Default dari Pengaturan. Biarkan kosong untuk memakai default.
+                </span>
+              </span>
+              <ChevronDownIcon
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground transition-transform",
+                  showAdvanced && "rotate-180",
+                )}
+              />
+            </button>
+            {showAdvanced && (
+              <div className="flex flex-col gap-4 border-t pt-3">
+                <MultiSelectField
+                  label="MCP server"
+                  options={mcpOptions}
+                  value={advanced.mcp}
+                  onChange={(mcp) => setAdvanced((prev) => ({ ...prev, mcp }))}
+                />
+                <MultiSelectField
+                  label="Skill"
+                  options={skillOptions}
+                  value={advanced.skills}
+                  onChange={(skills) => setAdvanced((prev) => ({ ...prev, skills }))}
+                />
+                <MultiSelectField
+                  label="Plugin"
+                  options={pluginOptions}
+                  value={advanced.plugins}
+                  onChange={(plugins) => setAdvanced((prev) => ({ ...prev, plugins }))}
+                />
+              </div>
+            )}
+          </div>
+
           {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

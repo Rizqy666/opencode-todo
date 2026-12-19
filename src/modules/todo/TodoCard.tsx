@@ -1,4 +1,10 @@
-import { ArrowDownIcon, ArrowUpIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  MessageSquareIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +21,7 @@ type TodoCardProps = {
   onMoveDown?: () => void;
   onRetry?: () => void;
   onDelete?: () => void;
+  onOpenChat?: () => void;
 };
 
 const BADGE_VARIANT: Record<TodoStatus, "default" | "secondary" | "destructive" | "outline"> = {
@@ -43,6 +50,7 @@ export function TodoCard({
   onMoveDown,
   onRetry,
   onDelete,
+  onOpenChat,
 }: TodoCardProps) {
   const canRetry = ["failed", "blocked", "cancelled"].includes(todo.status);
 
@@ -111,6 +119,12 @@ export function TodoCard({
           <p className="truncate font-mono text-[11px] text-muted-foreground">
             {[todo.model, todo.agent].filter(Boolean).join(" · ")}
           </p>
+        )}
+        {todo.sessionId && onOpenChat && (
+          <Button variant="outline" size="sm" className="w-fit" onClick={onOpenChat}>
+            <MessageSquareIcon data-icon="inline-start" />
+            Buka chat
+          </Button>
         )}
         {todo.error && <p className="text-xs break-words text-destructive">{todo.error}</p>}
         {todo.outputSummary && (

@@ -22,18 +22,26 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { pickFolder } from "@/lib/dialog";
-import type { NewTodo } from "@/lib/invoke";
+import type { NewTodo, Workshop } from "@/lib/invoke";
 
 type TodoFormProps = {
   open: boolean;
   onAdd: (input: NewTodo) => Promise<void>;
   onClose: () => void;
+  workspaces?: Workshop[];
+  initialDir?: string;
 };
 
-export function TodoForm({ open, onAdd, onClose }: TodoFormProps) {
+export function TodoForm({
+  open,
+  onAdd,
+  onClose,
+  workspaces = [],
+  initialDir = "",
+}: TodoFormProps) {
   const [title, setTitle] = useState("");
   const [prompt, setPrompt] = useState("");
-  const [projectDir, setProjectDir] = useState("");
+  const [projectDir, setProjectDir] = useState(initialDir);
   const [model, setModel] = useState("");
   const [agent, setAgent] = useState("");
   const [priority, setPriority] = useState("1");
@@ -65,8 +73,18 @@ export function TodoForm({ open, onAdd, onClose }: TodoFormProps) {
     }
   };
 
+  const selectedWorkspace =
+    workspaces.find((workspace) => workspace.path === projectDir)?.id ?? "manual";
+
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) return;
+        setProjectDir(initialDir);
+        onClose();
+      }}
+    >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Tugas baru</DialogTitle>
@@ -76,6 +94,33 @@ export function TodoForm({ open, onAdd, onClose }: TodoFormProps) {
         </DialogHeader>
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
           <FieldGroup className="gap-3">
+            {workspaces.length > 0 && (
+              <Field>
+                <FieldLabel>Ruang kerja</FieldLabel>
+                <Select
+                  value={selectedWorkspace}
+                  onValueChange={(next) => {
+                    if (typeof next !== "string" || next === "manual") return;
+                    const workspace = workspaces.find((item) => item.id === next);
+                    if (workspace) setProjectDir(workspace.path);
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Pilih ruang kerja" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {workspaces.map((workspace) => (
+                        <SelectItem key={workspace.id} value={workspace.id}>
+                          {workspace.name}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="manual">Folder lain…</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="todo-title">Judul</FieldLabel>

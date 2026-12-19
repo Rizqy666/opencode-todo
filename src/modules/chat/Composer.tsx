@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -56,12 +57,21 @@ export function Composer({
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const processRef = useRef<(files: File[]) => Promise<void>>(async () => {});
+  const allCommands: ChatCommand[] = commands.some((command) => command.name === "compact")
+    ? commands
+    : [
+        { name: "compact", description: "Ringkas konteks sesi (pindahkan riwayat lama)" },
+        ...commands,
+      ];
   const commandQuery =
     text.startsWith("/") && !text.slice(1).includes(" ") ? text.slice(1).toLowerCase() : null;
   const commandMatches =
     commandQuery === null
       ? []
-      : commands.filter((command) => command.name.toLowerCase().includes(commandQuery)).slice(0, 8);
+      : allCommands
+          .filter((command) => command.name.toLowerCase().includes(commandQuery))
+          .slice(0, 8);
   const hasContent = text.trim() !== "" || files.length > 0;
 
   const processFiles = async (picked: File[]) => {
@@ -85,6 +95,39 @@ export function Composer({
     }
     if (accepted.length > 0) setFiles((prev) => [...prev, ...accepted]);
   };
+
+  useEffect(() => {
+    processRef.current = processFiles;
+  });
+
+  useEffect(() => {
+    const hasFiles = (event: DragEvent) =>
+      Array.from(event.dataTransfer?.types ?? []).includes("Files");
+    const onDragOver = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+      setDragging(true);
+    };
+    const onDragLeave = (event: DragEvent) => {
+      if (!event.relatedTarget) setDragging(false);
+    };
+    const onDrop = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      setDragging(false);
+      const dropped = Array.from(event.dataTransfer?.files ?? []);
+      if (dropped.length > 0) void processRef.current(dropped);
+    };
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("dragleave", onDragLeave);
+    window.addEventListener("drop", onDrop);
+    return () => {
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("dragleave", onDragLeave);
+      window.removeEventListener("drop", onDrop);
+    };
+  }, []);
 
   const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(event.target.files ?? []);
@@ -126,22 +169,18 @@ export function Composer({
   };
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="shrink-0 px-3 pt-2 pb-3"
-      onDragOver={(event) => {
-        if (event.dataTransfer.types.includes("Files")) {
-          event.preventDefault();
-          setDragging(true);
-        }
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        setDragging(false);
-        void processFiles(Array.from(event.dataTransfer.files ?? []));
-      }}
-    >
+    <form onSubmit={onSubmit} className="relative shrink-0 px-3 pt-2 pb-3">
+      {dragging && (
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-xs">
+          <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-card px-8 py-6 text-center shadow-lg">
+            <PaperclipIcon className="size-6 text-primary" />
+            <span className="text-sm font-medium">Lepaskan file untuk melampirkan</span>
+            <span className="text-xs text-muted-foreground">
+              Maks {MAX_FILES} file · {MAX_FILE_BYTES / (1024 * 1024)} MB per file
+            </span>
+          </div>
+        </div>
+      )}
       <div
         className={
           "flex flex-col gap-2 rounded-2xl border bg-background p-2 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20 " +
@@ -200,7 +239,7 @@ export function Composer({
             ref={inputRef}
             type="file"
             multiple
-            accept="image/*,.pdf,.txt,.md,.json,.csv,.log,.zip"
+            accept="*/*"
             className="hidden"
             onChange={(event) => void addFiles(event)}
           />

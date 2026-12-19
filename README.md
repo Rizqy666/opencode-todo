@@ -7,14 +7,13 @@ Dibangun dengan **Tauri 2** (Rust core + WebView2) dan **React + TypeScript + Vi
 ## Fitur
 
 - **Ringkasan** — status layanan hop, token in/out/cache/total, estimasi biaya, rincian per ruang kerja, budget per sesi + peringatan konteks.
-- **Chat** — sesi dikelompokkan per hari, pin/rename/hapus, pindah ruang kerja, streaming SSE realtime, pagination pesan lama, antrean pesan (steer/queue/naik/turun/batal), slash command, lampiran gambar (drag/paste), blok Thinking/execute/Patch collapsible dengan diff side-by-side, markdown termasuk tabel, badge token/konteks, proses latar (shell/PTY), pesan pemadatan konteks (compaction).
+- **Chat** - sesi dikelompokkan per hari, pin/rename/hapus ke Sampah (bisa dipulihkan), pindah ruang kerja, streaming SSE realtime, pagination pesan lama, antrean pesan (steer/queue/naik/turun/batal), slash command termasuk `/compact`, lampiran gambar/berkas (drag & drop ke seluruh area chat), blok Thinking/execute/Patch collapsible dengan diff side-by-side, markdown termasuk tabel, badge token/konteks, proses latar (shell/PTY), pesan pemadatan konteks (compaction).
 - **Tugas** — kanban prioritas (Antrean / Berjalan / Selesai / Gagal), antrean dieksekusi hop otomatis berurutan di `projectDir`, resume antrean setelah restart.
-- **Pool Akun** — daftar key masked dari `tjk-pool.txt`, status guard.
-- **Farm** — status runner TokenHarbor (slot 1), watchdog berbasis `INGEST` terakhir, start/restart runner, tail log.
-- **Layanan** — status, start/stop/restart/reload service hop, daftar provider aktif.
+- **Pemantauan** - satu halaman bertab: **Layanan** (status, start/stop/restart/reload, provider aktif), **Pool Akun** (key masked unik dari `tjk-pool.txt`, status guard), **Farm** (status runner TokenHarbor slot 1, watchdog `INGEST`, start/restart, tail log).
 - **Ekstensi** — on/off skill (folder nonaktif milik app), connect/disconnect MCP, tambah MCP (remote URL / lokal command) via CLI resmi, on/off plugin config dengan backup + tulis atomik, katalog skills.sh (trending, cari, pagination, install) dengan audit keamanan sebelum pasang.
-- **Log** — tail log hop, farm runner, dan aplikasi (redacted), filter teks, auto-refresh.
-- **Pengaturan** — username, ukuran font, preset, tema terang/gelap, preferensi blok chat, budget, auto-restart farm, backup harian, pratinjau live; tersimpan di SQLite dan ikut backup/restore.
+- **Log** - tail log hop, farm runner, dan aplikasi (redacted), auto-scroll mengikuti baris terbaru, parsing timestamp/level/pesan, filter level + teks.
+- **Pengaturan** - username, ukuran font, preset, tema terang/gelap, preferensi blok chat, default MCP/skill/plugin ruang kerja, budget, auto-restart farm, backup harian, pratinjau live; tersimpan di SQLite dan ikut backup/restore.
+- **Backup** - ekspor/impor JSON v2 berisi data app (todo, workshop, setting, pin, sampah) + data chat hop (project, session, message, part) dengan backup DB hop otomatis; backup harian ke folder data app (7 terakhir).
 - **Lainnya** — splash auto-bootstrap (menyalakan service hop + farm runner), command palette (`Ctrl+K`), shortcut (`Ctrl+/`), tray + notifikasi, error boundary + diagnostik, changelog di Tentang, cek pembaruan rilis GitHub.
 
 ## Prasyarat
