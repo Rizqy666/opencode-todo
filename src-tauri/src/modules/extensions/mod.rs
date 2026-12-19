@@ -1,4 +1,7 @@
 pub mod audit;
+pub mod bundles;
+pub mod bundles_apply;
+pub mod bundles_builtin;
 pub mod catalog;
 pub mod commands;
 pub mod config;

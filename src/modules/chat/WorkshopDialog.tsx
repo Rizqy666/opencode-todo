@@ -177,7 +177,10 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
               <div className="flex flex-col gap-4 border-t pt-3">
                 <DevPresetBar
                   onApplied={(next) => {
-                    setAdvanced(next);
+                    setAdvanced((prev) => ({
+                      ...next,
+                      memoryProjects: prev.memoryProjects ?? [],
+                    }));
                     getExtensionsStatus()
                       .then(setExtensions)
                       .catch(() => {});

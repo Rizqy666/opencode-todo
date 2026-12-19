@@ -1,6 +1,9 @@
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use crate::core::error::AppError;
+use crate::core::state::AppState;
+use crate::modules::extensions::bundles::{self, SkillBundle};
+use crate::modules::extensions::bundles_apply::{self, BundleApplyResult};
 use crate::modules::extensions::files::{self, FileAudit};
 use crate::modules::extensions::models::{
     ExtensionsStatus, InstallResult, SkillAudit, SkillsShResult,
@@ -85,6 +88,38 @@ pub fn extensions_audit_file(path: String) -> Result<FileAudit, AppError> {
 #[tauri::command]
 pub fn extensions_import_skill(app: AppHandle, path: String) -> Result<String, AppError> {
     files::import_skill(&app, &path)
+}
+
+#[tauri::command]
+pub fn extensions_bundles(app: AppHandle) -> Result<Vec<SkillBundle>, AppError> {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    Ok(bundles::all_bundles(&conn))
+}
+
+#[tauri::command]
+pub fn extensions_save_bundle(
+    app: AppHandle,
+    bundle: SkillBundle,
+) -> Result<Vec<SkillBundle>, AppError> {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    bundles::save_bundle(&conn, bundle)
+}
+
+#[tauri::command]
+pub fn extensions_delete_bundle(app: AppHandle, id: String) -> Result<Vec<SkillBundle>, AppError> {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    bundles::delete_bundle(&conn, &id)
+}
+
+#[tauri::command]
+pub async fn extensions_apply_bundle(
+    app: AppHandle,
+    id: String,
+) -> Result<BundleApplyResult, AppError> {
+    bundles_apply::apply_bundle(&app, &id).await
 }
 
 #[tauri::command]

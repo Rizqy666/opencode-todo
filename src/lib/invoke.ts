@@ -577,6 +577,50 @@ export function installSkillSh(source: string, skillId: string): Promise<Install
   return invoke<InstallResult>("extensions_install_skill", { source, skillId });
 }
 
+export type BundleSkill = {
+  skillId: string;
+  source: string;
+};
+
+export type BundleMcp = {
+  name: string;
+  command?: string[] | null;
+};
+
+export type SkillBundle = {
+  id: string;
+  name: string;
+  description: string;
+  builtin: boolean;
+  skills: BundleSkill[];
+  mcp: BundleMcp[];
+  plugins: string[];
+};
+
+export type BundleApplyResult = {
+  skills: string[];
+  mcp: string[];
+  plugins: string[];
+  messages: string[];
+  installed: boolean;
+};
+
+export function extensionsBundles(): Promise<SkillBundle[]> {
+  return invoke<SkillBundle[]>("extensions_bundles");
+}
+
+export function extensionsSaveBundle(bundle: SkillBundle): Promise<SkillBundle[]> {
+  return invoke<SkillBundle[]>("extensions_save_bundle", { bundle });
+}
+
+export function extensionsDeleteBundle(id: string): Promise<SkillBundle[]> {
+  return invoke<SkillBundle[]>("extensions_delete_bundle", { id });
+}
+
+export function extensionsApplyBundle(id: string): Promise<BundleApplyResult> {
+  return invoke<BundleApplyResult>("extensions_apply_bundle", { id });
+}
+
 export function backupExport(includeChat = true): Promise<string> {
   return invoke<string>("backup_export", { includeChat });
 }

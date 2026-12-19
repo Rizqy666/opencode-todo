@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { getExtensionsStatus, runServiceAction, type ExtensionsStatus } from "@/lib/invoke";
+import { BundlesTab } from "./BundlesTab";
 import { CatalogTab } from "./CatalogTab";
 import { McpTab } from "./McpTab";
 import { PluginsTab } from "./PluginsTab";
@@ -90,6 +91,7 @@ export default function ExtensionsView() {
             <TabsTrigger value="skills">Skill ({status.skills.length})</TabsTrigger>
             <TabsTrigger value="mcp">MCP ({status.mcp.length})</TabsTrigger>
             <TabsTrigger value="plugins">Plugin ({status.plugins.length})</TabsTrigger>
+            <TabsTrigger value="bundles">Paket</TabsTrigger>
             <TabsTrigger value="catalog">skills.sh</TabsTrigger>
           </TabsList>
 
@@ -99,6 +101,10 @@ export default function ExtensionsView() {
 
           <TabsContent value="mcp">
             <McpTab servers={status.mcp} onChanged={changed} onRestart={askRestart} />
+          </TabsContent>
+
+          <TabsContent value="bundles">
+            <BundlesTab extensions={status} onChanged={changed} onRestart={askRestart} />
           </TabsContent>
 
           <TabsContent value="catalog">
