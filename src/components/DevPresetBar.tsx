@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, PackageIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
+import { selectedBundles } from "@/lib/advanced";
 import {
   extensionsApplyBundle,
   extensionsBundles,
@@ -13,16 +14,22 @@ import {
 import { applyDevPreset, DEV_PRESETS, type PresetTier } from "@/lib/presets";
 
 type DevPresetBarProps = {
-  onApplied: (advanced: WorkshopAdvanced) => void;
-  activeId?: string | null;
-  onActiveChange?: (id: string) => void;
+  advanced: WorkshopAdvanced;
+  preset: string | null;
+  onAdvancedChange: (next: WorkshopAdvanced) => void;
+  onPresetChange?: (preset: PresetTier) => void;
+  onExtensionsChanged?: () => void;
 };
 
-export function DevPresetBar({ onApplied, activeId, onActiveChange }: DevPresetBarProps) {
+export function DevPresetBar({
+  advanced,
+  preset,
+  onAdvancedChange,
+  onPresetChange,
+  onExtensionsChanged,
+}: DevPresetBarProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [bundles, setBundles] = useState<SkillBundle[]>([]);
-  const [localActive, setLocalActive] = useState<string | null>(null);
-  const active = activeId === undefined ? localActive : activeId;
 
   useEffect(() => {
     let isActive = true;
@@ -39,21 +46,22 @@ export function DevPresetBar({ onApplied, activeId, onActiveChange }: DevPresetB
     };
   }, []);
 
-  const markActive = (id: string) => {
-    if (activeId === undefined) setLocalActive(id);
-    onActiveChange?.(id);
-  };
-
-  const apply = async (tier: PresetTier) => {
+  const applyPreset = async (tier: PresetTier) => {
     if (busy) return;
     setBusy(tier);
     try {
       const result = await applyDevPreset(tier);
-      onApplied(result.advanced);
-      markActive(`p:${tier}`);
-      const preset = DEV_PRESETS.find((item) => item.id === tier);
+      onAdvancedChange({
+        ...advanced,
+        mcp: result.advanced.mcp,
+        skills: result.advanced.skills,
+        plugins: result.advanced.plugins,
+      });
+      onPresetChange?.(tier);
+      onExtensionsChanged?.();
+      const presetInfo = DEV_PRESETS.find((item) => item.id === tier);
       toast.add({
-        title: `Preset ${preset?.label ?? tier} diterapkan`,
+        title: `Preset ${presetInfo?.label ?? tier} diterapkan`,
         description:
           result.messages.length > 0
             ? result.messages.join(" · ")
@@ -67,24 +75,27 @@ export function DevPresetBar({ onApplied, activeId, onActiveChange }: DevPresetB
     }
   };
 
-  const applyBundle = async (bundle: SkillBundle) => {
+  const toggleBundle = async (bundle: SkillBundle) => {
     if (busy) return;
+    const active = advanced.bundles.includes(bundle.id);
+    if (active) {
+      onAdvancedChange({
+        ...advanced,
+        bundles: advanced.bundles.filter((id) => id !== bundle.id),
+      });
+      return;
+    }
     setBusy(`bundle:${bundle.id}`);
     try {
       const result = await extensionsApplyBundle(bundle.id);
-      onApplied({
-        mcp: result.mcp,
-        skills: result.skills,
-        plugins: result.plugins,
-        memoryProjects: [],
-      });
-      markActive(`b:${bundle.id}`);
+      onAdvancedChange({ ...advanced, bundles: [...advanced.bundles, bundle.id] });
+      onExtensionsChanged?.();
       toast.add({
         title: `Paket ${bundle.name} diterapkan`,
         description:
           result.messages.length > 0
             ? result.messages.join(" · ")
-            : `${result.skills.length} skill, ${result.mcp.length} MCP dipilih.`,
+            : `${result.skills.length} skill, ${result.mcp.length} MCP ditambahkan.`,
         type: "success",
       });
     } catch (err: unknown) {
@@ -94,34 +105,7 @@ export function DevPresetBar({ onApplied, activeId, onActiveChange }: DevPresetB
     }
   };
 
-  const button = (
-    id: string,
-    label: string,
-    title: string,
-    onClick: () => void,
-    busyKey: string,
-  ) => {
-    const isActive = active === id;
-    return (
-      <Button
-        key={id}
-        type="button"
-        size="sm"
-        variant={isActive ? "default" : "outline"}
-        disabled={busy !== null}
-        title={isActive ? `${title} (aktif)` : title}
-        aria-pressed={isActive}
-        onClick={onClick}
-      >
-        {busy === busyKey ? (
-          <Spinner data-icon="inline-start" />
-        ) : isActive ? (
-          <CheckIcon data-icon="inline-start" />
-        ) : null}
-        {label}
-      </Button>
-    );
-  };
+  const activeBundles = selectedBundles(advanced, bundles);
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-dashed p-3">
@@ -133,36 +117,79 @@ export function DevPresetBar({ onApplied, activeId, onActiveChange }: DevPresetB
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
-        {DEV_PRESETS.map((preset) =>
-          button(
-            `p:${preset.id}`,
-            preset.label,
-            preset.description,
-            () => void apply(preset.id),
-            preset.id,
-          ),
-        )}
+        {DEV_PRESETS.map((item) => {
+          const isActive = preset === item.id;
+          return (
+            <Button
+              key={item.id}
+              type="button"
+              size="sm"
+              variant={isActive ? "default" : "outline"}
+              disabled={busy !== null}
+              title={isActive ? `${item.description} (aktif)` : item.description}
+              aria-pressed={isActive}
+              onClick={() => void applyPreset(item.id)}
+            >
+              {busy === item.id ? (
+                <Spinner data-icon="inline-start" />
+              ) : isActive ? (
+                <CheckIcon data-icon="inline-start" />
+              ) : null}
+              {item.label}
+            </Button>
+          );
+        })}
       </div>
+
       {bundles.length > 0 && (
         <>
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium">Paket skill</span>
             <span className="text-[11px] text-muted-foreground">
-              Paket bawaan & custom dari tab Ekstensi → Paket. Satu aktif; yang belum terpasang
-              otomatis diunduh.
+              Paket bawaan & custom dari tab Ekstensi → Paket. Bisa pilih lebih dari satu; yang
+              belum terpasang otomatis diunduh. Buat paket custom di Ekstensi → Paket.
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {bundles.map((bundle) =>
-              button(
-                `b:${bundle.id}`,
-                bundle.name,
-                bundle.description,
-                () => void applyBundle(bundle),
-                `bundle:${bundle.id}`,
-              ),
-            )}
+            {bundles.map((bundle) => {
+              const isActive = advanced.bundles.includes(bundle.id);
+              return (
+                <Button
+                  key={bundle.id}
+                  type="button"
+                  size="sm"
+                  variant={isActive ? "default" : "outline"}
+                  disabled={busy !== null}
+                  title={isActive ? `${bundle.description} (aktif)` : bundle.description}
+                  aria-pressed={isActive}
+                  onClick={() => void toggleBundle(bundle)}
+                >
+                  {busy === `bundle:${bundle.id}` ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : isActive ? (
+                    <CheckIcon data-icon="inline-start" />
+                  ) : (
+                    <PackageIcon data-icon="inline-start" />
+                  )}
+                  {bundle.name}
+                </Button>
+              );
+            })}
           </div>
+          {activeBundles.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {activeBundles.map((bundle) => (
+                <span
+                  key={bundle.id}
+                  className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] text-muted-foreground"
+                >
+                  {bundle.name}: {bundle.skills.length} skill
+                  {bundle.mcp.length > 0 ? ` · ${bundle.mcp.length} MCP` : ""}
+                  {bundle.plugins.length > 0 ? ` · ${bundle.plugins.length} plugin` : ""}
+                </span>
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>

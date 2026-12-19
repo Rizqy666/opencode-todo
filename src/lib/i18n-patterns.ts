@@ -56,6 +56,16 @@ const PATTERNS: Array<[RegExp, string]> = [
   [new RegExp("^(\\d+) key$"), "$1 keys"],
   [new RegExp("^Key (.+) aktif$"), "Key $1 active"],
   [new RegExp("^Buka (.+)$"), "Open $1"],
+  [new RegExp("^(\\d+) paket$"), "$1 packs"],
+  [new RegExp("^(\\d+) skill, (\\d+) MCP ditambahkan\\.$"), "$1 skills, $2 MCP added."],
+  [
+    new RegExp("^(\\d+) skill, (\\d+) MCP, (\\d+) plugin siap dipilih\\.$"),
+    "$1 skills, $2 MCP, $3 plugins ready to pick.",
+  ],
+  [
+    new RegExp("^(\\d+) MCP, (\\d+) skill, (\\d+) plugin dipilih\\.$"),
+    "$1 MCP, $2 skills, $3 plugins selected.",
+  ],
 ];
 
 export function translatePattern(text: string): string | null {

@@ -9,6 +9,7 @@ use crate::core::db::get_setting;
 use crate::core::error::AppError;
 use crate::core::paths::AppPaths;
 use crate::core::state::AppState;
+use crate::modules::extensions::bundles::find_bundle;
 use crate::modules::workshops::service;
 
 const SETTINGS_KEY: &str = "workspace_project_config";
@@ -36,21 +37,51 @@ fn string_list(value: Option<&Value>) -> Vec<String> {
 
 pub fn apply_project_config(app: &AppHandle, id: &str) -> Result<String, AppError> {
     let state = app.state::<AppState>();
-    let (workshop, mut managed_all) = {
+    let (workshop, mut managed_all, bundle_mcp, bundle_plugins) = {
         let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
         let workshop = service::get(&conn, id)?
             .ok_or_else(|| AppError::Invalid("workspace tidak ditemukan".to_string()))?;
         let managed_all: Map<String, Value> = get_setting(&conn, SETTINGS_KEY)
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default();
-        (workshop, managed_all)
+        let mut bundle_mcp: Vec<String> = Vec::new();
+        let mut bundle_plugins: Vec<String> = Vec::new();
+        if let Some(advanced) = workshop.advanced.as_ref() {
+            for bundle_id in &advanced.bundles {
+                if let Some(bundle) = find_bundle(&conn, bundle_id) {
+                    for item in bundle.mcp {
+                        if !bundle_mcp.contains(&item.name) {
+                            bundle_mcp.push(item.name);
+                        }
+                    }
+                    for package in bundle.plugins {
+                        if !bundle_plugins.contains(&package) {
+                            bundle_plugins.push(package);
+                        }
+                    }
+                }
+            }
+        }
+        (workshop, managed_all, bundle_mcp, bundle_plugins)
     };
     let advanced = workshop.advanced.clone().unwrap_or_default();
+    let mut selected_mcp = advanced.mcp.clone();
+    for name in bundle_mcp {
+        if !selected_mcp.contains(&name) {
+            selected_mcp.push(name);
+        }
+    }
+    let mut selected_plugins = advanced.plugins.clone();
+    for package in bundle_plugins {
+        if !selected_plugins.contains(&package) {
+            selected_plugins.push(package);
+        }
+    }
     let prev = managed_all.remove(id).unwrap_or(json!({}));
     let prev_mcp = string_list(prev.get("mcp"));
     let prev_plugins = string_list(prev.get("plugins"));
-    if advanced.mcp.is_empty()
-        && advanced.plugins.is_empty()
+    if selected_mcp.is_empty()
+        && selected_plugins.is_empty()
         && prev_mcp.is_empty()
         && prev_plugins.is_empty()
     {
@@ -78,7 +109,6 @@ pub fn apply_project_config(app: &AppHandle, id: &str) -> Result<String, AppErro
         .as_object_mut()
         .ok_or_else(|| AppError::Invalid("opencode.json project harus object JSON".to_string()))?;
 
-    let selected_mcp = advanced.mcp.clone();
     let mut project_mcp = obj
         .get("mcp")
         .and_then(|m| m.as_object())
@@ -103,7 +133,6 @@ pub fn apply_project_config(app: &AppHandle, id: &str) -> Result<String, AppErro
         obj.insert("mcp".to_string(), Value::Object(project_mcp));
     }
 
-    let selected_plugins = advanced.plugins.clone();
     let mut project_plugins: Vec<Value> = obj
         .get("plugins")
         .and_then(|p| p.as_array())

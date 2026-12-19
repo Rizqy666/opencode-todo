@@ -11,6 +11,8 @@ pub struct WorkshopAdvanced {
     pub mcp: Vec<String>,
     pub skills: Vec<String>,
     pub plugins: Vec<String>,
+    #[serde(default)]
+    pub bundles: Vec<String>,
     pub memory_projects: Vec<String>,
 }
 
@@ -42,14 +44,21 @@ fn normalize_advanced(input: Option<WorkshopAdvanced>) -> Option<WorkshopAdvance
     let mcp = clean_list(&value.mcp);
     let skills = clean_list(&value.skills);
     let plugins = clean_list(&value.plugins);
+    let bundles = clean_list(&value.bundles);
     let memory_projects = clean_list(&value.memory_projects);
-    if mcp.is_empty() && skills.is_empty() && plugins.is_empty() && memory_projects.is_empty() {
+    if mcp.is_empty()
+        && skills.is_empty()
+        && plugins.is_empty()
+        && bundles.is_empty()
+        && memory_projects.is_empty()
+    {
         None
     } else {
         Some(WorkshopAdvanced {
             mcp,
             skills,
             plugins,
+            bundles,
             memory_projects,
         })
     }
@@ -212,12 +221,14 @@ mod tests {
             mcp: vec![" mcp-a ".to_string(), "mcp-a".to_string(), "".to_string()],
             skills: vec!["skill-x".to_string()],
             plugins: vec![],
+            bundles: vec!["ponytail".to_string(), "ponytail".to_string()],
             memory_projects: vec!["project-a".to_string()],
         };
         let created = add(&conn, "demo", &dir, Some(advanced)).unwrap();
         let stored = created.advanced.expect("advanced tersimpan");
         assert_eq!(stored.mcp, vec!["mcp-a"]);
         assert_eq!(stored.skills, vec!["skill-x"]);
+        assert_eq!(stored.bundles, vec!["ponytail"]);
         let listed = list(&conn).unwrap();
         let found = listed.iter().find(|item| item.id == created.id).unwrap();
         assert_eq!(found.advanced.as_ref().unwrap().skills, vec!["skill-x"]);

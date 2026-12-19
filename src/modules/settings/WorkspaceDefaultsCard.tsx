@@ -45,12 +45,22 @@ export function WorkspaceDefaultsCard() {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <DevPresetBar
-          activeId={settings.activeDevPreset || null}
-          onActiveChange={(id) => setSetting("activeDevPreset", id)}
-          onApplied={(advanced) => {
+          advanced={{
+            mcp: settings.defaultMcp,
+            skills: settings.defaultSkills,
+            plugins: settings.defaultPlugins,
+            bundles: settings.defaultBundles ?? [],
+            memoryProjects: [],
+          }}
+          preset={settings.activeDevPreset || null}
+          onPresetChange={(preset) => setSetting("activeDevPreset", preset)}
+          onAdvancedChange={(advanced) => {
             setSetting("defaultMcp", advanced.mcp);
             setSetting("defaultSkills", advanced.skills);
             setSetting("defaultPlugins", advanced.plugins);
+            setSetting("defaultBundles", advanced.bundles);
+          }}
+          onExtensionsChanged={() => {
             getExtensionsStatus()
               .then(setExtensions)
               .catch(() => {});

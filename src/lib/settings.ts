@@ -22,6 +22,7 @@ export type AppSettings = {
   defaultMcp: string[];
   defaultSkills: string[];
   defaultPlugins: string[];
+  defaultBundles: string[];
   activeDevPreset: string;
   language: "id" | "en";
 };
@@ -45,6 +46,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultMcp: [],
   defaultSkills: [],
   defaultPlugins: [],
+  defaultBundles: [],
   activeDevPreset: "",
   language: "id",
 };

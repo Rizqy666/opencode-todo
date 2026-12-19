@@ -63,6 +63,7 @@ import {
   chatTrashList,
   chatTrashPurge,
   chatTrashRestore,
+  extensionsBundles,
   isTauri,
   workshopAdd,
   workshopApplyConfig,
@@ -77,9 +78,11 @@ import {
   type InboxItem,
   type ModelOption,
   type PermissionRequest,
+  type SkillBundle,
   type Workshop,
   type WorkshopAdvanced,
 } from "@/lib/invoke";
+import { effectiveMcp, effectivePlugins, effectiveSkills } from "@/lib/advanced";
 import { AdvancedDialog } from "./AdvancedDialog";
 import { BackgroundDialog } from "./BackgroundDialog";
 import { ChatToolbar } from "./ChatToolbar";
@@ -140,6 +143,7 @@ export default function ChatView() {
   const [queueOpen, setQueueOpen] = useState(false);
   const [branch, setBranch] = useState("");
   const [workshops, setWorkshops] = useState<Workshop[]>([]);
+  const [bundles, setBundles] = useState<SkillBundle[]>([]);
   const [workshopId, setWorkshopId] = useState<string | null>(null);
   const [workshopOpen, setWorkshopOpen] = useState(false);
   const [managerOpen, setManagerOpen] = useState(false);
@@ -176,6 +180,9 @@ export default function ChatView() {
         .catch(() => {});
       workshopList()
         .then(setWorkshops)
+        .catch(() => {});
+      extensionsBundles()
+        .then(setBundles)
         .catch(() => {});
       chatModels()
         .then((list) => setModels(list.filter((model) => model.enabled)))
@@ -521,7 +528,7 @@ export default function ChatView() {
       }
       localStorage.setItem(LAST_SESSION_KEY, sessionId);
       const delivery = running ? "queue" : undefined;
-      const skills = activeWorkshop?.advanced?.skills ?? [];
+      const skills = effectiveSkills(activeWorkshop?.advanced, bundles);
       const slash = text.match(/^\/(\S+)\s?([\s\S]*)$/);
       const slashName = slash ? slash[1].toLowerCase() : "";
       if (slash && slashName === "compact") {
@@ -816,7 +823,12 @@ export default function ChatView() {
         : [...prev, workshop];
     });
     if (workshopId !== null) setWorkshopId(workshop.id);
-    if (advanced && (advanced.mcp.length > 0 || advanced.plugins.length > 0)) {
+    if (
+      advanced &&
+      (advanced.mcp.length > 0 ||
+        advanced.plugins.length > 0 ||
+        (advanced.bundles ?? []).length > 0)
+    ) {
       try {
         const summary = await workshopApplyConfig(workshop.id);
         toast.add({ title: "Config workspace diterapkan", description: summary, type: "success" });
@@ -1021,19 +1033,20 @@ export default function ChatView() {
               </span>
               {activeWorkshop?.advanced && (
                 <Badge variant="outline" className="hidden text-[10px] sm:inline-flex">
-                  {[
-                    activeWorkshop.advanced.mcp.length
-                      ? `${activeWorkshop.advanced.mcp.length} MCP`
-                      : "",
-                    activeWorkshop.advanced.skills.length
-                      ? `${activeWorkshop.advanced.skills.length} skill`
-                      : "",
-                    activeWorkshop.advanced.plugins.length
-                      ? `${activeWorkshop.advanced.plugins.length} plugin`
-                      : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {(() => {
+                    const mcpCount = effectiveMcp(activeWorkshop.advanced, bundles).length;
+                    const skillCount = effectiveSkills(activeWorkshop.advanced, bundles).length;
+                    const pluginCount = effectivePlugins(activeWorkshop.advanced, bundles).length;
+                    const bundleCount = (activeWorkshop.advanced.bundles ?? []).length;
+                    return [
+                      bundleCount ? `${bundleCount} paket` : "",
+                      mcpCount ? `${mcpCount} MCP` : "",
+                      skillCount ? `${skillCount} skill` : "",
+                      pluginCount ? `${pluginCount} plugin` : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+                  })()}
                 </Badge>
               )}
               {active && models.length > 0 ? (
@@ -1246,6 +1259,7 @@ export default function ChatView() {
           mcp: settings.defaultMcp,
           skills: settings.defaultSkills,
           plugins: settings.defaultPlugins,
+          bundles: settings.defaultBundles ?? [],
           memoryProjects: [],
         }}
         onCreate={addWorkshop}

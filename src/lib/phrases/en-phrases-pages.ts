@@ -244,4 +244,7 @@ export const EN_PHRASES_PAGES: Record<string, string> = {
   Bawaan: "Built-in",
   Duplikat: "Duplicate",
   Paket: "Packs",
+  "Paket bawaan & custom dari tab Ekstensi → Paket. Bisa pilih lebih dari satu; yang belum terpasang otomatis diunduh. Buat paket custom di Ekstensi → Paket.":
+    "Built-in & custom packs from the Extensions → Packs tab. Pick more than one; missing ones are downloaded automatically. Create custom packs in Extensions → Packs.",
+  "Paket skill bisa dipilih bebas": "Skill packs can be combined freely",
 };

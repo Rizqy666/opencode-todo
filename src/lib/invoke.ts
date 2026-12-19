@@ -336,6 +336,7 @@ export type WorkshopAdvanced = {
   mcp: string[];
   skills: string[];
   plugins: string[];
+  bundles: string[];
   memoryProjects: string[];
 };
 

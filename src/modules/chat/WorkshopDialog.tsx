@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronDownIcon } from "lucide-react";
 
-import { DevPresetBar } from "@/components/DevPresetBar";
-import { MultiSelectField } from "@/components/MultiSelectField";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,10 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { pickFolder } from "@/lib/dialog";
 import {
   getExtensionsStatus,
   memoryProjects,
@@ -23,6 +18,8 @@ import {
   type WorkshopAdvanced,
 } from "@/lib/invoke";
 import { cn } from "@/lib/utils";
+import { WorkshopAdvancedSection } from "./WorkshopAdvancedSection";
+import { WorkshopBasicFields } from "./WorkshopBasicFields";
 
 type WorkshopDialogProps = {
   open: boolean;
@@ -38,6 +35,7 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
   const [error, setError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [advanced, setAdvanced] = useState<WorkshopAdvanced>(defaults);
+  const [preset, setPreset] = useState<string | null>(null);
   const [extensions, setExtensions] = useState<ExtensionsStatus | null>(null);
   const [memoryOptions, setMemoryOptions] = useState<string[]>([]);
   const defaultsRef = useRef(defaults);
@@ -54,8 +52,10 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
         mcp: [...current.mcp],
         skills: [...current.skills],
         plugins: [...current.plugins],
+        bundles: [...(current.bundles ?? [])],
         memoryProjects: [...(current.memoryProjects ?? [])],
       });
+      setPreset(null);
       setShowAdvanced(false);
       setError(null);
       getExtensionsStatus()
@@ -75,16 +75,19 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
     setError(null);
     try {
       const memory = advanced.memoryProjects ?? [];
+      const bundles = advanced.bundles ?? [];
       const hasAdvanced =
         advanced.mcp.length > 0 ||
         advanced.skills.length > 0 ||
         advanced.plugins.length > 0 ||
+        bundles.length > 0 ||
         memory.length > 0;
       const cleaned: WorkshopAdvanced | null = hasAdvanced
         ? {
             mcp: advanced.mcp.map((item) => item.trim()).filter(Boolean),
             skills: advanced.skills.map((item) => item.trim()).filter(Boolean),
             plugins: advanced.plugins.map((item) => item.trim()).filter(Boolean),
+            bundles: bundles.map((item) => item.trim()).filter(Boolean),
             memoryProjects: memory.map((item) => item.trim()).filter(Boolean),
           }
         : null;
@@ -118,41 +121,12 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-          <FieldGroup className="gap-3">
-            <Field>
-              <FieldLabel htmlFor="workshop-name">Nama</FieldLabel>
-              <Input
-                id="workshop-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="opencode-todo"
-                autoFocus
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="workshop-path">Folder</FieldLabel>
-              <div className="flex gap-2">
-                <Input
-                  id="workshop-path"
-                  value={path}
-                  onChange={(e) => setPath(e.target.value)}
-                  placeholder="D:\\laragon\\www\\opencode-todo"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    void pickFolder("Pilih folder workspace").then(
-                      (picked) => picked && setPath(picked),
-                    )
-                  }
-                >
-                  Pilih…
-                </Button>
-              </div>
-              <FieldDescription>Folder harus sudah ada.</FieldDescription>
-            </Field>
-          </FieldGroup>
+          <WorkshopBasicFields
+            name={name}
+            path={path}
+            onNameChange={setName}
+            onPathChange={setPath}
+          />
 
           <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3">
             <button
@@ -174,46 +148,26 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
               />
             </button>
             {showAdvanced && (
-              <div className="flex flex-col gap-4 border-t pt-3">
-                <DevPresetBar
-                  onApplied={(next) => {
-                    setAdvanced((prev) => ({
-                      ...next,
-                      memoryProjects: prev.memoryProjects ?? [],
-                    }));
-                    getExtensionsStatus()
-                      .then(setExtensions)
-                      .catch(() => {});
-                  }}
-                />
-                <MultiSelectField
-                  label="MCP server"
-                  options={mcpOptions}
-                  value={advanced.mcp}
-                  onChange={(mcp) => setAdvanced((prev) => ({ ...prev, mcp }))}
-                />
-                <MultiSelectField
-                  label="Skill"
-                  options={skillOptions}
-                  value={advanced.skills}
-                  onChange={(skills) => setAdvanced((prev) => ({ ...prev, skills }))}
-                />
-                <MultiSelectField
-                  label="Plugin"
-                  options={pluginOptions}
-                  value={advanced.plugins}
-                  onChange={(plugins) => setAdvanced((prev) => ({ ...prev, plugins }))}
-                />
-                <MultiSelectField
-                  label="Memori codebase (link sesi lain)"
-                  description="Project terindeks codebase-memory-mcp yang boleh dibaca sesi di workspace ini."
-                  options={memoryOptions}
-                  value={advanced.memoryProjects ?? []}
-                  onChange={(memoryProjects) =>
-                    setAdvanced((prev) => ({ ...prev, memoryProjects }))
-                  }
-                />
-              </div>
+              <WorkshopAdvancedSection
+                advanced={advanced}
+                preset={preset}
+                mcpOptions={mcpOptions}
+                skillOptions={skillOptions}
+                pluginOptions={pluginOptions}
+                memoryOptions={memoryOptions}
+                onAdvancedChange={(next) =>
+                  setAdvanced((prev) => ({
+                    ...next,
+                    memoryProjects: prev.memoryProjects ?? [],
+                  }))
+                }
+                onPresetChange={(next) => setPreset(next)}
+                onExtensionsChanged={() => {
+                  getExtensionsStatus()
+                    .then(setExtensions)
+                    .catch(() => {});
+                }}
+              />
             )}
           </div>
 
