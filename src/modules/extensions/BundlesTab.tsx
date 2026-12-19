@@ -9,6 +9,9 @@ import {
   extensionsApplyBundle,
   extensionsBundles,
   extensionsDeleteBundle,
+  toggleMcp,
+  togglePlugin,
+  toggleSkill,
   type ExtensionsStatus,
   type SkillBundle,
 } from "@/lib/invoke";
@@ -27,6 +30,21 @@ export function BundlesTab({ extensions, onChanged, onRestart }: BundlesTabProps
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<SkillBundle | null>(null);
   const [deleting, setDeleting] = useState<SkillBundle | null>(null);
+  const [toggling, setToggling] = useState<string | null>(null);
+
+  const runToggle = async (key: string, action: () => Promise<void>, needsRestart: boolean) => {
+    if (toggling) return;
+    setToggling(key);
+    try {
+      await action();
+      await onChanged();
+      if (needsRestart) onRestart();
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal ubah status", description: String(err), type: "error" });
+    } finally {
+      setToggling(null);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -92,7 +110,8 @@ export function BundlesTab({ extensions, onChanged, onRestart }: BundlesTabProps
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
           Paket bawaan siap pakai (caveman, ponytail, dll) atau buat paket custom dari skill & MCP
-          yang ada. Pasang = unduh skill yang belum ada lalu pilihkan untuk ruang kerja.
+          yang ada. Pasang = unduh/aktifkan isi paket lalu pilihkan untuk ruang kerja. Klik chip
+          skill/mcp/plugin untuk switch on/off.
         </p>
         <Button
           type="button"
@@ -119,8 +138,10 @@ export function BundlesTab({ extensions, onChanged, onRestart }: BundlesTabProps
           <BundleCard
             key={bundle.id}
             bundle={bundle}
+            extensions={extensions}
             busy={busy === bundle.id}
-            disabled={busy !== null}
+            disabled={busy !== null || toggling !== null}
+            toggling={toggling}
             onApply={() => void apply(bundle)}
             onDuplicate={() => duplicate(bundle)}
             onEdit={() => {
@@ -128,6 +149,15 @@ export function BundlesTab({ extensions, onChanged, onRestart }: BundlesTabProps
               setEditorOpen(true);
             }}
             onDelete={() => setDeleting(bundle)}
+            onToggleSkill={(id, enabled) =>
+              void runToggle(`skill:${id}`, () => toggleSkill(id, enabled), true)
+            }
+            onToggleMcp={(name, connect) =>
+              void runToggle(`mcp:${name}`, () => toggleMcp(name, connect), false)
+            }
+            onTogglePlugin={(pkg, enabled) =>
+              void runToggle(`plugin:${pkg}`, () => togglePlugin(pkg, enabled), true)
+            }
           />
         ))
       )}

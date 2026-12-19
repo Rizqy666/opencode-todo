@@ -56,6 +56,7 @@ export default function App() {
   const settings = useAppSettings();
   const t = useI18n();
   const bootRan = useRef(false);
+  const [chatMounted, setChatMounted] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     const saved = localStorage.getItem("opencode-todo.theme");
     return saved === "light" ? "light" : "dark";
@@ -244,6 +245,14 @@ export default function App() {
   const active = modules.find((m) => m.id === activeId) ?? modules[0];
   const ActiveView = active.view;
   const ActiveIcon = active.icon;
+  const ChatView = modules.find((m) => m.id === "chat")?.view;
+  if (activeId === "chat" && !chatMounted) setChatMounted(true);
+  const viewFallback = (
+    <div className="flex flex-col gap-3">
+      <div className="h-8 w-48 animate-pulse rounded-md bg-muted" />
+      <div className="h-32 w-full animate-pulse rounded-xl bg-muted" />
+    </div>
+  );
 
   return (
     <Toaster>
@@ -342,17 +351,19 @@ export default function App() {
             )}
             <div className="min-h-0 flex-1 overflow-auto p-5">
               <ErrorBoundary>
-                <Suspense
-                  fallback={
-                    <div className="flex flex-col gap-3">
-                      <div className="h-8 w-48 animate-pulse rounded-md bg-muted" />
-                      <div className="h-32 w-full animate-pulse rounded-xl bg-muted" />
-                    </div>
-                  }
-                >
-                  <ActiveView />
+                <Suspense fallback={viewFallback}>
+                  {active.id === "chat" ? null : <ActiveView />}
                 </Suspense>
               </ErrorBoundary>
+              {chatMounted && ChatView && (
+                <div className={active.id === "chat" ? "h-full min-h-0" : "hidden"}>
+                  <ErrorBoundary>
+                    <Suspense fallback={viewFallback}>
+                      <ChatView />
+                    </Suspense>
+                  </ErrorBoundary>
+                </div>
+              )}
             </div>
           </div>
         </SidebarInset>

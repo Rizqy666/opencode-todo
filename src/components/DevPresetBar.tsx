@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CheckIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -13,26 +14,35 @@ import { applyDevPreset, DEV_PRESETS, type PresetTier } from "@/lib/presets";
 
 type DevPresetBarProps = {
   onApplied: (advanced: WorkshopAdvanced) => void;
+  activeId?: string | null;
+  onActiveChange?: (id: string) => void;
 };
 
-export function DevPresetBar({ onApplied }: DevPresetBarProps) {
+export function DevPresetBar({ onApplied, activeId, onActiveChange }: DevPresetBarProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [bundles, setBundles] = useState<SkillBundle[]>([]);
+  const [localActive, setLocalActive] = useState<string | null>(null);
+  const active = activeId === undefined ? localActive : activeId;
 
   useEffect(() => {
-    let active = true;
+    let isActive = true;
     const timer = window.setTimeout(() => {
       extensionsBundles()
         .then((items) => {
-          if (active) setBundles(items);
+          if (isActive) setBundles(items);
         })
         .catch(() => {});
     }, 0);
     return () => {
-      active = false;
+      isActive = false;
       window.clearTimeout(timer);
     };
   }, []);
+
+  const markActive = (id: string) => {
+    if (activeId === undefined) setLocalActive(id);
+    onActiveChange?.(id);
+  };
 
   const apply = async (tier: PresetTier) => {
     if (busy) return;
@@ -40,6 +50,7 @@ export function DevPresetBar({ onApplied }: DevPresetBarProps) {
     try {
       const result = await applyDevPreset(tier);
       onApplied(result.advanced);
+      markActive(`p:${tier}`);
       const preset = DEV_PRESETS.find((item) => item.id === tier);
       toast.add({
         title: `Preset ${preset?.label ?? tier} diterapkan`,
@@ -67,6 +78,7 @@ export function DevPresetBar({ onApplied }: DevPresetBarProps) {
         plugins: result.plugins,
         memoryProjects: [],
       });
+      markActive(`b:${bundle.id}`);
       toast.add({
         title: `Paket ${bundle.name} diterapkan`,
         description:
@@ -82,55 +94,74 @@ export function DevPresetBar({ onApplied }: DevPresetBarProps) {
     }
   };
 
+  const button = (
+    id: string,
+    label: string,
+    title: string,
+    onClick: () => void,
+    busyKey: string,
+  ) => {
+    const isActive = active === id;
+    return (
+      <Button
+        key={id}
+        type="button"
+        size="sm"
+        variant={isActive ? "default" : "outline"}
+        disabled={busy !== null}
+        title={isActive ? `${title} (aktif)` : title}
+        aria-pressed={isActive}
+        onClick={onClick}
+      >
+        {busy === busyKey ? (
+          <Spinner data-icon="inline-start" />
+        ) : isActive ? (
+          <CheckIcon data-icon="inline-start" />
+        ) : null}
+        {label}
+      </Button>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-dashed p-3">
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-medium">Preset development</span>
         <span className="text-[11px] text-muted-foreground">
-          Pilih tingkatan — skill/MCP yang belum terpasang otomatis dipasang dari skills.sh / CLI
-          hop, lalu dipilihkan sesuai level.
+          Pilih satu tingkatan (hanya satu yang aktif) — skill/MCP yang belum terpasang otomatis
+          dipasang dari skills.sh / CLI hop, lalu dipilihkan sesuai level.
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
-        {DEV_PRESETS.map((preset) => (
-          <Button
-            key={preset.id}
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={busy !== null}
-            title={preset.description}
-            onClick={() => void apply(preset.id)}
-          >
-            {busy === preset.id && <Spinner data-icon="inline-start" />}
-            {preset.label}
-          </Button>
-        ))}
+        {DEV_PRESETS.map((preset) =>
+          button(
+            `p:${preset.id}`,
+            preset.label,
+            preset.description,
+            () => void apply(preset.id),
+            preset.id,
+          ),
+        )}
       </div>
       {bundles.length > 0 && (
         <>
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium">Paket skill</span>
             <span className="text-[11px] text-muted-foreground">
-              Paket bawaan & custom dari tab Ekstensi → Paket. Yang belum terpasang otomatis
-              diunduh.
+              Paket bawaan & custom dari tab Ekstensi → Paket. Satu aktif; yang belum terpasang
+              otomatis diunduh.
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {bundles.map((bundle) => (
-              <Button
-                key={bundle.id}
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={busy !== null}
-                title={bundle.description}
-                onClick={() => void applyBundle(bundle)}
-              >
-                {busy === `bundle:${bundle.id}` && <Spinner data-icon="inline-start" />}
-                {bundle.name}
-              </Button>
-            ))}
+            {bundles.map((bundle) =>
+              button(
+                `b:${bundle.id}`,
+                bundle.name,
+                bundle.description,
+                () => void applyBundle(bundle),
+                `bundle:${bundle.id}`,
+              ),
+            )}
           </div>
         </>
       )}

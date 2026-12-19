@@ -116,6 +116,11 @@ export function BundleEditorDialog({
             />
           </label>
 
+          <p className="text-[11px] text-muted-foreground">
+            Skill masuk ke daftar skill, MCP ke server MCP, plugin ke plugin config. MCP/plugin baru
+            harus terdaftar dulu di tab MCP/Plugin.
+          </p>
+
           <BundleSkillPicker
             skills={skills}
             installedOptions={installedOptions}

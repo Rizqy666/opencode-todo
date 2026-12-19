@@ -10,7 +10,7 @@ use crate::core::state::AppState;
 use crate::modules::extensions::bundles::find_bundle;
 use crate::modules::extensions::catalog::install_skills_sh;
 use crate::modules::extensions::config;
-use crate::modules::extensions::service::skill_dir;
+use crate::modules::extensions::service::{self, skill_dir};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,13 +46,24 @@ pub async fn apply_bundle(app: &tauri::AppHandle, id: &str) -> Result<BundleAppl
         find_bundle(&conn, id)
     }
     .ok_or_else(|| AppError::Invalid(format!("paket tidak ditemukan: {id}")))?;
-    let (skills_dir, _) = skill_dir(app)?;
+    let (skills_dir, disabled_dir) = skill_dir(app)?;
     let mut messages = Vec::new();
     let mut installed = false;
     let mut skills = Vec::new();
     for item in &bundle.skills {
         if skills_dir.join(&item.skill_id).is_dir() {
             skills.push(item.skill_id.clone());
+            continue;
+        }
+        if disabled_dir.join(&item.skill_id).is_dir() {
+            match service::toggle_skill(app, &item.skill_id, true) {
+                Ok(()) => {
+                    skills.push(item.skill_id.clone());
+                    messages.push(format!("+aktif skill {}", item.skill_id));
+                    installed = true;
+                }
+                Err(err) => messages.push(format!("gagal aktifkan skill {}: {err}", item.skill_id)),
+            }
             continue;
         }
         if item.source.is_empty() {
@@ -71,6 +82,7 @@ pub async fn apply_bundle(app: &tauri::AppHandle, id: &str) -> Result<BundleAppl
             Err(err) => messages.push(format!("gagal skill {}: {err}", item.skill_id)),
         }
     }
+
     let mut mcp_names = existing_mcp_names(app);
     let mut mcp = Vec::new();
     for item in &bundle.mcp {
@@ -95,10 +107,48 @@ pub async fn apply_bundle(app: &tauri::AppHandle, id: &str) -> Result<BundleAppl
             Err(err) => messages.push(format!("gagal MCP {}: {err}", item.name)),
         }
     }
+    if let Ok(status) = service::status(app).await {
+        for name in &mcp {
+            let connected = status
+                .mcp
+                .iter()
+                .find(|server| &server.name == name)
+                .map(|server| server.connected)
+                .unwrap_or(false);
+            if connected {
+                continue;
+            }
+            match service::toggle_mcp(app, name, true).await {
+                Ok(()) => {
+                    messages.push(format!("+aktif MCP {name}"));
+                    installed = true;
+                }
+                Err(err) => messages.push(format!("gagal aktifkan MCP {name}: {err}")),
+            }
+        }
+    }
+
+    let plugin_config = config::plugin_config(app).unwrap_or_default();
+    let mut plugins = Vec::new();
+    for package in &bundle.plugins {
+        match plugin_config.iter().find(|item| &item.package == package) {
+            None => messages.push(format!("plugin {package} belum terdaftar")),
+            Some(entry) if entry.enabled => plugins.push(package.clone()),
+            Some(_) => match config::toggle_plugin(app, package, true) {
+                Ok(()) => {
+                    plugins.push(package.clone());
+                    messages.push(format!("+aktif plugin {package}"));
+                    installed = true;
+                }
+                Err(err) => messages.push(format!("gagal aktifkan plugin {package}: {err}")),
+            },
+        }
+    }
+
     Ok(BundleApplyResult {
         skills,
         mcp,
-        plugins: bundle.plugins.clone(),
+        plugins,
         messages,
         installed,
     })

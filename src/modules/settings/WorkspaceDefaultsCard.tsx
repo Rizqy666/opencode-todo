@@ -45,6 +45,8 @@ export function WorkspaceDefaultsCard() {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <DevPresetBar
+          activeId={settings.activeDevPreset || null}
+          onActiveChange={(id) => setSetting("activeDevPreset", id)}
           onApplied={(advanced) => {
             setSetting("defaultMcp", advanced.mcp);
             setSetting("defaultSkills", advanced.skills);
