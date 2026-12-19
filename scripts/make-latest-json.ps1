@@ -6,9 +6,9 @@ $ErrorActionPreference = "Stop"
 $version = (Get-Content "package.json" -Raw | ConvertFrom-Json).version
 $tag = "v$version"
 $nsisDir = Join-Path $BundleDir "nsis"
-$sigFile = Get-ChildItem -Path $nsisDir -Filter "*.exe.sig" -ErrorAction SilentlyContinue | Select-Object -First 1
+$sigFile = Get-ChildItem -Path $nsisDir -Filter "*.exe.sig" -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*$version*" } | Select-Object -First 1
 if (-not $sigFile) {
-  $sigFile = Get-ChildItem -Path $nsisDir -Filter "*.nsis.zip.sig" -ErrorAction SilentlyContinue | Select-Object -First 1
+  $sigFile = Get-ChildItem -Path $nsisDir -Filter "*.nsis.zip.sig" -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*$version*" } | Select-Object -First 1
 }
 if (-not $sigFile) {
   throw "File .sig updater tidak ditemukan di $nsisDir (pastikan createUpdaterArtifacts=true dan signing key diset)."
