@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.1 - 20 Des 2026
+
+- Chip skill/MCP/plugin di tab Ekstensi → Paket kini jadi switch on/off dengan status aktif/nonaktif (klik chip untuk aktifkan/nonaktifkan langsung). Pasang paket otomatis mengaktifkan skill yang tadinya nonaktif, connect MCP, dan enable plugin.
+- Preset development & Paket skill menampilkan tombol yang sedang aktif (hanya satu aktif, ditandai centang); pilihan tersimpan di Pengaturan → Default ruang kerja.
+- Chat tetap ter-mount saat berpindah menu (mis. ke Log): sesi, draft, posisi scroll, dan stream tidak hilang saat kembali ke Chat.
+
 ## v0.7.0 - 20 Des 2026
 
 - Modul Ekstensi tab Paket: paket bawaan siap pasang (Caveman, Ponytail, Hemat Token, Audit Aman, Berpikir Jelas) yang otomatis mengunduh skill dari skills.sh dan mendaftarkan MCP yang belum ada, plus pembuat paket custom (skill terinstal, cari skills.sh, MCP, plugin), duplikat, edit, hapus dengan konfirmasi, dan tombol paket di Preset development (Lanjutan workspace & Pengaturan).

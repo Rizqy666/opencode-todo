@@ -2,6 +2,15 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.1",
+    date: "20 Des 2026",
+    changes: [
+      "Chip skill/MCP/plugin di tab Ekstensi → Paket kini jadi switch on/off dengan status aktif/nonaktif (klik chip untuk aktifkan/nonaktifkan langsung). Pasang paket otomatis mengaktifkan skill yang tadinya nonaktif, connect MCP, dan enable plugin.",
+      "Preset development & Paket skill menampilkan tombol yang sedang aktif (hanya satu aktif, ditandai centang); pilihan tersimpan di Pengaturan → Default ruang kerja.",
+      "Chat tetap ter-mount saat berpindah menu (mis. ke Log): sesi, draft, posisi scroll, dan stream tidak hilang saat kembali ke Chat.",
+    ],
+  },
+  {
     version: "0.7.0",
     date: "20 Des 2026",
     changes: [
