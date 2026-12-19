@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { AboutDialog } from "@/components/AboutDialog";
+import { BackgroundIndicator } from "@/components/BackgroundIndicator";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ShortcutDialog } from "@/components/ShortcutDialog";
 import { CommandPalette, type PaletteAction } from "@/components/CommandPalette";
@@ -42,6 +43,7 @@ import {
   settingsSet,
 } from "@/lib/invoke";
 import { hideBootSplash, setBootText } from "@/lib/boot";
+import { useI18n } from "@/lib/i18n";
 import { hydrateSettings, useAppSettings } from "@/lib/settings";
 import { modules } from "@/modules/registry";
 
@@ -51,6 +53,7 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const settings = useAppSettings();
+  const t = useI18n();
   const bootRan = useRef(false);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     const saved = localStorage.getItem("opencode-todo.theme");
@@ -240,11 +243,15 @@ export default function App() {
                         <SidebarMenuItem key={m.id}>
                           <SidebarMenuButton
                             isActive={m.id === active.id}
-                            tooltip={m.label}
+                            tooltip={
+                              t(`nav.${m.id}`) === `nav.${m.id}` ? m.label : t(`nav.${m.id}`)
+                            }
                             onClick={() => setActiveId(m.id)}
                           >
                             <m.icon />
-                            <span>{m.label}</span>
+                            <span>
+                              {t(`nav.${m.id}`) === `nav.${m.id}` ? m.label : t(`nav.${m.id}`)}
+                            </span>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
                       ))}
@@ -279,7 +286,12 @@ export default function App() {
             <SidebarTrigger />
             <div className="h-4 w-px bg-border" />
             <ActiveIcon className="size-4 text-muted-foreground" />
-            <span className="text-sm font-medium">{active.label}</span>
+            <span className="text-sm font-medium">
+              {t(`nav.${active.id}`) === `nav.${active.id}` ? active.label : t(`nav.${active.id}`)}
+            </span>
+            <div className="ml-auto">
+              <BackgroundIndicator />
+            </div>
           </header>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             {!isTauri() && (

@@ -134,3 +134,36 @@ pub fn remove(conn: &Connection, id: &str) -> Result<(), AppError> {
         .map_err(|e| AppError::Io(e.to_string()))?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::db::SCHEMA_V1;
+
+    #[test]
+    fn stores_and_cleans_advanced_settings() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(SCHEMA_V1).unwrap();
+        let dir = std::env::temp_dir().to_string_lossy().to_string();
+        let advanced = WorkshopAdvanced {
+            mcp: vec![" mcp-a ".to_string(), "mcp-a".to_string(), "".to_string()],
+            skills: vec!["skill-x".to_string()],
+            plugins: vec![],
+        };
+        let created = add(&conn, "demo", &dir, Some(advanced)).unwrap();
+        let stored = created.advanced.expect("advanced tersimpan");
+        assert_eq!(stored.mcp, vec!["mcp-a"]);
+        assert_eq!(stored.skills, vec!["skill-x"]);
+        let listed = list(&conn).unwrap();
+        let found = listed.iter().find(|item| item.id == created.id).unwrap();
+        assert_eq!(found.advanced.as_ref().unwrap().skills, vec!["skill-x"]);
+        let empty = add(
+            &conn,
+            "demo2",
+            &format!("{dir}/"),
+            Some(WorkshopAdvanced::default()),
+        )
+        .unwrap();
+        assert!(empty.advanced.is_none());
+    }
+}

@@ -152,6 +152,11 @@ export default function OverviewView() {
   );
   const todoTotal = pending + running + done + failed;
   const serviceOnline = Boolean(status?.online);
+  const missingSetup = [
+    !info?.hopBinExists ? `binary hop tidak ada di ${info?.paths.hopBin}` : "",
+    !info?.serviceFileExists ? `config service tidak ada di ${info?.paths.serviceFile}` : "",
+    !info?.hopDbExists ? `DB hop tidak ada di ${info?.paths.hopDb}` : "",
+  ].filter(Boolean);
 
   return (
     <div className="flex flex-col gap-5">
@@ -166,6 +171,19 @@ export default function OverviewView() {
         <OverviewSkeleton />
       ) : (
         <>
+          {missingSetup.length > 0 && (
+            <Alert>
+              <AlertTitle>Setup opencode-hop belum lengkap</AlertTitle>
+              <AlertDescription>
+                <ul className="mt-1 list-disc pl-4 text-xs">
+                  {missingSetup.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                Pasang opencode-hop dan jalankan service-nya, lalu muat ulang halaman ini.
+              </AlertDescription>
+            </Alert>
+          )}
           <Card className="overflow-hidden">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-sm">
@@ -174,7 +192,7 @@ export default function OverviewView() {
               </CardTitle>
               <CardDescription>Kondisi layanan hop, farm, dan provider saat ini.</CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatusTile
                 icon={ServerIcon}
                 label="Layanan hop"
@@ -210,7 +228,7 @@ export default function OverviewView() {
             </CardContent>
           </Card>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               icon={MessageSquareIcon}
               label="Token terpakai"
@@ -260,8 +278,8 @@ export default function OverviewView() {
             />
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-5">
-            <Card className="lg:col-span-2">
+          <div className="grid gap-4 lg:grid-cols-5">
+            <Card className="flex flex-col lg:col-span-2">
               <CardHeader>
                 <CardTitle className="text-sm">Aktivitas 7 hari</CardTitle>
                 <CardDescription>Sesi hop per hari.</CardDescription>
@@ -281,38 +299,72 @@ export default function OverviewView() {
             </Card>
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <Card>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="flex flex-col">
               <CardHeader>
                 <CardTitle className="text-sm">Rincian token</CardTitle>
                 <CardDescription>Akumulasi seluruh sesi hop.</CardDescription>
               </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <MiniStat
-                    label="Masuk (in)"
-                    value={formatTokens(tokensIn)}
-                    hint={tokensIn.toLocaleString("id-ID")}
-                  />
-                  <MiniStat
-                    label="Keluar (out)"
-                    value={formatTokens(tokensOut)}
-                    hint={tokensOut.toLocaleString("id-ID")}
-                  />
-                  <MiniStat
-                    label="Cache read"
-                    value={formatTokens(tokensCache)}
-                    hint={tokensCache.toLocaleString("id-ID")}
-                  />
+              <CardContent className="flex flex-1 flex-col gap-4">
+                <div className="flex flex-col gap-3">
+                  {[
+                    {
+                      label: "Masuk (in)",
+                      value: tokensIn,
+                      className: "bg-sky-500",
+                      hint: "prompt + konteks terkirim",
+                    },
+                    {
+                      label: "Keluar (out)",
+                      value: tokensOut,
+                      className: "bg-primary",
+                      hint: "balasan agen",
+                    },
+                    {
+                      label: "Cache read",
+                      value: tokensCache,
+                      className: "bg-emerald-500",
+                      hint: "konteks dari cache",
+                    },
+                  ].map((row) => {
+                    const totalAll = tokensIn + tokensOut + tokensCache;
+                    const percent = totalAll > 0 ? Math.round((row.value / totalAll) * 100) : 0;
+                    return (
+                      <div key={row.label} className="flex flex-col gap-1.5">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="flex items-center gap-2 text-sm">
+                            <span className={`size-2 shrink-0 rounded-full ${row.className}`} />
+                            <span className="font-medium">{row.label}</span>
+                            <span className="text-[11px] text-muted-foreground">{row.hint}</span>
+                          </span>
+                          <span className="flex shrink-0 items-baseline gap-2">
+                            <span className="font-mono text-sm font-semibold">
+                              {formatTokens(row.value)}
+                            </span>
+                            <span className="font-mono text-[11px] text-muted-foreground">
+                              {percent}%
+                            </span>
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                          <div
+                            className={`h-full rounded-full ${row.className}`}
+                            style={{ width: `${Math.max(2, percent)}%` }}
+                          />
+                        </div>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {row.value.toLocaleString("id-ID")} token
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
-                <SegmentBar
-                  legend
-                  segments={[
-                    { label: "Masuk", value: tokensIn, className: "bg-sky-500" },
-                    { label: "Keluar", value: tokensOut, className: "bg-primary" },
-                    { label: "Cache", value: tokensCache, className: "bg-emerald-500" },
-                  ]}
-                />
+                <div className="mt-auto flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-2 text-xs">
+                  <span className="text-muted-foreground">Total token (in + out)</span>
+                  <span className="font-mono font-semibold">
+                    {formatTokens(totalTokens)} · ${totalCost.toFixed(4)}
+                  </span>
+                </div>
               </CardContent>
             </Card>
 

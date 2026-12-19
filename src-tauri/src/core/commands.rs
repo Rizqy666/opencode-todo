@@ -12,6 +12,9 @@ pub struct AppInfo {
     pub name: String,
     pub version: String,
     pub paths: AppPaths,
+    pub hop_bin_exists: bool,
+    pub service_file_exists: bool,
+    pub hop_db_exists: bool,
 }
 
 #[tauri::command]
@@ -20,6 +23,9 @@ pub fn app_info(app: AppHandle) -> Result<AppInfo, AppError> {
     Ok(AppInfo {
         name: "opencode-todo".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
+        hop_bin_exists: paths.hop_bin.is_file(),
+        service_file_exists: paths.service_file.is_file(),
+        hop_db_exists: paths.hop_db.is_file(),
         paths,
     })
 }

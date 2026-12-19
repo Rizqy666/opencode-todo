@@ -200,12 +200,12 @@ export function OverviewSkeleton() {
     <div className="flex flex-col gap-4">
       <div className="h-9 w-52 animate-pulse rounded-md bg-muted" />
       <div className="h-24 w-full animate-pulse rounded-xl bg-muted" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((item) => (
           <div key={item} className="h-32 animate-pulse rounded-xl bg-muted" />
         ))}
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <div className="h-56 animate-pulse rounded-xl bg-muted" />
         <div className="h-56 animate-pulse rounded-xl bg-muted" />
       </div>

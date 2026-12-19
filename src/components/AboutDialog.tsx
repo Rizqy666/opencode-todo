@@ -19,7 +19,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { backupExport, backupImport, checkUpdate, getAppInfo, isTauri } from "@/lib/invoke";
@@ -56,13 +58,17 @@ type AboutDialogProps = {
 };
 
 export function AboutDialog({ open, onClose }: AboutDialogProps) {
-  const [version, setVersion] = useState("0.3.0");
+  const [version, setVersion] = useState("0.4.0");
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [importing, setImporting] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [includeChat, setIncludeChat] = useState(true);
+  const [exporting, setExporting] = useState(false);
+  const [confirmImport, setConfirmImport] = useState(false);
 
   const runUpdateCheck = async () => {
     setCheckingUpdate(true);
@@ -99,16 +105,22 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
   };
 
   const exportBackup = async () => {
+    setExporting(true);
     try {
-      const payload = await backupExport();
+      const payload = await backupExport(includeChat);
       await navigator.clipboard.writeText(payload);
       toast.add({
         title: "Backup disalin",
-        description: "JSON workspace, pin, dan setting.",
+        description: `${(payload.length / 1024).toFixed(0)} KB JSON${
+          includeChat ? " (termasuk chat hop)" : " (tanpa chat)"
+        }.`,
         type: "success",
       });
+      setExportOpen(false);
     } catch (err: unknown) {
       toast.add({ title: "Export gagal", description: String(err), type: "error" });
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -193,7 +205,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
               variant="outline"
               size="sm"
               className="flex-1"
-              onClick={() => void exportBackup()}
+              onClick={() => setExportOpen(true)}
             >
               <CopyIcon data-icon="inline-start" />
               Ekspor backup
@@ -257,6 +269,48 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Ekspor backup</DialogTitle>
+            <DialogDescription>
+              JSON disalin ke clipboard. Berisi workshop, todo, setting, pin, sampah, dan opsional
+              data chat hop.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">Sertakan data chat hop</span>
+              <span className="text-xs text-muted-foreground">
+                Sesi, pesan, dan part percakapan. Matikan kalau tidak mau chat ikut tersalin.
+              </span>
+            </div>
+            <Switch checked={includeChat} onCheckedChange={(next) => setIncludeChat(next)} />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setExportOpen(false)}>
+              Batal
+            </Button>
+            <Button disabled={exporting} onClick={() => void exportBackup()}>
+              {exporting ? "Menyalin…" : "Salin backup"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={confirmImport}
+        title="Pulihkan backup"
+        message="Data aplikasi (workshop, todo, setting, pin, sampah) akan diganti dengan isi backup. Data chat hop dari backup ditambahkan ke DB hop (backup DB hop otomatis dibuat lebih dulu). Lanjutkan?"
+        confirmLabel="Pulihkan"
+        danger
+        onConfirm={() => {
+          setConfirmImport(false);
+          void runImport();
+        }}
+        onCancel={() => setConfirmImport(false)}
+      />
+
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
@@ -275,7 +329,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
             </Button>
             <Button
               disabled={importing || importText.trim() === ""}
-              onClick={() => void runImport()}
+              onClick={() => setConfirmImport(true)}
             >
               Import
             </Button>

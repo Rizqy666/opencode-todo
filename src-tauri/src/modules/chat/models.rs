@@ -79,6 +79,27 @@ pub struct InboxItem {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct PermissionRequest {
+    pub id: String,
+    pub action: String,
+    pub resources: Vec<String>,
+    pub message: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelOption {
+    pub id: String,
+    pub name: String,
+    pub provider_id: String,
+    pub model_id: String,
+    pub context_limit: i64,
+    pub enabled: bool,
+    pub variants: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MessagePage {
     pub messages: Vec<ChatMessage>,
     pub previous_cursor: Option<String>,

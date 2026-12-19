@@ -22,6 +22,7 @@ export type AppSettings = {
   defaultMcp: string[];
   defaultSkills: string[];
   defaultPlugins: string[];
+  language: "id" | "en";
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -43,6 +44,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultMcp: [],
   defaultSkills: [],
   defaultPlugins: [],
+  language: "id",
 };
 
 const STORAGE_KEY = "opencode-todo.settings.v1";

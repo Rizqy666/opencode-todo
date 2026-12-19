@@ -34,3 +34,21 @@ pub fn remove(conn: &Connection, session_id: &str) -> Result<(), AppError> {
     .map_err(|e| AppError::Io(e.to_string()))?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::db::SCHEMA_V1;
+
+    #[test]
+    fn adds_lists_and_removes_trash() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(SCHEMA_V1).unwrap();
+        add(&conn, "ses_a").unwrap();
+        add(&conn, "ses_b").unwrap();
+        let trashed = ids(&conn);
+        assert!(trashed.contains("ses_a") && trashed.contains("ses_b"));
+        remove(&conn, "ses_a").unwrap();
+        assert!(!ids(&conn).contains("ses_a"));
+    }
+}

@@ -6,6 +6,7 @@ use crate::core::error::AppError;
 use crate::core::state::AppState;
 use crate::modules::chat::models::{
     ChatAgent, ChatSession, CommandInfo, ContextUsage, FileAttachmentInput, InboxItem, MessagePage,
+    ModelOption, PermissionRequest,
 };
 use crate::modules::chat::{ops, pinned, service, trash};
 
@@ -87,8 +88,9 @@ pub async fn chat_send(
     text: String,
     files: Option<Vec<FileAttachmentInput>>,
     delivery: Option<String>,
+    skills: Option<Vec<String>>,
 ) -> Result<(), AppError> {
-    service::send_prompt(&app, &session_id, &text, files, delivery).await
+    service::send_prompt(&app, &session_id, &text, files, delivery, skills).await
 }
 
 #[tauri::command]
@@ -104,8 +106,59 @@ pub async fn chat_command(
     text: String,
     files: Option<Vec<FileAttachmentInput>>,
     delivery: Option<String>,
+    skills: Option<Vec<String>>,
 ) -> Result<(), AppError> {
-    service::run_command(&app, &session_id, &name, &text, files, delivery).await
+    service::run_command(&app, &session_id, &name, &text, files, delivery, skills).await
+}
+
+#[tauri::command]
+pub async fn chat_permissions(
+    app: AppHandle,
+    session_id: String,
+) -> Result<Vec<PermissionRequest>, AppError> {
+    service::list_permissions(&app, &session_id).await
+}
+
+#[tauri::command]
+pub async fn chat_permission_reply(
+    app: AppHandle,
+    session_id: String,
+    request_id: String,
+    decision: String,
+    message: Option<String>,
+) -> Result<(), AppError> {
+    service::reply_permission(&app, &session_id, &request_id, &decision, message).await
+}
+
+#[tauri::command]
+pub async fn chat_models(app: AppHandle) -> Result<Vec<ModelOption>, AppError> {
+    service::list_models(&app).await
+}
+
+#[tauri::command]
+pub async fn chat_set_model(
+    app: AppHandle,
+    session_id: String,
+    provider_id: String,
+    model_id: String,
+    variant: Option<String>,
+) -> Result<(), AppError> {
+    service::set_model(&app, &session_id, &provider_id, &model_id, variant).await
+}
+
+#[tauri::command]
+pub async fn chat_fork(app: AppHandle, session_id: String) -> Result<ChatSession, AppError> {
+    service::fork_session(&app, &session_id).await
+}
+
+#[tauri::command]
+pub async fn chat_revert(
+    app: AppHandle,
+    session_id: String,
+    message_id: String,
+    files: Option<bool>,
+) -> Result<(), AppError> {
+    service::revert_session(&app, &session_id, &message_id, files.unwrap_or(false)).await
 }
 
 #[tauri::command]

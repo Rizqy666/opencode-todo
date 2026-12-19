@@ -14,6 +14,9 @@ export type AppInfo = {
   name: string;
   version: string;
   paths: AppPaths;
+  hopBinExists: boolean;
+  serviceFileExists: boolean;
+  hopDbExists: boolean;
 };
 
 export type ProviderInfo = {
@@ -215,8 +218,60 @@ export function chatSend(
   text: string,
   files: ChatFileInput[] = [],
   delivery?: "steer" | "queue",
+  skills: string[] = [],
 ): Promise<void> {
-  return invoke<void>("chat_send", { sessionId, text, files, delivery });
+  return invoke<void>("chat_send", { sessionId, text, files, delivery, skills });
+}
+
+export type PermissionRequest = {
+  id: string;
+  action: string;
+  resources: string[];
+  message: string | null;
+};
+
+export function chatPermissions(sessionId: string): Promise<PermissionRequest[]> {
+  return invoke<PermissionRequest[]>("chat_permissions", { sessionId });
+}
+
+export function chatPermissionReply(
+  sessionId: string,
+  requestId: string,
+  decision: "once" | "always" | "reject",
+  message?: string,
+): Promise<void> {
+  return invoke<void>("chat_permission_reply", { sessionId, requestId, decision, message });
+}
+
+export type ModelOption = {
+  id: string;
+  name: string;
+  providerId: string;
+  modelId: string;
+  contextLimit: number;
+  enabled: boolean;
+  variants: string[];
+};
+
+export function chatModels(): Promise<ModelOption[]> {
+  return invoke<ModelOption[]>("chat_models");
+}
+
+export function chatSetModel(
+  sessionId: string,
+  providerId: string,
+  modelId: string,
+  variant?: string,
+): Promise<void> {
+  return invoke<void>("chat_set_model", { sessionId, providerId, modelId, variant });
+}
+
+export function chatFork(sessionId: string): Promise<ChatSession> {
+  return invoke<ChatSession>("chat_fork", { sessionId });
+}
+
+export function chatRevert(sessionId: string, messageId: string, files = false): Promise<void> {
+  return invoke<void>("chat_revert", { sessionId, messageId, files });
 }
 
 export type InboxItem = {
@@ -439,8 +494,9 @@ export function chatCommand(
   text: string,
   files: ChatFileInput[] = [],
   delivery?: "steer" | "queue",
+  skills: string[] = [],
 ): Promise<void> {
-  return invoke<void>("chat_command", { sessionId, name, text, files, delivery });
+  return invoke<void>("chat_command", { sessionId, name, text, files, delivery, skills });
 }
 
 export type SkillsShResult = {
@@ -464,8 +520,8 @@ export function installSkillSh(source: string, skillId: string): Promise<Install
   return invoke<InstallResult>("extensions_install_skill", { source, skillId });
 }
 
-export function backupExport(): Promise<string> {
-  return invoke<string>("backup_export");
+export function backupExport(includeChat = true): Promise<string> {
+  return invoke<string>("backup_export", { includeChat });
 }
 
 export function backupImport(jsonText: string): Promise<string> {
@@ -495,6 +551,8 @@ export type PoolStatus = {
   other: number;
   keys: PoolKey[];
   guardBad: string[];
+  activeLabel: string | null;
+  credentialCount: number;
   poolFile: string;
   guardFile: string;
 };

@@ -36,6 +36,28 @@ export default function SettingsView() {
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium">Bahasa antarmuka</span>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant={settings.language !== "en" ? "default" : "outline"}
+                      onClick={() => setSetting("language", "id")}
+                    >
+                      Indonesia
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={settings.language === "en" ? "default" : "outline"}
+                      onClick={() => setSetting("language", "en")}
+                    >
+                      English (beta)
+                    </Button>
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">
+                    Label utama (navigasi) mengikuti bahasa ini.
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1.5">
                   <span className="text-sm font-medium">Nama pengguna</span>
                   <Input
                     value={settings.username}

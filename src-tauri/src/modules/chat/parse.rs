@@ -115,8 +115,75 @@ fn parse_parts(value: &Value) -> Vec<MessagePart> {
             result.push(main);
         }
         result.extend(parse_patches(part));
+        result.extend(parse_nested_tools(part));
     }
     result
+}
+
+fn nested_summary(tool: &str, input: &Value) -> String {
+    let text = |key: &str| {
+        input
+            .get(key)
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_string()
+    };
+    match tool {
+        "read" => {
+            let path = text("path");
+            let offset = input.get("offset").and_then(|v| v.as_i64()).unwrap_or(0);
+            let limit = input.get("limit").and_then(|v| v.as_i64()).unwrap_or(0);
+            if limit > 0 {
+                format!("{path} · {offset}+{limit}")
+            } else {
+                path
+            }
+        }
+        "shell" | "bash" => text("command"),
+        "fetch" => text("url"),
+        "websearch" => text("query"),
+        "grep" => format!("{} di {}", text("pattern"), text("path")),
+        "glob" => format!("{} di {}", text("pattern"), text("path")),
+        "skill" => text("id"),
+        _ => {
+            let raw = input.to_string();
+            truncate_chars(&raw, 200)
+        }
+    }
+}
+
+fn parse_nested_tools(part: &Value) -> Vec<MessagePart> {
+    let Some(calls) = part
+        .get("state")
+        .and_then(|state| state.get("metadata"))
+        .and_then(|meta| meta.get("toolCalls"))
+        .and_then(|calls| calls.as_array())
+    else {
+        return Vec::new();
+    };
+    calls
+        .iter()
+        .filter_map(|call| {
+            let tool = call.get("tool")?.as_str()?;
+            if matches!(tool, "edit" | "write" | "patch" | "apply_patch") {
+                return None;
+            }
+            let input = call.get("input").cloned().unwrap_or(Value::Null);
+            let status = call
+                .get("status")
+                .and_then(|s| s.as_str())
+                .map(|s| s.to_string());
+            Some(MessagePart {
+                kind: "toolcall".to_string(),
+                text: Some(truncate_chars(&nested_summary(tool, &input), 400)),
+                name: Some(tool.to_string()),
+                status,
+                input: Some(truncate_chars(&input.to_string(), 2_000)),
+                output: None,
+                duration_ms: None,
+            })
+        })
+        .collect()
 }
 
 fn parse_patches(part: &Value) -> Vec<MessagePart> {

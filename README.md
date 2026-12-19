@@ -85,6 +85,4 @@ Terima kasih ke upstream opencode-hop/OpenCode dan kontributor plugin multi-acco
 
 ## Lisensi
 
-Belum ditentukan — hubungi pemilik repo.
-
-Lihat [CHANGELOG.md](CHANGELOG.md) untuk riwayat versi.
+[MIT](LICENSE) © 2026 Rizqy666. Lihat [CHANGELOG.md](CHANGELOG.md) untuk riwayat versi.

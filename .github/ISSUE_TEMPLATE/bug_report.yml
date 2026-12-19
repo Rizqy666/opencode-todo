@@ -1,0 +1,38 @@
+name: Laporan bug
+description: Laporkan perilaku yang salah atau crash
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Apa yang terjadi?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Yang diharapkan
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah reproduksi
+      placeholder: |
+        1. Buka halaman ...
+        2. Klik ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versi app
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log / diagnostik (tanpa secret)
+      description: Tempel baris log relevan; pastikan tidak ada key atau password.
+      render: text

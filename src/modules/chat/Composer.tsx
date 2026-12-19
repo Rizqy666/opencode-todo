@@ -58,12 +58,15 @@ export function Composer({
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const processRef = useRef<(files: File[]) => Promise<void>>(async () => {});
-  const allCommands: ChatCommand[] = commands.some((command) => command.name === "compact")
-    ? commands
-    : [
-        { name: "compact", description: "Ringkas konteks sesi (pindahkan riwayat lama)" },
-        ...commands,
-      ];
+  const builtins: ChatCommand[] = [
+    { name: "compact", description: "Ringkas konteks sesi (pindahkan riwayat lama)" },
+    { name: "undo", description: "Batalkan pesan terakhir (revert sesi)" },
+    { name: "fork", description: "Duplikat sesi ini jadi sesi baru" },
+  ];
+  const allCommands: ChatCommand[] = [
+    ...builtins.filter((builtin) => !commands.some((c) => c.name === builtin.name)),
+    ...commands,
+  ];
   const commandQuery =
     text.startsWith("/") && !text.slice(1).includes(" ") ? text.slice(1).toLowerCase() : null;
   const commandMatches =

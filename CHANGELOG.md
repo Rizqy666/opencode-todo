@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.4.0 - 19 Des 2026
+
+- Paritas chat CLI: prompt izin hop (Izinkan sekali / Selalu izinkan / Tolak), pemilih model sesi, fork sesi, slash /undo, /fork, /compact; skill ruang kerja otomatis dilampirkan ke prompt.
+- Blok tool: nested toolCalls (read/shell/fetch/websearch/grep/glob) tampil sebagai baris toolcall dengan target + status; preview output di baris judul; label tool terbaca; tool question tampil sebagai kartu tanya-jawab.
+- Chat: saat dropdown/menu dibuka di dekat bawah, area chat otomatis scroll agar menu terlihat.
+- Header: indikator 'N berjalan' untuk proses latar (shell/PTY), antrean tugas, dan sesi chat aktif dengan dialog detail.
+- Ringkasan: rincian token jadi bar per baris (persen + total, tidak ada ruang kosong), alert setup opencode-hop belum lengkap.
+- Scrollbar chat/log lebih kontras; tombol muat ulang spin minimal 650ms; kolom kanban lebih ramping; gap kartu konsisten di semua halaman.
+- Pool Akun: status key aktif dibaca dari kredensial TokenHarbor hop (credential.active), mask unik 14+4 karakter, kartu Kredensial hop.
+- Pengaturan default ruang kerja bergaya daftar ekstensi (switch per item + tambah manual).
+- Sampah chat lebih mudah diakses: tombol di header chat dan daftar sesi, plus toast setelah hapus ke Sampah.
+- Backup: dialog ekspor dengan opsi sertakan chat hop, konfirmasi sebelum impor, backup DB hop otomatis.
+- i18n dasar ID/EN untuk navigasi lewat Pengaturan, aria-live untuk streaming chat, dukungan prefers-reduced-motion, hemat render log (content-visibility).
+- Test: parser log frontend + test Rust trash, workshop advanced, backup import generik.
+- Repo siap publik: GitHub Actions CI & Release, script SHA256SUMS, LICENSE MIT, CONTRIBUTING, template issue/PR, docs/ARCHITECTURE.md & docs/RELEASING.md.
+
 ## v0.3.0 - 19 Des 2026
 
 - Sidebar: ikon app tetap ukuran penuh saat sidebar di-collapse.

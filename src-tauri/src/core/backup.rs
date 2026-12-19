@@ -137,7 +137,7 @@ fn dump_hop(paths: &AppPaths) -> Value {
     Value::Object(result)
 }
 
-fn build_export(app: &AppHandle) -> Result<String, AppError> {
+fn build_export(app: &AppHandle, include_chat: bool) -> Result<String, AppError> {
     let paths = AppPaths::resolve(app)?;
     let state = app.state::<AppState>();
     let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -153,8 +153,7 @@ fn build_export(app: &AppHandle) -> Result<String, AppError> {
     let todos = dump_query(&conn, "SELECT * FROM todos ORDER BY sort_order ASC")?;
     let trashed = dump_query(&conn, "SELECT session_id, trashed_at FROM trashed_sessions")?;
     drop(conn);
-    let hop = dump_hop(&paths);
-    let payload = json!({
+    let mut payload = json!({
         "version": 2,
         "app": "opencode-todo",
         "appVersion": env!("CARGO_PKG_VERSION"),
@@ -164,8 +163,12 @@ fn build_export(app: &AppHandle) -> Result<String, AppError> {
         "settings": settings,
         "todos": todos,
         "trashed": trashed,
-        "hop": hop,
     });
+    if include_chat {
+        if let Some(object) = payload.as_object_mut() {
+            object.insert("hop".to_string(), dump_hop(&paths));
+        }
+    }
     serde_json::to_string_pretty(&payload).map_err(io_err)
 }
 
@@ -356,8 +359,8 @@ fn restore_hop(paths: &AppPaths, hop: &Value) -> Result<(usize, usize), AppError
 }
 
 #[tauri::command]
-pub fn backup_export(app: AppHandle) -> Result<String, AppError> {
-    build_export(&app)
+pub fn backup_export(app: AppHandle, include_chat: Option<bool>) -> Result<String, AppError> {
+    build_export(&app, include_chat.unwrap_or(true))
 }
 
 #[tauri::command]
@@ -382,13 +385,42 @@ pub fn backup_import(app: AppHandle, json_text: String) -> Result<String, AppErr
 #[tauri::command]
 pub fn backup_daily(app: AppHandle) -> Result<String, AppError> {
     let paths = AppPaths::resolve(&app)?;
-    let payload = build_export(&app)?;
+    let payload = build_export(&app, true)?;
     let dir = paths.app_data_dir.join("backups");
     fs::create_dir_all(&dir).map_err(io_err)?;
     let file = dir.join(format!("backup-{}.json", Utc::now().format("%Y-%m-%d")));
     fs::write(&file, payload).map_err(io_err)?;
     prune_backups(&dir, MAX_DAILY_BACKUPS);
     Ok(file.to_string_lossy().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn converts_json_values_and_inserts_rows() {
+        assert_eq!(json_to_sql(&json!(null)), Some(SqlValue::Null));
+        assert_eq!(json_to_sql(&json!(7)), Some(SqlValue::Integer(7)));
+        assert_eq!(
+            json_to_sql(&json!("teks")),
+            Some(SqlValue::Text("teks".to_string()))
+        );
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE demo (id TEXT PRIMARY KEY, n INTEGER, extra TEXT)")
+            .unwrap();
+        let rows = vec![
+            json!({ "id": "a", "n": 1 }),
+            json!({ "id": "b", "n": 2, "unknown": "abaikan" }),
+            json!({ "id": "a", "n": 9 }),
+        ];
+        let inserted = insert_rows(&conn, "demo", &rows).unwrap();
+        assert_eq!(inserted, 2);
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM demo", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 2);
+    }
 }
 
 fn prune_backups(dir: &Path, keep: usize) {

@@ -50,21 +50,25 @@ export default function PoolView({ embedded = false }: PoolViewProps = {}) {
 
   const content =
     loading || !status ? (
-      <div className="flex flex-col gap-3">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((item) => (
-            <Skeleton key={item} className="h-20" />
+            <Skeleton key={item} className="h-24" />
           ))}
         </div>
         <Skeleton className="h-64" />
       </div>
     ) : (
-      <>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: "Total key", value: status.total, hint: "baris valid di pool" },
+            { label: "Total key pool", value: status.total, hint: "baris valid di tjk-pool.txt" },
             { label: "Key thk", value: status.thk, hint: "provider tokenharbor" },
-            { label: "Key lain", value: status.other, hint: "provider lain" },
+            {
+              label: "Kredensial hop",
+              value: status.credentialCount,
+              hint: "credential tokenharbor terdaftar",
+            },
             {
               label: "Guard bad",
               value: status.guardBad.length,
@@ -85,14 +89,17 @@ export default function PoolView({ embedded = false }: PoolViewProps = {}) {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex flex-wrap items-center gap-2">
               <KeyRoundIcon className="size-4 text-muted-foreground" />
               Key pool
               <Badge variant="outline">{status.total} baris</Badge>
+              <Badge variant="default" className="gap-1 font-mono text-[10px]">
+                aktif di hop: {status.activeLabel ?? "tidak diketahui"}
+              </Badge>
             </CardTitle>
             <CardDescription>
-              Key dimask dengan awalan + akhiran unik. Key aktif = baris <code>thk</code> pertama di
-              pool.
+              Key dimask unik (awalan + akhiran). Status aktif dibaca dari kredensial TokenHarbor
+              yang sedang aktif di hop (<code>credential.active = 1</code>).
             </CardDescription>
           </CardHeader>
           <CardContent className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto">
@@ -102,7 +109,7 @@ export default function PoolView({ embedded = false }: PoolViewProps = {}) {
                 className="flex items-center justify-between gap-2 rounded-md border-b px-1.5 py-1.5 last:border-b-0 hover:bg-muted/40"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="w-7 shrink-0 text-right font-mono text-[10px] text-muted-foreground">
+                  <span className="w-8 shrink-0 text-right font-mono text-[10px] text-muted-foreground">
                     {index + 1}
                   </span>
                   <Badge variant={key.provider === "thk" ? "default" : "secondary"}>
@@ -142,7 +149,7 @@ export default function PoolView({ embedded = false }: PoolViewProps = {}) {
         <p className="font-mono text-[11px] break-all text-muted-foreground">
           {status.poolFile} · {status.guardFile}
         </p>
-      </>
+      </div>
     );
 
   if (embedded) return content;

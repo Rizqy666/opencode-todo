@@ -1,5 +1,6 @@
 import {
   FolderPlusIcon,
+  GitForkIcon,
   MessageSquareIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -57,6 +58,7 @@ type SessionListProps = {
   onNewWithFolder: () => void;
   onRename: (session: ChatSession) => void;
   onDelete: (session: ChatSession) => void;
+  onFork: (session: ChatSession) => void;
   onPin: (session: ChatSession, pinned: boolean) => void;
   activeIds: string[];
   workshops: Workshop[];
@@ -78,6 +80,7 @@ export function SessionList({
   onNewWithFolder,
   onRename,
   onDelete,
+  onFork,
   onPin,
   activeIds,
   workshops,
@@ -219,6 +222,10 @@ export function SessionList({
                                 {session.pinned ? <PinOffIcon /> : <PinIcon />}
                                 {session.pinned ? "Lepas sematan" : "Sematkan"}
                               </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => onFork(session)}>
+                                <GitForkIcon />
+                                Duplikat (fork)
+                              </DropdownMenuItem>
                               <DropdownMenuSub>
                                 <DropdownMenuSubTrigger>
                                   Pindahkan ke ruang kerja
@@ -271,10 +278,11 @@ export function SessionList({
           Sesi dengan folder…
         </Button>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
-          className="justify-start text-muted-foreground"
+          className="justify-start"
           onClick={onOpenTrash}
+          title="Pulihkan chat yang dihapus"
         >
           <Undo2Icon data-icon="inline-start" />
           Sampah

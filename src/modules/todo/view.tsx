@@ -261,9 +261,12 @@ export default function TodoView() {
 
       {loading ? (
         selectedDir ? (
-          <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-2">
+          <div className="flex min-h-0 flex-1 justify-center gap-4 overflow-x-auto pb-2">
             {[0, 1, 2, 3].map((index) => (
-              <Card key={index} className="min-h-0 w-[290px] min-w-[260px] flex-1 gap-2 p-3">
+              <Card
+                key={index}
+                className="min-h-0 w-[252px] min-w-[232px] max-w-[268px] flex-none gap-2 p-3"
+              >
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-24 w-full" />
@@ -271,7 +274,7 @@ export default function TodoView() {
             ))}
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[0, 1, 2].map((index) => (
               <Skeleton key={index} className="h-44" />
             ))}
@@ -293,11 +296,14 @@ export default function TodoView() {
             </span>
             {activeWorkspace && <Badge variant="secondary">{activeWorkspace.total} tugas</Badge>}
           </div>
-          <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-2">
+          <div className="flex min-h-0 flex-1 justify-center gap-4 overflow-x-auto pb-2">
             {COLUMNS.map((column) => {
               const items = itemsForColumn(visibleTodos, column);
               return (
-                <Card key={column.id} className="min-h-0 w-[290px] min-w-[260px] flex-1 gap-0 py-0">
+                <Card
+                  key={column.id}
+                  className="min-h-0 w-[252px] min-w-[232px] max-w-[268px] flex-none gap-0 py-0"
+                >
                   <CardHeader className="border-b px-3 py-2.5">
                     <CardTitle className="flex items-center justify-between text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       <span

@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { DownloadIcon, PanelLeftIcon, PinIcon, SparklesIcon } from "lucide-react";
+import {
+  DownloadIcon,
+  PanelLeftIcon,
+  PinIcon,
+  ShieldAlertIcon,
+  SparklesIcon,
+  Undo2Icon,
+} from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -9,6 +16,14 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   chatActive,
   chatAgents,
@@ -21,6 +36,7 @@ import {
   chatCreateSession,
   chatDelete,
   chatDiff,
+  chatFork,
   chatInbox,
   chatInterrupt,
   chatMoveSession,
@@ -29,10 +45,15 @@ import {
   chatListSessions,
   chatMessages,
   chatMessagesPage,
+  chatModels,
+  chatPermissionReply,
+  chatPermissions,
   chatPin,
   chatRename,
+  chatRevert,
   chatSend,
   chatSetAgent,
+  chatSetModel,
   chatTrashList,
   chatTrashPurge,
   chatTrashRestore,
@@ -46,6 +67,8 @@ import {
   type ChatSession,
   type ContextUsage,
   type InboxItem,
+  type ModelOption,
+  type PermissionRequest,
   type Workshop,
   type WorkshopAdvanced,
 } from "@/lib/invoke";
@@ -115,6 +138,8 @@ export default function ChatView() {
   const [trashItems, setTrashItems] = useState<ChatSession[]>([]);
   const [trashLoading, setTrashLoading] = useState(false);
   const [purgeTarget, setPurgeTarget] = useState<ChatSession | null>(null);
+  const [permissions, setPermissions] = useState<PermissionRequest[]>([]);
+  const [models, setModels] = useState<ModelOption[]>([]);
   const settings = useAppSettings();
   const warnedContext = useRef<Set<string>>(new Set());
   const chatRootRef = useRef<HTMLDivElement>(null);
@@ -136,6 +161,9 @@ export default function ChatView() {
         .catch(() => {});
       workshopList()
         .then(setWorkshops)
+        .catch(() => {});
+      chatModels()
+        .then((list) => setModels(list.filter((model) => model.enabled)))
         .catch(() => {});
     }, 0);
     return () => window.clearTimeout(timer);
@@ -166,10 +194,11 @@ export default function ChatView() {
     let stopped = false;
     const tick = async () => {
       try {
-        const [page, active, queue] = await Promise.all([
+        const [page, active, queue, pending] = await Promise.all([
           chatMessages(activeId),
           chatActive(),
           chatInbox(activeId),
+          chatPermissions(activeId).catch(() => [] as PermissionRequest[]),
         ]);
         if (stopped) return;
         setMessages((prev) => mergeLatest(prev, page.messages));
@@ -177,6 +206,7 @@ export default function ChatView() {
         setMessagesLoading(false);
         setActiveIds(active);
         setInbox(queue);
+        setPermissions(pending);
         const nextUsage = await chatContextUsage(activeId).catch(() => null);
         if (!stopped && nextUsage) setUsage(nextUsage);
         setError(null);
@@ -258,6 +288,11 @@ export default function ChatView() {
           chatInbox(activeId)
             .then((items) => {
               if (!disposed) setInbox(items);
+            })
+            .catch(() => {});
+          chatPermissions(activeId)
+            .then((items) => {
+              if (!disposed) setPermissions(items);
             })
             .catch(() => {});
         }
@@ -363,6 +398,7 @@ export default function ChatView() {
     setOlderCursor(null);
     setDiff(null);
     setInbox([]);
+    setPermissions([]);
     setUsage(null);
     setError(null);
   };
@@ -405,13 +441,27 @@ export default function ChatView() {
       }
       const viewport = rootElement.querySelector('[data-slot="message-scroller-viewport"]');
       if (!(viewport instanceof HTMLElement)) return;
-      const before = viewport.scrollTop;
-      const restore = () => {
-        if (viewport.scrollTop < before - 60) viewport.scrollTop = before;
+      const reveal = () => {
+        const bounds = viewport.getBoundingClientRect();
+        const menus = document.querySelectorAll(
+          '[role="menu"], [role="listbox"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"]',
+        );
+        for (const node of menus) {
+          if (!(node instanceof HTMLElement)) continue;
+          const rect = node.getBoundingClientRect();
+          if (rect.height < 4) continue;
+          if (rect.bottom > bounds.bottom - 8) {
+            viewport.scrollBy({ top: rect.bottom - bounds.bottom + 16, behavior: "smooth" });
+            return;
+          }
+          if (rect.top < bounds.top + 8) {
+            viewport.scrollBy({ top: rect.top - bounds.top - 16, behavior: "smooth" });
+            return;
+          }
+        }
       };
-      window.setTimeout(restore, 0);
-      window.setTimeout(restore, 120);
-      window.setTimeout(restore, 320);
+      window.setTimeout(reveal, 60);
+      window.setTimeout(reveal, 160);
     };
     rootElement.addEventListener("pointerdown", onPointerDown, true);
     return () => rootElement.removeEventListener("pointerdown", onPointerDown, true);
@@ -448,13 +498,32 @@ export default function ChatView() {
       }
       localStorage.setItem(LAST_SESSION_KEY, sessionId);
       const delivery = running ? "queue" : undefined;
+      const skills = activeWorkshop?.advanced?.skills ?? [];
       const slash = text.match(/^\/(\S+)\s?([\s\S]*)$/);
-      if (slash && slash[1].toLowerCase() === "compact") {
+      const slashName = slash ? slash[1].toLowerCase() : "";
+      if (slash && slashName === "compact") {
         await chatCompact(sessionId, delivery);
+      } else if (slash && slashName === "fork") {
+        const forked = await chatFork(sessionId);
+        setSessions((prev) => [forked, ...prev]);
+        setActiveId(forked.id);
+        localStorage.setItem(LAST_SESSION_KEY, forked.id);
+        setMessages([]);
+        setMessagesLoading(true);
+        toast.add({ title: "Sesi di-fork", description: forked.title, type: "success" });
+        return;
+      } else if (slash && slashName === "undo") {
+        const lastUser = [...messages].reverse().find((message) => message.role === "user");
+        if (!lastUser) {
+          toast.add({ title: "Tidak ada pesan untuk di-undo", type: "error" });
+          return;
+        }
+        await chatRevert(sessionId, lastUser.id, false);
+        toast.add({ title: "Pesan terakhir di-undo", type: "success" });
       } else if (slash) {
-        await chatCommand(sessionId, slash[1], slash[2] ?? "", files, delivery);
+        await chatCommand(sessionId, slash[1], slash[2] ?? "", files, delivery, skills);
       } else {
-        await chatSend(sessionId, text, files, delivery);
+        await chatSend(sessionId, text, files, delivery, skills);
       }
       if (delivery === "queue") {
         const [items] = await Promise.all([chatInbox(sessionId), refreshSessions()]);
@@ -488,6 +557,45 @@ export default function ChatView() {
     }
   };
 
+  const changeModel = async (value: string) => {
+    if (!activeId || !value) return;
+    const [providerId, ...rest] = value.split("/");
+    const modelId = rest.join("/");
+    try {
+      await chatSetModel(activeId, providerId, modelId);
+      setSessions((prev) =>
+        prev.map((item) => (item.id === activeId ? { ...item, model: value } : item)),
+      );
+      toast.add({ title: "Model diganti", description: value, type: "success" });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal ganti model", description: String(err), type: "error" });
+    }
+  };
+
+  const replyPermission = async (
+    request: PermissionRequest,
+    decision: "once" | "always" | "reject",
+  ) => {
+    if (!activeId) return;
+    try {
+      await chatPermissionReply(activeId, request.id, decision);
+      setPermissions((prev) => prev.filter((item) => item.id !== request.id));
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal menjawab izin", description: String(err), type: "error" });
+    }
+  };
+
+  const forkSession = async (session: ChatSession) => {
+    try {
+      const forked = await chatFork(session.id);
+      setSessions((prev) => [forked, ...prev]);
+      selectSession(forked.id);
+      toast.add({ title: "Sesi di-fork", description: forked.title, type: "success" });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal fork sesi", description: String(err), type: "error" });
+    }
+  };
+
   const rename = async (title: string) => {
     if (!renameTarget) return;
     await chatRename(renameTarget.id, title);
@@ -503,6 +611,11 @@ export default function ChatView() {
       if (localStorage.getItem(LAST_SESSION_KEY) === id) localStorage.removeItem(LAST_SESSION_KEY);
       setSessions((prev) => prev.filter((s) => s.id !== id));
       if (activeId === id) startFreshChat();
+      toast.add({
+        title: "Dipindah ke Sampah",
+        description: "Buka tombol Sampah di daftar sesi untuk memulihkan.",
+        type: "default",
+      });
     } catch (err: unknown) {
       setError(String(err));
     }
@@ -664,6 +777,7 @@ export default function ChatView() {
     onSearchChange: setSearch,
     onRename: setRenameTarget,
     onDelete: setDeleteTarget,
+    onFork: (session: ChatSession) => void forkSession(session),
     onPin: (session: ChatSession, pinned: boolean) => void pin(session, pinned),
     activeIds,
     workshops,
@@ -812,11 +926,47 @@ export default function ChatView() {
                     .join(" · ")}
                 </Badge>
               )}
-              {active?.model && (
-                <Badge variant="secondary" className="font-mono">
-                  {active.model}
-                </Badge>
+              {active && models.length > 0 ? (
+                <Select
+                  value={active.model ?? ""}
+                  onValueChange={(next) => typeof next === "string" && void changeModel(next)}
+                >
+                  <SelectTrigger size="sm" className="h-7 max-w-56 font-mono text-[11px]">
+                    <SelectValue placeholder="Pilih model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {models.map((model) => {
+                        const value = `${model.providerId}/${model.modelId}`;
+                        return (
+                          <SelectItem key={value} value={value}>
+                            {value}
+                          </SelectItem>
+                        );
+                      })}
+                      {active.model &&
+                        !models.some(
+                          (model) => `${model.providerId}/${model.modelId}` === active.model,
+                        ) && <SelectItem value={active.model}>{active.model}</SelectItem>}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              ) : (
+                active?.model && (
+                  <Badge variant="secondary" className="font-mono">
+                    {active.model}
+                  </Badge>
+                )
               )}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => void openTrash()}
+                aria-label="Sampah chat"
+                title="Sampah chat (pulihkan / hapus permanen)"
+              >
+                <Undo2Icon />
+              </Button>
               {running && (
                 <Badge variant="outline" className="gap-1.5">
                   <Spinner className="size-3" />
@@ -832,6 +982,52 @@ export default function ChatView() {
                 <DownloadIcon />
               </Button>
             </header>
+            {permissions.length > 0 && (
+              <div className="mx-3 mb-2 flex flex-col gap-2">
+                {permissions.map((request) => (
+                  <div
+                    key={request.id}
+                    className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5"
+                  >
+                    <div className="flex items-start gap-2">
+                      <ShieldAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="text-sm font-medium">
+                          Izin diperlukan: {request.action}
+                        </span>
+                        {request.message && (
+                          <span className="text-xs text-muted-foreground">{request.message}</span>
+                        )}
+                        {request.resources.length > 0 && (
+                          <span className="font-mono text-[11px] break-all text-muted-foreground">
+                            {request.resources.join(", ")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" onClick={() => void replyPermission(request, "once")}>
+                        Izinkan sekali
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void replyPermission(request, "always")}
+                      >
+                        Selalu izinkan
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => void replyPermission(request, "reject")}
+                      >
+                        Tolak
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             <MessageThread
               key={activeId ?? "none"}
               messages={messages}

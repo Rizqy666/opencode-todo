@@ -18,17 +18,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { logsTail } from "@/lib/invoke";
+import { parseLine } from "./parse";
 
 type LogSource = "hop" | "farm" | "app";
 type LevelFilter = "all" | "error" | "warn" | "info" | "debug";
-
-type ParsedLine = {
-  time: string;
-  level: string;
-  message: string;
-  details: string;
-  raw: string;
-};
 
 const SOURCES: { value: LogSource; label: string }[] = [
   { value: "hop", label: "Hop (opencode.log)" },
@@ -44,41 +37,11 @@ const LEVELS: { value: LevelFilter; label: string }[] = [
   { value: "debug", label: "Debug" },
 ];
 
-function parseLine(raw: string): ParsedLine {
-  let time = "";
-  let level = "";
-  let message: string;
-  let rest = raw;
-  const tsMatch = raw.match(/(?:timestamp=|\[)(\d{4}-\d{2}-\d{2}T[\d:.]+Z)/);
-  if (tsMatch) {
-    const stamp = new Date(tsMatch[1]);
-    time = Number.isNaN(stamp.getTime())
-      ? tsMatch[1].slice(11, 19)
-      : stamp.toLocaleTimeString("id-ID", { hour12: false });
-    rest = raw.replace(tsMatch[0], "").replace(/^[\s\]]+/, "");
-  }
-  const levelMatch = rest.match(/\blevel=(\w+)/i);
-  if (levelMatch) {
-    level = levelMatch[1].toUpperCase();
-    rest = rest.replace(levelMatch[0], "").trim();
-  } else {
-    const fallback = rest.match(/\b(ERROR|WARN|WARNING|INFO|DEBUG|FATAL|TRACE)\b/i);
-    if (fallback) level = fallback[1].toUpperCase();
-  }
-  const msgMatch = rest.match(/message="([^"]*)"/) ?? rest.match(/message=(\S+)/);
-  if (msgMatch) {
-    message = msgMatch[1];
-    rest = rest.replace(msgMatch[0], "").trim();
-  } else {
-    message = rest;
-    rest = "";
-  }
-  const details = rest
-    .replace(/\s+/g, " ")
-    .replace(/=(?=\S)/g, ": ")
-    .trim();
-  return { time, level, message: message || raw, details, raw };
-}
+const SOURCE_LABELS: Record<LogSource, string> = {
+  hop: "Hop (opencode.log)",
+  farm: "Farm runner",
+  app: "Aplikasi",
+};
 
 function levelTone(level: string) {
   if (["ERROR", "FATAL"].includes(level)) return "destructive" as const;
@@ -196,7 +159,7 @@ export default function LogsView() {
         <CardHeader className="gap-3">
           <CardTitle className="flex flex-wrap items-center gap-2">
             <ScrollTextIcon className="size-4 text-muted-foreground" />
-            {SOURCES.find((item) => item.value === source)?.label}
+            {SOURCE_LABELS[source]}
             <Badge variant="secondary">{visible.length} baris</Badge>
             {!follow && (
               <Button
@@ -257,13 +220,13 @@ export default function LogsView() {
                 const atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 48;
                 if (!atBottom && follow) setFollow(false);
               }}
-              className="flex max-h-[65vh] min-h-48 flex-col gap-0.5 overflow-auto rounded-lg border bg-muted/20 p-2 font-mono text-[11px] leading-relaxed"
+              className="log-scroll flex max-h-[65vh] min-h-48 flex-col gap-0.5 overflow-auto rounded-lg border bg-muted/20 p-2 font-mono text-[11px] leading-relaxed"
             >
               {visible.length === 0 && <p className="p-2 text-muted-foreground">(kosong)</p>}
               {visible.map((line, index) => (
                 <div
                   key={index}
-                  className="flex items-start gap-2 rounded-md px-1.5 py-1 hover:bg-background/60"
+                  className="log-row flex items-start gap-2 rounded-md px-1.5 py-1 hover:bg-background/60"
                 >
                   <span className="w-14 shrink-0 text-right text-[10px] text-muted-foreground">
                     {line.time || "—"}

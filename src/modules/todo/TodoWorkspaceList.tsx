@@ -38,7 +38,7 @@ export function TodoWorkspaceList({ rows, onOpen, onAdd, todos }: TodoWorkspaceL
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {rows.map((row) => {
         const doneRatio = row.total > 0 ? Math.round((row.done / row.total) * 100) : 0;
         const latest = todos
