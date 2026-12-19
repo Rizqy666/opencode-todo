@@ -2,6 +2,13 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.2",
+    date: "20 Des 2026",
+    changes: [
+      "i18n Inggris diperluas ke seluruh halaman (Chat, Tugas, Pemantauan, Jadwal & Cron, Ekstensi & Paket, Farm, Pool, Layanan, Log, Pengaturan, Tentang): ~240 frasa baru, kamus dipecah per area di src/lib/phrases/en-*.ts, plus pola dinamis (waktu relatif, interval, toast, dialog konfirmasi, nama task/paket/sesi) ikut diterjemahkan; test i18n naik jadi 15.",
+    ],
+  },
+  {
     version: "0.7.1",
     date: "20 Des 2026",
     changes: [
