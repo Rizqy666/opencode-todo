@@ -7,3 +7,4 @@ src-tauri/gen/
 .env.*
 .DS_Store
 SHA256SUMS.txt
+latest.json
