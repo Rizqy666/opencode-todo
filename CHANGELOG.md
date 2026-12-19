@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.1 - 19 Des 2026
+
+- Form interaktif hop: form dari sesi (string/pilihan, angka, boolean, multiselect) tampil di atas composer dan bisa dijawab langsung (kirim jawaban ke endpoint form reply).
+- Ekspor JSON sesi format hop (session export) via tombol di header chat; impor sesi JSON lewat tombol Impor sesi di daftar chat (session import).
+
 ## v0.4.0 - 19 Des 2026
 
 - Paritas chat CLI: prompt izin hop (Izinkan sekali / Selalu izinkan / Tolak), pemilih model sesi, fork sesi, slash /undo, /fork, /compact; skill ruang kerja otomatis dilampirkan ke prompt.

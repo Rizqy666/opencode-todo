@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   DownloadIcon,
+  FileJsonIcon,
   PanelLeftIcon,
   PinIcon,
   ShieldAlertIcon,
@@ -36,7 +37,11 @@ import {
   chatCreateSession,
   chatDelete,
   chatDiff,
+  chatExportJson,
   chatFork,
+  chatFormReply,
+  chatForms,
+  chatImportJson,
   chatInbox,
   chatInterrupt,
   chatMoveSession,
@@ -66,6 +71,7 @@ import {
   type ChatMessage,
   type ChatSession,
   type ContextUsage,
+  type FormInfo,
   type InboxItem,
   type ModelOption,
   type PermissionRequest,
@@ -80,6 +86,8 @@ import { notify } from "@/lib/notify";
 import { useAppSettings } from "@/lib/settings";
 import { Composer } from "./Composer";
 import { DiffDialog } from "./DiffDialog";
+import { FormCard } from "./FormCard";
+import { ImportSessionDialog } from "./ImportSessionDialog";
 import { MessageThread } from "./MessageThread";
 import { NewSessionDialog } from "./NewSessionDialog";
 import { QueueDialog } from "./QueueDialog";
@@ -139,6 +147,8 @@ export default function ChatView() {
   const [trashLoading, setTrashLoading] = useState(false);
   const [purgeTarget, setPurgeTarget] = useState<ChatSession | null>(null);
   const [permissions, setPermissions] = useState<PermissionRequest[]>([]);
+  const [forms, setForms] = useState<FormInfo[]>([]);
+  const [importOpen, setImportOpen] = useState(false);
   const [models, setModels] = useState<ModelOption[]>([]);
   const settings = useAppSettings();
   const warnedContext = useRef<Set<string>>(new Set());
@@ -194,11 +204,12 @@ export default function ChatView() {
     let stopped = false;
     const tick = async () => {
       try {
-        const [page, active, queue, pending] = await Promise.all([
+        const [page, active, queue, pending, pendingForms] = await Promise.all([
           chatMessages(activeId),
           chatActive(),
           chatInbox(activeId),
           chatPermissions(activeId).catch(() => [] as PermissionRequest[]),
+          chatForms(activeId).catch(() => [] as FormInfo[]),
         ]);
         if (stopped) return;
         setMessages((prev) => mergeLatest(prev, page.messages));
@@ -207,6 +218,7 @@ export default function ChatView() {
         setActiveIds(active);
         setInbox(queue);
         setPermissions(pending);
+        setForms(pendingForms);
         const nextUsage = await chatContextUsage(activeId).catch(() => null);
         if (!stopped && nextUsage) setUsage(nextUsage);
         setError(null);
@@ -293,6 +305,11 @@ export default function ChatView() {
           chatPermissions(activeId)
             .then((items) => {
               if (!disposed) setPermissions(items);
+            })
+            .catch(() => {});
+          chatForms(activeId)
+            .then((items) => {
+              if (!disposed) setForms(items);
             })
             .catch(() => {});
         }
@@ -399,6 +416,7 @@ export default function ChatView() {
     setDiff(null);
     setInbox([]);
     setPermissions([]);
+    setForms([]);
     setUsage(null);
     setError(null);
   };
@@ -583,6 +601,35 @@ export default function ChatView() {
     } catch (err: unknown) {
       toast.add({ title: "Gagal menjawab izin", description: String(err), type: "error" });
     }
+  };
+
+  const exportJson = async () => {
+    if (!activeId) return;
+    try {
+      const json = await chatExportJson(activeId);
+      await navigator.clipboard.writeText(json);
+      toast.add({
+        title: "JSON sesi disalin",
+        description: `${(json.length / 1024).toFixed(0)} KB — format session export hop.`,
+        type: "success",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Ekspor JSON gagal", description: String(err), type: "error" });
+    }
+  };
+
+  const importSession = async (jsonText: string) => {
+    const session = await chatImportJson(jsonText);
+    setSessions((prev) => [session, ...prev]);
+    selectSession(session.id);
+    toast.add({ title: "Sesi diimpor", description: session.title, type: "success" });
+  };
+
+  const submitForm = async (form: FormInfo, answer: Record<string, unknown>) => {
+    if (!activeId) return;
+    await chatFormReply(activeId, form.id, answer);
+    setForms((prev) => prev.filter((item) => item.id !== form.id));
+    toast.add({ title: "Jawaban form terkirim", description: form.title, type: "success" });
   };
 
   const forkSession = async (session: ChatSession) => {
@@ -785,6 +832,7 @@ export default function ChatView() {
     onWorkshopChange: setWorkshopId,
     onAddWorkshop: () => setWorkshopOpen(true),
     onOpenTrash: () => void openTrash(),
+    onImportSession: () => setImportOpen(true),
     onMove: (session: ChatSession, workshop: Workshop) => void moveSession(session, workshop),
   };
 
@@ -978,8 +1026,18 @@ export default function ChatView() {
                 size="icon-sm"
                 onClick={() => void exportChat()}
                 aria-label="Ekspor chat markdown"
+                title="Ekspor markdown ke clipboard"
               >
                 <DownloadIcon />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => void exportJson()}
+                aria-label="Ekspor JSON sesi"
+                title="Ekspor JSON sesi (format hop) ke clipboard"
+              >
+                <FileJsonIcon />
               </Button>
             </header>
             {permissions.length > 0 && (
@@ -1038,6 +1096,9 @@ export default function ChatView() {
               loadingOlder={loadingOlder}
               onLoadOlder={() => void loadOlder()}
             />
+            {forms.map((form) => (
+              <FormCard key={form.id} form={form} onSubmit={(answer) => submitForm(form, answer)} />
+            ))}
             <Composer
               disabled={false}
               running={running}
@@ -1091,6 +1152,11 @@ export default function ChatView() {
           plugins: settings.defaultPlugins,
         }}
         onCreate={addWorkshop}
+      />
+      <ImportSessionDialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImport={importSession}
       />
       <TrashDialog
         open={trashOpen}

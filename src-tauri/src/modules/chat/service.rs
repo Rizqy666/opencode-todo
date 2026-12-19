@@ -5,8 +5,8 @@ use crate::core::http::HopClient;
 use crate::core::paths::AppPaths;
 use crate::core::service_info::ServiceInfo;
 use crate::modules::chat::models::{
-    ChatAgent, ChatSession, CommandInfo, FileAttachmentInput, InboxItem, MessagePage, ModelOption,
-    PermissionRequest,
+    ChatAgent, ChatSession, CommandInfo, FileAttachmentInput, FormField, FormInfo, FormOption,
+    InboxItem, MessagePage, ModelOption, PermissionRequest,
 };
 use crate::modules::chat::parse::{parse_agent, parse_message, parse_session};
 
@@ -436,6 +436,136 @@ pub async fn reply_permission(
     let path = format!("/api/session/{session_id}/permission/{request_id}/reply");
     client.post_json(&path, &Value::Object(body)).await?;
     Ok(())
+}
+
+pub async fn list_forms(
+    app: &tauri::AppHandle,
+    session_id: &str,
+) -> Result<Vec<FormInfo>, AppError> {
+    validate_session_id(session_id)?;
+    let client = hop_client(app)?;
+    let path = format!("/api/session/{session_id}/form");
+    let body = client.get_json(&path, &[]).await?;
+    let items = body
+        .get("data")
+        .and_then(|d| d.as_array())
+        .cloned()
+        .unwrap_or_default();
+    Ok(items
+        .iter()
+        .filter_map(|item| {
+            let id = item.get("id")?.as_str()?.to_string();
+            let title = item
+                .get("title")
+                .and_then(|t| t.as_str())
+                .unwrap_or("Form")
+                .to_string();
+            let fields = item
+                .get("fields")
+                .and_then(|f| f.as_array())
+                .map(|list| {
+                    list.iter()
+                        .filter_map(|field| {
+                            let key = field.get("key")?.as_str()?.to_string();
+                            let options = field
+                                .get("options")
+                                .and_then(|o| o.as_array())
+                                .map(|opts| {
+                                    opts.iter()
+                                        .filter_map(|option| {
+                                            let value = option.get("value")?.as_str()?.to_string();
+                                            let label = option
+                                                .get("label")
+                                                .and_then(|l| l.as_str())
+                                                .unwrap_or(&value)
+                                                .to_string();
+                                            Some(FormOption { value, label })
+                                        })
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            Some(FormField {
+                                key,
+                                title: field
+                                    .get("title")
+                                    .and_then(|t| t.as_str())
+                                    .map(|s| s.to_string()),
+                                description: field
+                                    .get("description")
+                                    .and_then(|d| d.as_str())
+                                    .map(|s| s.to_string()),
+                                field_type: field
+                                    .get("type")
+                                    .and_then(|t| t.as_str())
+                                    .unwrap_or("string")
+                                    .to_string(),
+                                required: field
+                                    .get("required")
+                                    .and_then(|r| r.as_bool())
+                                    .unwrap_or(false),
+                                options,
+                                default: field.get("default").cloned(),
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            Some(FormInfo { id, title, fields })
+        })
+        .collect())
+}
+
+pub async fn reply_form(
+    app: &tauri::AppHandle,
+    session_id: &str,
+    form_id: &str,
+    answer: Value,
+) -> Result<(), AppError> {
+    validate_session_id(session_id)?;
+    let valid = !form_id.is_empty()
+        && form_id.len() <= 120
+        && form_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if !valid {
+        return Err(AppError::Invalid("form id tidak valid".to_string()));
+    }
+    if !answer.is_object() {
+        return Err(AppError::Invalid("jawaban form harus object".to_string()));
+    }
+    let client = hop_client(app)?;
+    let path = format!("/api/session/{session_id}/form/{form_id}/reply");
+    client
+        .post_json(&path, &json!({ "answer": answer }))
+        .await?;
+    Ok(())
+}
+
+pub async fn export_session(app: &tauri::AppHandle, session_id: &str) -> Result<Value, AppError> {
+    validate_session_id(session_id)?;
+    let client = hop_client(app)?;
+    let path = format!("/api/experimental/session/{session_id}/export");
+    let body = client.get_json(&path, &[]).await?;
+    Ok(body.get("data").cloned().unwrap_or(Value::Null))
+}
+
+pub async fn import_session(app: &tauri::AppHandle, data: Value) -> Result<ChatSession, AppError> {
+    if !data.is_object() || data.get("info").is_none() || data.get("messages").is_none() {
+        return Err(AppError::Invalid(
+            "JSON sesi harus punya field info dan messages".to_string(),
+        ));
+    }
+    let client = hop_client(app)?;
+    let response = client
+        .post_json("/api/experimental/session/import", &data)
+        .await?;
+    if let Some(session) = response.get("data").and_then(parse_session) {
+        return Ok(session);
+    }
+    if let Some(session) = parse_session(&data.get("info").cloned().unwrap_or(Value::Null)) {
+        return Ok(session);
+    }
+    Err(AppError::Http("respons import tidak dikenal".to_string()))
 }
 
 pub async fn list_models(app: &tauri::AppHandle) -> Result<Vec<ModelOption>, AppError> {

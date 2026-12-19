@@ -274,6 +274,44 @@ export function chatRevert(sessionId: string, messageId: string, files = false):
   return invoke<void>("chat_revert", { sessionId, messageId, files });
 }
 
+export type FormOption = { value: string; label: string };
+
+export type FormField = {
+  key: string;
+  title: string | null;
+  description: string | null;
+  fieldType: string;
+  required: boolean;
+  options: FormOption[];
+  default: unknown;
+};
+
+export type FormInfo = {
+  id: string;
+  title: string;
+  fields: FormField[];
+};
+
+export function chatForms(sessionId: string): Promise<FormInfo[]> {
+  return invoke<FormInfo[]>("chat_forms", { sessionId });
+}
+
+export function chatFormReply(
+  sessionId: string,
+  formId: string,
+  answer: Record<string, unknown>,
+): Promise<void> {
+  return invoke<void>("chat_form_reply", { sessionId, formId, answer });
+}
+
+export function chatExportJson(sessionId: string): Promise<string> {
+  return invoke<string>("chat_export_json", { sessionId });
+}
+
+export function chatImportJson(jsonText: string): Promise<ChatSession> {
+  return invoke<ChatSession>("chat_import_json", { jsonText });
+}
+
 export type InboxItem = {
   id: string;
   text: string;

@@ -5,8 +5,8 @@ use tauri::{AppHandle, Manager};
 use crate::core::error::AppError;
 use crate::core::state::AppState;
 use crate::modules::chat::models::{
-    ChatAgent, ChatSession, CommandInfo, ContextUsage, FileAttachmentInput, InboxItem, MessagePage,
-    ModelOption, PermissionRequest,
+    ChatAgent, ChatSession, CommandInfo, ContextUsage, FileAttachmentInput, FormInfo, InboxItem,
+    MessagePage, ModelOption, PermissionRequest,
 };
 use crate::modules::chat::{ops, pinned, service, trash};
 
@@ -128,6 +128,35 @@ pub async fn chat_permission_reply(
     message: Option<String>,
 ) -> Result<(), AppError> {
     service::reply_permission(&app, &session_id, &request_id, &decision, message).await
+}
+
+#[tauri::command]
+pub async fn chat_forms(app: AppHandle, session_id: String) -> Result<Vec<FormInfo>, AppError> {
+    service::list_forms(&app, &session_id).await
+}
+
+#[tauri::command]
+pub async fn chat_form_reply(
+    app: AppHandle,
+    session_id: String,
+    form_id: String,
+    answer: serde_json::Value,
+) -> Result<(), AppError> {
+    service::reply_form(&app, &session_id, &form_id, answer).await
+}
+
+#[tauri::command]
+pub async fn chat_export_json(app: AppHandle, session_id: String) -> Result<String, AppError> {
+    let data = service::export_session(&app, &session_id).await?;
+    serde_json::to_string_pretty(&data).map_err(|e| AppError::Io(e.to_string()))
+}
+
+#[tauri::command]
+pub async fn chat_import_json(app: AppHandle, json_text: String) -> Result<ChatSession, AppError> {
+    let data: serde_json::Value = serde_json::from_str(&json_text)
+        .map_err(|e| AppError::Invalid(format!("JSON tidak valid: {e}")))?;
+    let payload = data.get("data").cloned().unwrap_or(data);
+    service::import_session(&app, payload).await
 }
 
 #[tauri::command]

@@ -1,4 +1,5 @@
 import {
+  FileJsonIcon,
   FolderPlusIcon,
   GitForkIcon,
   MessageSquareIcon,
@@ -66,6 +67,7 @@ type SessionListProps = {
   onWorkshopChange: (id: string | null) => void;
   onAddWorkshop: () => void;
   onOpenTrash: () => void;
+  onImportSession: () => void;
   onMove: (session: ChatSession, workshop: Workshop) => void;
 };
 
@@ -88,6 +90,7 @@ export function SessionList({
   onWorkshopChange,
   onAddWorkshop,
   onOpenTrash,
+  onImportSession,
   onMove,
 }: SessionListProps) {
   const groups = groupSessionsByDay(sessions);
@@ -267,26 +270,38 @@ export function SessionList({
           </div>
         </ScrollArea>
       )}
-      <div className="flex items-center gap-1">
+      <div className="flex flex-col gap-1">
         <Button
           variant="ghost"
           size="sm"
-          className="flex-1 justify-start text-muted-foreground"
+          className="justify-start text-muted-foreground"
           onClick={onNewWithFolder}
         >
           <FolderPlusIcon data-icon="inline-start" />
           Sesi dengan folder…
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="justify-start"
-          onClick={onOpenTrash}
-          title="Pulihkan chat yang dihapus"
-        >
-          <Undo2Icon data-icon="inline-start" />
-          Sampah
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1 justify-start"
+            onClick={onOpenTrash}
+            title="Pulihkan chat yang dihapus"
+          >
+            <Undo2Icon data-icon="inline-start" />
+            Sampah
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1 justify-start"
+            onClick={onImportSession}
+            title="Impor sesi dari JSON hop"
+          >
+            <FileJsonIcon data-icon="inline-start" />
+            Impor sesi
+          </Button>
+        </div>
       </div>
     </div>
   );
