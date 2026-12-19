@@ -22,6 +22,7 @@ import {
   getFarmStatus,
   getServiceStatus,
   isTauri,
+  revealPath,
   todoList,
   type AppInfo,
   type ChatSession,
@@ -376,12 +377,36 @@ export default function OverviewView() {
                 <CardDescription>{t("overview.hopPathsDesc")}</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-2 sm:grid-cols-2">
-                <MiniStat label="Hop binary" value={info.paths.hopBin} />
-                <MiniStat label="Config" value={info.paths.configDir} />
-                <MiniStat label="Data" value={info.paths.dataDir} />
-                <MiniStat label="DB hop" value={info.paths.hopDb} />
-                <MiniStat label="Service config" value={info.paths.serviceFile} />
-                <MiniStat label="App data" value={info.paths.appDataDir} />
+                <MiniStat
+                  label="Hop binary"
+                  value={info.paths.hopBin}
+                  onReveal={() => void revealPath("hopBin")}
+                />
+                <MiniStat
+                  label="Config"
+                  value={info.paths.configDir}
+                  onReveal={() => void revealPath("configDir")}
+                />
+                <MiniStat
+                  label="Data"
+                  value={info.paths.dataDir}
+                  onReveal={() => void revealPath("dataDir")}
+                />
+                <MiniStat
+                  label="DB hop"
+                  value={info.paths.hopDb}
+                  onReveal={() => void revealPath("hopDb")}
+                />
+                <MiniStat
+                  label="Service config"
+                  value={info.paths.serviceFile}
+                  onReveal={() => void revealPath("serviceFile")}
+                />
+                <MiniStat
+                  label="App data"
+                  value={info.paths.appDataDir}
+                  onReveal={() => void revealPath("appDataDir")}
+                />
               </CardContent>
             </OverviewCard>
           </div>

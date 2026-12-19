@@ -12,7 +12,8 @@ import {
   type BlockMode,
   type ReasoningMode,
 } from "@/lib/settings";
-import { BlockSelectRow, SwitchRow, WorkspaceDefaultsCard } from "./SettingsCards";
+import { BlockSelectRow, SwitchRow, UpdateSettingsCard } from "./SettingsCards";
+import { WorkspaceDefaultsCard } from "./WorkspaceDefaultsCard";
 import { SettingsPreview } from "./SettingsPreview";
 
 export default function SettingsView() {
@@ -163,6 +164,8 @@ export default function SettingsView() {
           </div>
 
           <WorkspaceDefaultsCard />
+
+          <UpdateSettingsCard />
 
           <Card>
             <CardHeader>

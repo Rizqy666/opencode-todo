@@ -18,5 +18,5 @@
   - Public key ada di `tauri.conf.json` → `plugins.updater.pubkey`; endpoint `https://github.com/Rizqy666/opencode-todo/releases/latest/download/latest.json`.
   - Private key updater dibuat lokal di `C:\Users\Bian\.config\opencode\opencode-todo-updater.key` (tanpa password, **jangan commit**). Tambahkan isi file itu ke GitHub Secrets `TAURI_SIGNING_PRIVATE_KEY` (secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` boleh kosong).
   - Build lokal: set env `TAURI_SIGNING_PRIVATE_KEY=C:\Users\Bian\.config\opencode\opencode-todo-updater.key` sebelum `npm run tauri build` agar artifact `.sig` + updater dihasilkan. Workflow Release menjalankan `scripts/make-latest-json.ps1` dan mengunggah `latest.json` + `.sig`.
-  - **Catatan repo private**: updater mengunduh `latest.json` tanpa token; repo/release harus publik (atau sediakan endpoint/CDN terpisah) agar auto-update berfungsi.
+  - **Repo private**: auto-update memakai token GitHub yang diisi user di **Pengaturan → Pembaruan & GitHub** (fine-grained PAT, izin Contents: Read-only). Token disimpan di SQLite lokal dan hanya dipakai Rust untuk fetch `latest.json` + unduh installer.
 - **Code signing** (belum ada sertifikat): siapkan sertifikat Authenticode (EV/OV), set `bundle.windows.certificateThumbprint` / `timestampUrl` di `tauri.conf.json` agar SmartScreen tidak memperingatkan.

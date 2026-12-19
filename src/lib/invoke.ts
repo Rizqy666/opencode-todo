@@ -647,10 +647,62 @@ export function checkUpdate(): Promise<UpdateCheck> {
   return invoke<UpdateCheck>("app_check_update");
 }
 
+export type GitHubTokenStatus = {
+  configured: boolean;
+  masked: string | null;
+};
+
+export function githubTokenStatus(): Promise<GitHubTokenStatus> {
+  return invoke<GitHubTokenStatus>("github_token_status");
+}
+
+export function githubTokenSet(token: string): Promise<GitHubTokenStatus> {
+  return invoke<GitHubTokenStatus>("github_token_set", { token });
+}
+
+export function githubTokenClear(): Promise<GitHubTokenStatus> {
+  return invoke<GitHubTokenStatus>("github_token_clear");
+}
+
+export type UpdateInstallResult = {
+  installed: boolean;
+  version: string | null;
+  message: string;
+};
+
+export function appUpdateInstall(): Promise<UpdateInstallResult> {
+  return invoke<UpdateInstallResult>("app_update_install");
+}
+
 export function settingsSet(key: string, value: string): Promise<void> {
   return invoke<void>("settings_set", { key, value });
 }
 
 export function logsTail(source: "hop" | "farm" | "app", lines = 120): Promise<string[]> {
   return invoke<string[]>("logs_tail", { source, lines });
+}
+
+export function revealPath(kind: string): Promise<void> {
+  return invoke<void>("app_reveal_path", { kind });
+}
+
+export type FileAudit = {
+  path: string;
+  name: string;
+  kindGuess: string;
+  size: number;
+  findings: string[];
+  safe: boolean;
+};
+
+export function auditFile(path: string): Promise<FileAudit> {
+  return invoke<FileAudit>("extensions_audit_file", { path });
+}
+
+export function importSkillFile(path: string): Promise<string> {
+  return invoke<string>("extensions_import_skill", { path });
+}
+
+export function importConfigFile(path: string, kind: "mcp" | "plugins"): Promise<string[]> {
+  return invoke<string[]>("extensions_import_config", { path, kind });
 }

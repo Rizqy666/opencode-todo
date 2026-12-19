@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { PlusIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,11 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { useI18n } from "@/lib/i18n";
-import { getExtensionsStatus, type ExtensionsStatus } from "@/lib/invoke";
-import { setSetting, useAppSettings } from "@/lib/settings";
+import { toast } from "@/components/ui/toast";
+import {
+  githubTokenClear,
+  githubTokenSet,
+  githubTokenStatus,
+  type GitHubTokenStatus,
+} from "@/lib/invoke";
 
 export function SwitchRow({
   label,
@@ -78,158 +80,90 @@ export function BlockSelectRow({
   );
 }
 
-function DefaultPicker({
-  title,
-  description,
-  options,
-  value,
-  onChange,
-}: {
-  title: string;
-  description: string;
-  options: string[];
-  value: string[];
-  onChange: (next: string[]) => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const all = Array.from(new Set([...options, ...value]));
-
-  const toggle = (item: string) => {
-    onChange(value.includes(item) ? value.filter((v) => v !== item) : [...value, item]);
-  };
-
-  const addCustom = () => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    if (!value.includes(trimmed)) onChange([...value, trimmed]);
-    setDraft("");
-  };
-
-  return (
-    <div className="flex flex-col gap-2.5 rounded-lg border p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium">{title}</span>
-          <span className="text-[11px] text-muted-foreground">{description}</span>
-        </div>
-        <Badge variant="secondary" className="shrink-0">
-          {value.length} dipilih
-        </Badge>
-      </div>
-
-      {all.length === 0 ? (
-        <p className="py-2 text-xs text-muted-foreground">
-          Belum ada item terdeteksi. Tambah manual di bawah.
-        </p>
-      ) : (
-        <div className="flex max-h-44 flex-col gap-1 overflow-y-auto pr-1">
-          {all.map((item) => {
-            const enabled = value.includes(item);
-            return (
-              <div
-                key={item}
-                className="flex items-center justify-between gap-3 rounded-md border bg-muted/10 px-2.5 py-1.5"
-              >
-                <span className="min-w-0 flex-1 truncate font-mono text-xs">{item}</span>
-                <Badge variant={enabled ? "default" : "secondary"} className="shrink-0 text-[10px]">
-                  {enabled ? "aktif" : "nonaktif"}
-                </Badge>
-                <Switch checked={enabled} onCheckedChange={() => toggle(item)} />
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="flex items-center gap-2">
-        <Input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              addCustom();
-            }
-          }}
-          placeholder="Tambah manual (mis. nama MCP / skill id)"
-          className="h-8 text-xs"
-        />
-        <Button type="button" variant="outline" size="sm" onClick={addCustom}>
-          <PlusIcon data-icon="inline-start" />
-          Tambah
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-export function WorkspaceDefaultsCard() {
-  const settings = useAppSettings();
-  const t = useI18n();
-  const [extensions, setExtensions] = useState<ExtensionsStatus | null>(null);
+export function UpdateSettingsCard() {
+  const [token, setToken] = useState("");
+  const [status, setStatus] = useState<GitHubTokenStatus | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
-    const timer = window.setTimeout(() => {
-      getExtensionsStatus()
-        .then((status) => {
-          if (active) setExtensions(status);
-        })
-        .catch(() => {});
-    }, 0);
+    githubTokenStatus()
+      .then((value) => {
+        if (active) setStatus(value);
+      })
+      .catch(() => {});
     return () => {
       active = false;
-      window.clearTimeout(timer);
     };
   }, []);
 
-  const mcpOptions = extensions?.mcp.map((server) => server.name) ?? [];
-  const skillOptions = extensions?.skills.map((skill) => skill.id) ?? [];
-  const pluginOptions = Array.from(
-    new Set([
-      ...(extensions?.pluginConfig.map((item) => item.package) ?? []),
-      ...(extensions?.plugins.map((item) => item.id) ?? []),
-    ]),
-  );
+  const save = async () => {
+    if (token.trim() === "" || busy) return;
+    setBusy(true);
+    try {
+      const next = await githubTokenSet(token.trim());
+      setStatus(next);
+      setToken("");
+      toast.add({
+        title: "Token GitHub tersimpan",
+        description: "Auto-update siap dipakai untuk repo private.",
+        type: "success",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Token gagal disimpan", description: String(err), type: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clear = async () => {
+    setBusy(true);
+    try {
+      setStatus(await githubTokenClear());
+      toast.add({ title: "Token GitHub dihapus", type: "success" });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal hapus token", description: String(err), type: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("settings.defaults")}</CardTitle>
-        <CardDescription>{t("settings.defaultsDesc")}</CardDescription>
+        <CardTitle>Pembaruan & GitHub</CardTitle>
+        <CardDescription>
+          Token GitHub (fine-grained PAT, izin Contents: Read-only) dipakai untuk mengecek dan
+          mengunduh pembaruan dari repo private. Token disimpan di SQLite lokal, tidak ditampilkan
+          balik ke UI.
+        </CardDescription>
       </CardHeader>
-      <CardContent>
-        {extensions === null ? (
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-          </div>
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-3">
-            <DefaultPicker
-              title="MCP server"
-              description="Server MCP yang aktif untuk ruang kerja baru."
-              options={mcpOptions}
-              value={settings.defaultMcp}
-              onChange={(next) => setSetting("defaultMcp", next)}
-            />
-            <DefaultPicker
-              title="Skill"
-              description="Skill yang dilampirkan otomatis ke prompt ruang kerja."
-              options={skillOptions}
-              value={settings.defaultSkills}
-              onChange={(next) => setSetting("defaultSkills", next)}
-            />
-            <DefaultPicker
-              title="Plugin"
-              description="Plugin config yang dipakai ruang kerja baru."
-              options={pluginOptions}
-              value={settings.defaultPlugins}
-              onChange={(next) => setSetting("defaultPlugins", next)}
-            />
-          </div>
-        )}
+      <CardContent className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <Badge variant={status?.configured ? "default" : "secondary"}>
+            {status?.configured
+              ? `Token tersimpan (${status.masked ?? "…"})`
+              : "Token belum diatur"}
+          </Badge>
+          {status?.configured && (
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => void clear()}>
+              Hapus token
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Input
+            type="password"
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            placeholder="github_pat_... atau ghp_..."
+            autoComplete="off"
+            className="max-w-md"
+          />
+          <Button size="sm" disabled={busy || token.trim() === ""} onClick={() => void save()}>
+            Simpan token
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

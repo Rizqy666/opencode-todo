@@ -178,3 +178,24 @@
       box-shadow 220ms ease;
   }
 }
+
+.marquee-on-hover {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  min-width: 0;
+}
+.marquee-on-hover > span {
+  display: inline-block;
+}
+.marquee-on-hover:hover > span {
+  animation: marquee-scroll 2.6s linear infinite alternate;
+}
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% + 11rem));
+  }
+}

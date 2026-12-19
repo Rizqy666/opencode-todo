@@ -2,6 +2,19 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.5.1",
+    date: "19 Des 2026",
+    changes: [
+      "Auto-update untuk repo private: token GitHub (fine-grained PAT / classic) disimpan di SQLite lewat Pengaturan → Pembaruan & GitHub (dimask, tidak dibalikkan ke UI), dipakai Rust untuk fetch latest.json + unduh installer bertanda tangan.",
+      "Preset development (Easy/Medium/Expert/Superadvance) di Pengaturan → Default ruang kerja dan dialog Lanjutan workspace: otomatis memilih MCP/skill/plugin sesuai level dan memasang yang belum ada (skill dari skills.sh, MCP via CLI hop: sequential-thinking, memory, code-review, systematic-debugging, webapp-testing, security-audit, dll).",
+      "Upload file di Default ruang kerja: skill markdown (SKILL.md) atau JSON definisi MCP/plugin, wajib lolos audit pola berbahaya dulu (perintah hapus, pipe ke shell, eval/process, registry/task, prompt injection, URL http) sebelum diimpor.",
+      "Chat: dropdown model bisa di-scroll (max-height + overscroll-contain) dan nama model panjang berjalan (marquee) saat hover.",
+      "Sampah chat: konfirmasi sebelum Pulihkan dan Hapus permanen; ikon diperbaiki (ArchiveRestore untuk Sampah).",
+      "Ringkasan → Lokasi hop: tombol ikon folder di tiap kartu untuk membuka path di File Explorer.",
+      "Cek pembaruan di Tentang kini memakai updater Rust ber-token: unduh, verifikasi signature, pasang, lalu relaunch; fallback cek versi GitHub API ikut pakai token bila ada.",
+    ],
+  },
+  {
     version: "0.5.0",
     date: "19 Des 2026",
     changes: [

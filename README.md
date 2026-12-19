@@ -13,6 +13,8 @@ Dibangun dengan **Tauri 2** (Rust core + WebView2) dan **React + TypeScript + Vi
 - **Ekstensi** — on/off skill (folder nonaktif milik app), connect/disconnect MCP, tambah MCP (remote URL / lokal command) via CLI resmi, on/off plugin config dengan backup + tulis atomik, katalog skills.sh (trending, cari, pagination, install) dengan audit keamanan sebelum pasang.
 - **Log** - tail log hop, farm runner, dan aplikasi (redacted), auto-scroll mengikuti baris terbaru, parsing timestamp/level/pesan, filter level + teks.
 - **Pengaturan** - username, ukuran font, preset, tema terang/gelap, preferensi blok chat, default MCP/skill/plugin ruang kerja, budget, auto-restart farm, backup harian, pratinjau live; tersimpan di SQLite dan ikut backup/restore.
+- **Preset development** - Easy / Medium / Expert / Superadvance: otomatis memilih MCP/skill/plugin dan memasang yang belum ada (skills.sh + CLI hop); upload file skill/JSON dengan audit keamanan sebelum diimpor.
+- **Auto-update** - updater bertanda tangan; untuk repo private pakai token GitHub yang disimpan di Pengaturan → Pembaruan & GitHub (fine-grained PAT, Contents: Read-only).
 - **Backup** - ekspor/impor JSON v2 berisi data app (todo, workshop, setting, pin, sampah) + data chat hop (project, session, message, part) dengan backup DB hop otomatis; backup harian ke folder data app (7 terakhir).
 - **Lainnya** — splash auto-bootstrap (menyalakan service hop + farm runner), command palette (`Ctrl+K`), shortcut (`Ctrl+/`), tray + notifikasi, error boundary + diagnostik, changelog di Tentang, cek pembaruan rilis GitHub.
 

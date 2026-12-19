@@ -7,7 +7,7 @@ import {
   PinIcon,
   ShieldAlertIcon,
   SparklesIcon,
-  Undo2Icon,
+  ArchiveRestoreIcon,
 } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -23,7 +23,6 @@ import {
   SelectGroup,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 import {
   chatActive,
@@ -147,6 +146,7 @@ export default function ChatView() {
   const [trashItems, setTrashItems] = useState<ChatSession[]>([]);
   const [trashLoading, setTrashLoading] = useState(false);
   const [purgeTarget, setPurgeTarget] = useState<ChatSession | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<ChatSession | null>(null);
   const [permissions, setPermissions] = useState<PermissionRequest[]>([]);
   const [forms, setForms] = useState<FormInfo[]>([]);
   const [importOpen, setImportOpen] = useState(false);
@@ -799,6 +799,7 @@ export default function ChatView() {
   };
 
   const restoreTrash = async (session: ChatSession) => {
+    setRestoreTarget(null);
     try {
       await chatTrashRestore(session.id);
       setTrashItems((prev) => prev.filter((item) => item.id !== session.id));
@@ -992,23 +993,41 @@ export default function ChatView() {
                   value={active.model ?? ""}
                   onValueChange={(next) => typeof next === "string" && void changeModel(next)}
                 >
-                  <SelectTrigger size="sm" className="h-7 max-w-56 font-mono text-[11px]">
-                    <SelectValue placeholder="Pilih model" />
+                  <SelectTrigger
+                    size="sm"
+                    className="h-7 max-w-56 font-mono text-[11px]"
+                    title={active.model ?? "Pilih model"}
+                  >
+                    <span className="marquee-on-hover max-w-44">
+                      <span>{active.model ?? "Pilih model"}</span>
+                    </span>
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent
+                    alignItemWithTrigger={false}
+                    sideOffset={4}
+                    className="max-h-72 overscroll-contain"
+                  >
                     <SelectGroup>
                       {models.map((model) => {
                         const value = `${model.providerId}/${model.modelId}`;
                         return (
-                          <SelectItem key={value} value={value}>
-                            {value}
+                          <SelectItem key={value} value={value} title={value}>
+                            <span className="marquee-on-hover">
+                              <span>{value}</span>
+                            </span>
                           </SelectItem>
                         );
                       })}
                       {active.model &&
                         !models.some(
                           (model) => `${model.providerId}/${model.modelId}` === active.model,
-                        ) && <SelectItem value={active.model}>{active.model}</SelectItem>}
+                        ) && (
+                          <SelectItem value={active.model} title={active.model}>
+                            <span className="marquee-on-hover">
+                              <span>{active.model}</span>
+                            </span>
+                          </SelectItem>
+                        )}
                     </SelectGroup>
                   </SelectContent>
                 </Select>
@@ -1026,7 +1045,7 @@ export default function ChatView() {
                 aria-label="Sampah chat"
                 title="Sampah chat (pulihkan / hapus permanen)"
               >
-                <Undo2Icon />
+                <ArchiveRestoreIcon />
               </Button>
               {running && (
                 <Badge variant="outline" className="gap-1.5">
@@ -1176,8 +1195,18 @@ export default function ChatView() {
         items={trashItems}
         loading={trashLoading}
         onClose={() => setTrashOpen(false)}
-        onRestore={(session) => void restoreTrash(session)}
+        onRestore={(session) => setRestoreTarget(session)}
         onPurge={(session) => setPurgeTarget(session)}
+      />
+      <ConfirmDialog
+        open={restoreTarget !== null}
+        title="Pulihkan sesi"
+        message={`Pulihkan sesi "${restoreTarget?.title ?? ""}" dari Sampah? Sesi akan muncul lagi di daftar chat.`}
+        confirmLabel="Pulihkan"
+        onConfirm={() => {
+          if (restoreTarget) void restoreTrash(restoreTarget);
+        }}
+        onCancel={() => setRestoreTarget(null)}
       />
       <ConfirmDialog
         open={purgeTarget !== null}

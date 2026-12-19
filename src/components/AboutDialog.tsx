@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { check } from "@tauri-apps/plugin-updater";
+
 import {
   CheckIcon,
   CopyIcon,
@@ -26,7 +26,14 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { backupExport, backupImport, checkUpdate, getAppInfo, isTauri } from "@/lib/invoke";
+import {
+  appUpdateInstall,
+  backupExport,
+  backupImport,
+  checkUpdate,
+  getAppInfo,
+  isTauri,
+} from "@/lib/invoke";
 import { CHANGELOG } from "@/data/changelog";
 import appIcon from "@/assets/app-icon.svg";
 
@@ -60,7 +67,7 @@ type AboutDialogProps = {
 };
 
 export function AboutDialog({ open, onClose }: AboutDialogProps) {
-  const [version, setVersion] = useState("0.5.0");
+  const [version, setVersion] = useState("0.5.1");
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -75,40 +82,36 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
   const runUpdateCheck = async () => {
     setCheckingUpdate(true);
     try {
-      const update = await check();
-      if (update) {
+      const result = await appUpdateInstall();
+      if (result.installed) {
         toast.add({
-          title: `Memasang pembaruan v${update.version}`,
-          description: update.body?.slice(0, 160) ?? "Mengunduh dan memasang…",
-          type: "default",
-        });
-        await update.downloadAndInstall(() => {});
-        toast.add({
-          title: "Pembaruan terpasang",
+          title: `Pembaruan v${result.version} terpasang`,
           description: "Memulai ulang aplikasi…",
           type: "success",
         });
         await relaunch();
         return;
       }
-      const result = await checkUpdate();
-      toast.add({
-        title: result.hasUpdate ? `Versi baru ${result.latest}` : "Sudah versi terbaru",
-        description: result.message,
-        type: result.hasUpdate ? "success" : "default",
-      });
+      toast.add({ title: "Sudah versi terbaru", description: result.message, type: "default" });
     } catch (err: unknown) {
+      let fallbackShown = false;
       try {
-        const result = await checkUpdate();
-        toast.add({
-          title: result.hasUpdate ? `Versi baru ${result.latest}` : "Sudah versi terbaru",
-          description: result.message,
-          type: result.hasUpdate ? "success" : "default",
-        });
-      } catch (fallbackErr: unknown) {
+        const fallback = await checkUpdate();
+        if (fallback.hasUpdate) {
+          toast.add({
+            title: `Versi baru ${fallback.latest}`,
+            description: fallback.message,
+            type: "success",
+          });
+          fallbackShown = true;
+        }
+      } catch {
+        // abaikan, tampilkan error utama
+      }
+      if (!fallbackShown) {
         toast.add({
           title: "Cek pembaruan gagal",
-          description: String(fallbackErr ?? err),
+          description: String(err),
           type: "error",
         });
       }

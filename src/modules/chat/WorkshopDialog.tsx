@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ChevronDownIcon } from "lucide-react";
 
+import { DevPresetBar } from "@/components/DevPresetBar";
 import { MultiSelectField } from "@/components/MultiSelectField";
 import { Button } from "@/components/ui/button";
 import {
@@ -153,6 +154,14 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
             </button>
             {showAdvanced && (
               <div className="flex flex-col gap-4 border-t pt-3">
+                <DevPresetBar
+                  onApplied={(next) => {
+                    setAdvanced(next);
+                    getExtensionsStatus()
+                      .then(setExtensions)
+                      .catch(() => {});
+                  }}
+                />
                 <MultiSelectField
                   label="MCP server"
                   options={mcpOptions}

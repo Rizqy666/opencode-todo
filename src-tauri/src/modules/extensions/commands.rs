@@ -1,6 +1,7 @@
 use tauri::AppHandle;
 
 use crate::core::error::AppError;
+use crate::modules::extensions::files::{self, FileAudit};
 use crate::modules::extensions::models::{
     ExtensionsStatus, InstallResult, SkillAudit, SkillsShResult,
 };
@@ -74,4 +75,23 @@ pub async fn extensions_skill_audit(
     skill_id: String,
 ) -> Result<Vec<SkillAudit>, AppError> {
     audit::skill_audit(&source, &skill_id).await
+}
+
+#[tauri::command]
+pub fn extensions_audit_file(path: String) -> Result<FileAudit, AppError> {
+    files::audit_file(&path)
+}
+
+#[tauri::command]
+pub fn extensions_import_skill(app: AppHandle, path: String) -> Result<String, AppError> {
+    files::import_skill(&app, &path)
+}
+
+#[tauri::command]
+pub fn extensions_import_config(
+    app: AppHandle,
+    path: String,
+    kind: String,
+) -> Result<Vec<String>, AppError> {
+    files::import_config(&app, &path, &kind)
 }

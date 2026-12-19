@@ -10,7 +10,7 @@ import {
   PlusIcon,
   SearchIcon,
   Trash2Icon,
-  Undo2Icon,
+  ArchiveRestoreIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -288,7 +288,7 @@ export function SessionList({
             onClick={onOpenTrash}
             title="Pulihkan chat yang dihapus"
           >
-            <Undo2Icon data-icon="inline-start" />
+            <ArchiveRestoreIcon data-icon="inline-start" />
             Sampah
           </Button>
           <Button

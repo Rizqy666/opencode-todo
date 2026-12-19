@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import { FolderOpenIcon, type LucideIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -185,12 +185,33 @@ export function WorkspaceRank({
   );
 }
 
-export function MiniStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+export function MiniStat({
+  label,
+  value,
+  hint,
+  onReveal,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  onReveal?: () => void;
+}) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-lg border bg-muted/20 px-3 py-2">
+    <div className="relative flex flex-col gap-0.5 rounded-lg border bg-muted/20 px-3 py-2 pr-9">
       <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className="font-mono text-sm font-medium">{value}</span>
+      <span className="font-mono text-xs font-medium break-all">{value}</span>
       {hint && <span className="truncate text-[10px] text-muted-foreground">{hint}</span>}
+      {onReveal && (
+        <button
+          type="button"
+          onClick={onReveal}
+          title="Buka di File Explorer"
+          aria-label={`Buka ${label} di File Explorer`}
+          className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <FolderOpenIcon className="size-3.5" />
+        </button>
+      )}
     </div>
   );
 }
