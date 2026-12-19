@@ -505,6 +505,9 @@ export function MessageThread({
   onLoadOlder,
 }: MessageThreadProps) {
   const settings = useAppSettings();
+  const [visibleCount, setVisibleCount] = useState(120);
+  const hiddenCount = Math.max(0, messages.length - visibleCount);
+  const shownMessages = hiddenCount > 0 ? messages.slice(hiddenCount) : messages;
   const containerRef = useRef<HTMLDivElement>(null);
   const atBottomRef = useRef(true);
   const lastCountRef = useRef(0);
@@ -623,7 +626,7 @@ export function MessageThread({
     );
   }
 
-  const groups = messages.reduce<
+  const groups = shownMessages.reduce<
     { role: "user" | "assistant" | "compaction"; messages: ChatMessage[] }[]
   >((acc, message) => {
     const role =
@@ -648,18 +651,29 @@ export function MessageThread({
             }}
           >
             <MessageScrollerContent className="px-4 py-5" aria-live="polite" role="log">
-              {hasOlder && (
+              {(hiddenCount > 0 || hasOlder) && (
                 <MessageScrollerItem messageId="load-older" scrollAnchor={false}>
-                  <div className="flex justify-center">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={loadingOlder}
-                      onClick={onLoadOlder}
-                    >
-                      {loadingOlder && <Spinner className="size-3" />}
-                      Muat pesan lama
-                    </Button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {hiddenCount > 0 && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setVisibleCount((count) => count + 120)}
+                      >
+                        Tampilkan {hiddenCount} pesan sebelumnya
+                      </Button>
+                    )}
+                    {hasOlder && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={loadingOlder}
+                        onClick={onLoadOlder}
+                      >
+                        {loadingOlder && <Spinner className="size-3" />}
+                        Muat pesan lama
+                      </Button>
+                    )}
                   </div>
                 </MessageScrollerItem>
               )}

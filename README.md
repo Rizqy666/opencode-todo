@@ -29,6 +29,8 @@ Ambil installer dari halaman [Releases](https://github.com/Rizqy666/opencode-tod
 
 - `opencode-todo_<versi>_x64-setup.exe` — installer NSIS.
 - `opencode-todo_<versi>_x64_en-US.msi` — installer MSI.
+- `SHA256SUMS.txt` — checksum SHA-256 untuk verifikasi unduhan.
+- `latest.json` — manifest updater (mulai rilis dengan artifact updater; tombol **Cek pembaruan** di Tentang bisa mengunduh, memasang, dan relaunch otomatis bila repo/release bisa diakses publik).
 
 ## Build dari source
 

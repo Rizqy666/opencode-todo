@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { check } from "@tauri-apps/plugin-updater";
 import {
   CheckIcon,
   CopyIcon,
@@ -58,7 +60,7 @@ type AboutDialogProps = {
 };
 
 export function AboutDialog({ open, onClose }: AboutDialogProps) {
-  const [version, setVersion] = useState("0.4.1");
+  const [version, setVersion] = useState("0.5.0");
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -73,6 +75,22 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
   const runUpdateCheck = async () => {
     setCheckingUpdate(true);
     try {
+      const update = await check();
+      if (update) {
+        toast.add({
+          title: `Memasang pembaruan v${update.version}`,
+          description: update.body?.slice(0, 160) ?? "Mengunduh dan memasang…",
+          type: "default",
+        });
+        await update.downloadAndInstall(() => {});
+        toast.add({
+          title: "Pembaruan terpasang",
+          description: "Memulai ulang aplikasi…",
+          type: "success",
+        });
+        await relaunch();
+        return;
+      }
       const result = await checkUpdate();
       toast.add({
         title: result.hasUpdate ? `Versi baru ${result.latest}` : "Sudah versi terbaru",
@@ -80,7 +98,20 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
         type: result.hasUpdate ? "success" : "default",
       });
     } catch (err: unknown) {
-      toast.add({ title: "Cek pembaruan gagal", description: String(err), type: "error" });
+      try {
+        const result = await checkUpdate();
+        toast.add({
+          title: result.hasUpdate ? `Versi baru ${result.latest}` : "Sudah versi terbaru",
+          description: result.message,
+          type: result.hasUpdate ? "success" : "default",
+        });
+      } catch (fallbackErr: unknown) {
+        toast.add({
+          title: "Cek pembaruan gagal",
+          description: String(fallbackErr ?? err),
+          type: "error",
+        });
+      }
     } finally {
       setCheckingUpdate(false);
     }

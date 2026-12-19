@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
+import { useI18n } from "@/lib/i18n";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +46,7 @@ function pathLabel(path: string) {
 }
 
 export default function OverviewView() {
+  const t = useI18n();
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [status, setStatus] = useState<ServiceStatus | null>(null);
   const [todos, setTodos] = useState<Todo[] | null>(null);
@@ -161,8 +163,8 @@ export default function OverviewView() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Ringkasan"
-        description={`${info?.name ?? "opencode-todo"} v${info?.version ?? "?"} · desktop modular opencode-hop.`}
+        title={t("overview.title")}
+        description={`${info?.name ?? "opencode-todo"} v${info?.version ?? "?"} · ${t("overview.desc")}`}
       >
         <RefreshButton loading={loading} onRefresh={() => void load(true)} />
       </PageHeader>
@@ -188,9 +190,9 @@ export default function OverviewView() {
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-sm">
                 <LandmarkIcon className="size-4 text-muted-foreground" />
-                Status sistem
+                {t("overview.status")}
               </CardTitle>
-              <CardDescription>Kondisi layanan hop, farm, dan provider saat ini.</CardDescription>
+              <CardDescription>{t("overview.statusDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatusTile
@@ -231,7 +233,7 @@ export default function OverviewView() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               icon={MessageSquareIcon}
-              label="Token terpakai"
+              label={t("overview.tokens")}
               value={formatTokens(totalTokens)}
               detail={`${sessionList.length} sesi · cache ${formatTokens(tokensCache)}`}
             >
@@ -245,7 +247,7 @@ export default function OverviewView() {
             </KpiCard>
             <KpiCard
               icon={WalletIcon}
-              label="Estimasi biaya"
+              label={t("overview.cost")}
               value={`$${totalCost.toFixed(4)}`}
               detail="Akumulasi seluruh sesi hop"
             >
@@ -257,7 +259,7 @@ export default function OverviewView() {
             </KpiCard>
             <KpiCard
               icon={ListTodoIcon}
-              label="Tugas"
+              label={t("overview.tasks")}
               value={String(todoTotal)}
               detail={`${pending} antre · ${running} jalan · ${done} selesai`}
             >
@@ -272,7 +274,7 @@ export default function OverviewView() {
             </KpiCard>
             <KpiCard
               icon={ActivityIcon}
-              label="Sesi aktif hari ini"
+              label={t("overview.activeToday")}
               value={String(daily[6]?.sessions ?? 0)}
               detail={`${daily.reduce((sum, d) => sum + d.sessions, 0)} sesi dalam 7 hari`}
             />
@@ -281,8 +283,8 @@ export default function OverviewView() {
           <div className="grid gap-4 lg:grid-cols-5">
             <Card className="flex flex-col lg:col-span-2">
               <CardHeader>
-                <CardTitle className="text-sm">Aktivitas 7 hari</CardTitle>
-                <CardDescription>Sesi hop per hari.</CardDescription>
+                <CardTitle className="text-sm">{t("overview.activity")}</CardTitle>
+                <CardDescription>{t("overview.activityDesc")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <DailyBars data={daily} />
@@ -290,8 +292,8 @@ export default function OverviewView() {
             </Card>
             <Card className="lg:col-span-3">
               <CardHeader>
-                <CardTitle className="text-sm">Ruang kerja teratas</CardTitle>
-                <CardDescription>Token dan biaya per workspace.</CardDescription>
+                <CardTitle className="text-sm">{t("overview.workspaces")}</CardTitle>
+                <CardDescription>{t("overview.workspacesDesc")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <WorkspaceRank rows={workspaceUsage} />
@@ -302,8 +304,8 @@ export default function OverviewView() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="flex flex-col">
               <CardHeader>
-                <CardTitle className="text-sm">Rincian token</CardTitle>
-                <CardDescription>Akumulasi seluruh sesi hop.</CardDescription>
+                <CardTitle className="text-sm">{t("overview.tokenDetail")}</CardTitle>
+                <CardDescription>{t("overview.tokenDetailDesc")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
                 <div className="flex flex-col gap-3">
@@ -370,10 +372,8 @@ export default function OverviewView() {
 
             <OverviewCard>
               <CardHeader>
-                <CardTitle className="text-sm">Lokasi hop</CardTitle>
-                <CardDescription>
-                  Path yang dipakai aplikasi untuk membaca data hop.
-                </CardDescription>
+                <CardTitle className="text-sm">{t("overview.hopPaths")}</CardTitle>
+                <CardDescription>{t("overview.hopPathsDesc")}</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-2 sm:grid-cols-2">
                 <MiniStat label="Hop binary" value={info.paths.hopBin} />

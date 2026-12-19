@@ -430,3 +430,57 @@ pub fn parse_message(value: &Value) -> Option<ChatMessage> {
         parts,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn parses_nested_tool_calls_from_execute() {
+        let part = json!({
+            "type": "tool",
+            "id": "call_1",
+            "name": "execute",
+            "state": {
+                "status": "completed",
+                "input": { "code": "const x = 1" },
+                "content": [{ "type": "text", "text": "done" }],
+                "metadata": {
+                    "toolCalls": [
+                        { "tool": "read", "status": "completed", "input": { "path": "src/a.rs", "offset": 1, "limit": 20 } },
+                        { "tool": "shell", "status": "running", "input": { "command": "npm test" } },
+                        { "tool": "write", "status": "completed", "input": { "path": "src/b.rs", "content": "hi" } }
+                    ]
+                }
+            }
+        });
+        let parts = parse_nested_tools(&part);
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts[0].kind, "toolcall");
+        assert_eq!(parts[0].name.as_deref(), Some("read"));
+        assert_eq!(parts[0].text.as_deref(), Some("src/a.rs · 1+20"));
+        assert_eq!(parts[1].name.as_deref(), Some("shell"));
+        assert_eq!(parts[1].text.as_deref(), Some("npm test"));
+        let patches = parse_patches(&part);
+        assert_eq!(patches.len(), 1);
+        assert_eq!(patches[0].kind, "patch");
+    }
+
+    #[test]
+    fn parses_compaction_message() {
+        let value = json!({
+            "id": "msg_1",
+            "type": "compaction",
+            "time": { "created": 1000 },
+            "status": "completed",
+            "reason": "auto",
+            "summary": "Ringkasan sesi"
+        });
+        let message = parse_message(&value).expect("compaction valid");
+        assert_eq!(message.role, "compaction");
+        assert_eq!(message.parts.len(), 1);
+        assert_eq!(message.parts[0].kind, "compaction");
+        assert_eq!(message.parts[0].text.as_deref(), Some("Ringkasan sesi"));
+    }
+}

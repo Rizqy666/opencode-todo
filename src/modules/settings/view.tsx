@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/PageHeader";
+import { useI18n } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,13 +17,11 @@ import { SettingsPreview } from "./SettingsPreview";
 
 export default function SettingsView() {
   const settings = useAppSettings();
+  const t = useI18n();
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Pengaturan"
-        description="Tampilan, perilaku chat, blok pesan, dan default."
-      >
+      <PageHeader title={t("settings.title")} description={t("settings.desc")}>
         <Badge variant="outline">preset: {settings.preset}</Badge>
       </PageHeader>
 
@@ -31,12 +30,12 @@ export default function SettingsView() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Profil & tampilan</CardTitle>
-                <CardDescription>Identitas dan ukuran tampilan percakapan.</CardDescription>
+                <CardTitle>{t("settings.profile")}</CardTitle>
+                <CardDescription>{t("settings.profileDesc")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-sm font-medium">Bahasa antarmuka</span>
+                  <span className="text-sm font-medium">{t("settings.language")}</span>
                   <div className="flex gap-2">
                     <Button
                       size="sm"
@@ -58,7 +57,7 @@ export default function SettingsView() {
                   </span>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-sm font-medium">Nama pengguna</span>
+                  <span className="text-sm font-medium">{t("settings.username")}</span>
                   <Input
                     value={settings.username}
                     onChange={(event) => setSetting("username", event.target.value)}
@@ -68,7 +67,7 @@ export default function SettingsView() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Ukuran font</span>
+                    <span className="text-sm font-medium">{t("settings.fontSize")}</span>
                     <span className="font-mono text-xs text-muted-foreground">
                       {settings.fontSize}px
                     </span>
@@ -88,7 +87,7 @@ export default function SettingsView() {
                 </div>
                 <Separator />
                 <div className="flex flex-col gap-2">
-                  <span className="text-sm font-medium">Preset tampilan</span>
+                  <span className="text-sm font-medium">{t("settings.preset")}</span>
                   <span className="text-xs text-muted-foreground">
                     Mengubah tampilan blok dan font, bukan izin.
                   </span>
@@ -114,8 +113,8 @@ export default function SettingsView() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Blok pesan</CardTitle>
-                <CardDescription>Kondisi awal saat blok pesan muncul di chat.</CardDescription>
+                <CardTitle>{t("settings.blocks")}</CardTitle>
+                <CardDescription>{t("settings.blocksDesc")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-2">
                 <BlockSelectRow
@@ -167,8 +166,8 @@ export default function SettingsView() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Perilaku & antrean</CardTitle>
-              <CardDescription>Shortcut, budget, antrean tugas, farm, dan backup.</CardDescription>
+              <CardTitle>{t("settings.behavior")}</CardTitle>
+              <CardDescription>{t("settings.behaviorDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-x-8 divide-y lg:grid-cols-2 lg:divide-y-0">
               <div className="flex flex-col divide-y">

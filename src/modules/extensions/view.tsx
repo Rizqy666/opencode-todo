@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/PageHeader";
+import { useI18n } from "@/lib/i18n";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -15,6 +16,7 @@ import { SkillsTab } from "./SkillsTab";
 const RESTART_MESSAGE = "Perubahan ekstensi di disk. Restart service hop agar terbaca.";
 
 export default function ExtensionsView() {
+  const t = useI18n();
   const [status, setStatus] = useState<ExtensionsStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,10 +63,7 @@ export default function ExtensionsView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Ekstensi"
-        description="Skill, MCP server, dan plugin yang tersedia untuk hop."
-      >
+      <PageHeader title={t("extensions.title")} description={t("extensions.desc")}>
         <RefreshButton
           loading={loading || refreshing}
           onRefresh={() => {

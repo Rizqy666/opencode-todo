@@ -15,6 +15,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let paths = core::paths::AppPaths::resolve(app.handle())?;
             let db_path = paths.app_data_dir.join("opencode-todo.db");
@@ -132,6 +134,7 @@ pub fn run() {
             modules::extensions::commands::extensions_skill_audit,
             modules::workshops::commands::workshop_list,
             modules::workshops::commands::workshop_add,
+            modules::workshops::commands::workshop_apply_config,
             modules::workshops::commands::workshop_remove,
             modules::todo::commands::todo_list,
             modules::todo::commands::todo_add,

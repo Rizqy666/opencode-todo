@@ -356,6 +356,10 @@ export function workshopAdd(
   return invoke<Workshop>("workshop_add", { name, path, advanced: advanced ?? null });
 }
 
+export function workshopApplyConfig(id: string): Promise<string> {
+  return invoke<string>("workshop_apply_config", { id });
+}
+
 export function workshopRemove(id: string): Promise<void> {
   return invoke<void>("workshop_remove", { id });
 }

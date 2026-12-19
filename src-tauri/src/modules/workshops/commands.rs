@@ -2,6 +2,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::core::error::AppError;
 use crate::core::state::AppState;
+use crate::modules::workshops::config;
 use crate::modules::workshops::service::{self, Workshop, WorkshopAdvanced};
 
 #[tauri::command]
@@ -21,6 +22,11 @@ pub fn workshop_add(
     let state = app.state::<AppState>();
     let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
     service::add(&conn, &name, &path, advanced)
+}
+
+#[tauri::command]
+pub fn workshop_apply_config(app: AppHandle, id: String) -> Result<String, AppError> {
+    config::apply_project_config(&app, &id)
 }
 
 #[tauri::command]

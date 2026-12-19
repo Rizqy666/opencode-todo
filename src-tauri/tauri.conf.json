@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "opencode-todo",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "identifier": "com.rizqy666.opencode-todo",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -34,6 +34,15 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU2ODhFNkM5NzU5RDAwQUEKUldTcUFKMTF5ZWFJNWxSVFMwRWhGVkRTMjVBWEZiMkxLVUl6ajR3YytmSHpqbmFtdGI2dmFQcEgK",
+      "endpoints": [
+        "https://github.com/Rizqy666/opencode-todo/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

@@ -269,13 +269,13 @@ export default function App() {
                   onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
                 >
                   {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-                  <span>{theme === "dark" ? "Tema terang" : "Tema gelap"}</span>
+                  <span>{theme === "dark" ? t("common.theme.light") : t("common.theme.dark")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Tentang" onClick={() => setAboutOpen(true)}>
+                <SidebarMenuButton tooltip={t("common.about")} onClick={() => setAboutOpen(true)}>
                   <InfoIcon />
-                  <span>Tentang</span>
+                  <span>{t("common.about")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

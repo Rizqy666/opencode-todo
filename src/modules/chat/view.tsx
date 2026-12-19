@@ -64,6 +64,7 @@ import {
   chatTrashRestore,
   isTauri,
   workshopAdd,
+  workshopApplyConfig,
   workshopList,
   type ChatAgent,
   type ChatCommand,
@@ -771,6 +772,18 @@ export default function ChatView() {
         : [...prev, workshop];
     });
     setWorkshopId(workshop.id);
+    if (advanced && (advanced.mcp.length > 0 || advanced.plugins.length > 0)) {
+      try {
+        const summary = await workshopApplyConfig(workshop.id);
+        toast.add({ title: "Config workspace diterapkan", description: summary, type: "success" });
+      } catch (err: unknown) {
+        toast.add({
+          title: "Gagal menulis config project",
+          description: String(err),
+          type: "error",
+        });
+      }
+    }
   };
 
   const openTrash = async () => {

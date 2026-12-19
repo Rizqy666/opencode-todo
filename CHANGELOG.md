@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.0 - 19 Des 2026
+
+- MCP & plugin per ruang kerja diterapkan nyata: saat workspace dibuat dengan Lanjutan berisi MCP/plugin, app menulis `<workspace>/opencode.json` (merge dari config global, backup `opencode.json.bak-*`, tulis atomik) dan melacak entri yang dikelola.
+- Auto-update: tauri-plugin-updater + plugin-process, endpoint `latest.json` GitHub Releases, tombol Cek pembaruan kini mengunduh, memasang, dan relaunch otomatis; script `latest.json` + workflow Release menandatangani artifact updater (butuh secret TAURI_SIGNING_PRIVATE_KEY di GitHub).
+- i18n ID/EN diperluas: navigasi, header & deskripsi halaman, Ringkasan, Tugas, Pemantauan, Ekstensi, Log, dan Pengaturan mengikuti bahasa antarmuka.
+- Chat: jendela render pesan (120 terakhir) + tombol 'Tampilkan N pesan sebelumnya' untuk riwayat panjang.
+- Test tambah: parser nested tool calls + compaction (Rust), terjemahan i18n (frontend).
+
 ## v0.4.1 - 19 Des 2026
 
 - Form interaktif hop: form dari sesi (string/pilihan, angka, boolean, multiselect) tampil di atas composer dan bisa dijawab langsung (kirim jawaban ke endpoint form reply).

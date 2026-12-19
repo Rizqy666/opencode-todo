@@ -11,6 +11,7 @@ import {
 import { listen } from "@tauri-apps/api/event";
 
 import { PageHeader } from "@/components/PageHeader";
+import { useI18n } from "@/lib/i18n";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +52,7 @@ function basename(path: string) {
 }
 
 export default function TodoView() {
+  const t = useI18n();
   const [todos, setTodos] = useState<Todo[]>([]);
   const [workshops, setWorkshops] = useState<Workshop[]>([]);
   const [queue, setQueue] = useState<QueueSnapshot>(EMPTY_QUEUE);
@@ -194,10 +196,7 @@ export default function TodoView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <PageHeader
-        title="Tugas"
-        description="Antrean tugas per ruang kerja yang dieksekusi hop berurutan (1 dalam satu waktu)."
-      >
+      <PageHeader title={t("todo.title")} description={t("todo.desc")}>
         <RefreshButton loading={loading} onRefresh={() => void load(true)} />
         <Button
           variant={autoRun ? "default" : "outline"}
@@ -209,7 +208,7 @@ export default function TodoView() {
           }}
         >
           {autoRun ? <ZapIcon data-icon="inline-start" /> : <ZapOffIcon data-icon="inline-start" />}
-          Auto-run
+          {t("todo.autoRun")}
         </Button>
         <Button
           variant="outline"
@@ -220,7 +219,7 @@ export default function TodoView() {
           }}
         >
           <PlusIcon data-icon="inline-start" />
-          Todo baru
+          {t("todo.new")}
         </Button>
         <Button
           size="sm"
@@ -231,7 +230,7 @@ export default function TodoView() {
           }}
         >
           <PlayIcon data-icon="inline-start" />
-          {queue.running ? (queue.paused ? "Dijeda" : "Berjalan…") : "Start antrean"}
+          {queue.running ? (queue.paused ? "Dijeda" : "Berjalan…") : t("todo.startQueue")}
         </Button>
         <Button
           variant="outline"

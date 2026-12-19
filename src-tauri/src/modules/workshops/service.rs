@@ -1,5 +1,5 @@
 use chrono::Utc;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -72,6 +72,16 @@ pub fn list(conn: &Connection) -> Result<Vec<Workshop>, AppError> {
         .map_err(|e| AppError::Io(e.to_string()))?;
     rows.collect::<rusqlite::Result<Vec<_>>>()
         .map_err(|e| AppError::Io(e.to_string()))
+}
+
+pub fn get(conn: &Connection, id: &str) -> Result<Option<Workshop>, AppError> {
+    conn.query_row(
+        "SELECT id, name, path, advanced FROM workshops WHERE id = ?1",
+        [id],
+        row_to_workshop,
+    )
+    .optional()
+    .map_err(|e| AppError::Io(e.to_string()))
 }
 
 pub fn add(

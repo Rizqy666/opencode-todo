@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { useI18n } from "@/lib/i18n";
 import { getExtensionsStatus, type ExtensionsStatus } from "@/lib/invoke";
 import { setSetting, useAppSettings } from "@/lib/settings";
 
@@ -164,6 +165,7 @@ function DefaultPicker({
 
 export function WorkspaceDefaultsCard() {
   const settings = useAppSettings();
+  const t = useI18n();
   const [extensions, setExtensions] = useState<ExtensionsStatus | null>(null);
 
   useEffect(() => {
@@ -193,11 +195,8 @@ export function WorkspaceDefaultsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Default ruang kerja</CardTitle>
-        <CardDescription>
-          Dipakai otomatis saat membuat ruang kerja baru di Chat. Tiap ruang kerja tetap bisa
-          menimpanya lewat bagian Lanjutan.
-        </CardDescription>
+        <CardTitle>{t("settings.defaults")}</CardTitle>
+        <CardDescription>{t("settings.defaultsDesc")}</CardDescription>
       </CardHeader>
       <CardContent>
         {extensions === null ? (

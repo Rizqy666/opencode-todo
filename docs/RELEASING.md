@@ -12,7 +12,11 @@
 6. Tag dan push: `git tag v<versi> && git push origin main --tags` — workflow `.github/workflows/release.yml` membangun installer, checksum, dan membuat GitHub Release.
 7. Manual (tanpa Actions): upload `*.exe`, `*.msi`, dan `SHA256SUMS.txt` ke release.
 
-## Signing & auto-update (langkah berikutnya)
+## Signing & auto-update
 
-- **Code signing**: siapkan sertifikat Authenticode (EV/OV) dan konfigurasi `bundle.windows.certificateThumbprint` / `timestampUrl` di `tauri.conf.json` agar SmartScreen tidak memperingatkan.
-- **Auto-update**: tambah `tauri-plugin-updater`, generate key pair (`npx tauri signer generate`), simpan public key di `plugins.updater.pubkey`, private key + password di GitHub Secrets, set `endpoints` ke `https://github.com/Rizqy666/opencode-todo/releases/latest/download/latest.json`, dan biarkan workflow rilis menandatangani artifact updater. Saat ini app baru melakukan **cek versi** lewat GitHub Releases API (`app_check_update`).
+- **Updater sudah terpasang** (`tauri-plugin-updater` + `tauri-plugin-process`):
+  - Public key ada di `tauri.conf.json` → `plugins.updater.pubkey`; endpoint `https://github.com/Rizqy666/opencode-todo/releases/latest/download/latest.json`.
+  - Private key updater dibuat lokal di `C:\Users\Bian\.config\opencode\opencode-todo-updater.key` (tanpa password, **jangan commit**). Tambahkan isi file itu ke GitHub Secrets `TAURI_SIGNING_PRIVATE_KEY` (secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` boleh kosong).
+  - Build lokal: set env `TAURI_SIGNING_PRIVATE_KEY=C:\Users\Bian\.config\opencode\opencode-todo-updater.key` sebelum `npm run tauri build` agar artifact `.sig` + updater dihasilkan. Workflow Release menjalankan `scripts/make-latest-json.ps1` dan mengunggah `latest.json` + `.sig`.
+  - **Catatan repo private**: updater mengunduh `latest.json` tanpa token; repo/release harus publik (atau sediakan endpoint/CDN terpisah) agar auto-update berfungsi.
+- **Code signing** (belum ada sertifikat): siapkan sertifikat Authenticode (EV/OV), set `bundle.windows.certificateThumbprint` / `timestampUrl` di `tauri.conf.json` agar SmartScreen tidak memperingatkan.

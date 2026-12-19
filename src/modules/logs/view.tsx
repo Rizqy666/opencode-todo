@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLineIcon, ScrollTextIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
+import { useI18n } from "@/lib/i18n";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +51,7 @@ function levelTone(level: string) {
 }
 
 export default function LogsView() {
+  const t = useI18n();
   const [source, setSource] = useState<LogSource>("hop");
   const [lines, setLines] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -124,10 +126,7 @@ export default function LogsView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Log"
-        description="Tail log hop, farm runner, dan aplikasi (secret dimask)."
-      >
+      <PageHeader title={t("logs.title")} description={t("logs.desc")}>
         <Select
           value={source}
           onValueChange={(next) => typeof next === "string" && setSource(next as LogSource)}
