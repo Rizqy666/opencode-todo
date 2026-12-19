@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.2 - 19 Des 2026
+
+- i18n ID/EN diperluas ke seluruh UI lewat kamus frasa + terjemahan DOM otomatis (semua halaman, dialog, tombol, label; konten chat/pre/code tidak diterjemahkan).
+- README: screenshot aplikasi (docs/screenshots/app.png).
+
 ## v0.5.1 - 19 Des 2026
 
 - Auto-update untuk repo private: token GitHub (fine-grained PAT / classic) disimpan di SQLite lewat Pengaturan → Pembaruan & GitHub (dimask, tidak dibalikkan ke UI), dipakai Rust untuk fetch latest.json + unduh installer bertanda tangan.

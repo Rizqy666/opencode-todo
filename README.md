@@ -4,6 +4,8 @@ Aplikasi desktop modular untuk [opencode-hop](https://github.com/TkgJamuKeliling
 
 Dibangun dengan **Tauri 2** (Rust core + WebView2) dan **React + TypeScript + Vite + Tailwind CSS v4 + shadcn/ui**. Ringan, lokal, tanpa telemetry.
 
+![opencode-todo — Chat dengan tool calls, diff, dan panel sesi](docs/screenshots/app.png)
+
 ## Fitur
 
 - **Ringkasan** — status layanan hop, token in/out/cache/total, estimasi biaya, rincian per ruang kerja, budget per sesi + peringatan konteks.

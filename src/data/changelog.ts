@@ -2,6 +2,14 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.5.2",
+    date: "19 Des 2026",
+    changes: [
+      "i18n ID/EN diperluas ke seluruh UI lewat kamus frasa + terjemahan DOM otomatis (semua halaman, dialog, tombol, label; konten chat/pre/code tidak diterjemahkan).",
+      "README: screenshot aplikasi (docs/screenshots/app.png).",
+    ],
+  },
+  {
     version: "0.5.1",
     date: "19 Des 2026",
     changes: [

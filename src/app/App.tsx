@@ -43,7 +43,7 @@ import {
   settingsSet,
 } from "@/lib/invoke";
 import { hideBootSplash, setBootText } from "@/lib/boot";
-import { useI18n } from "@/lib/i18n";
+import { applyDomTranslation, useI18n } from "@/lib/i18n";
 import { hydrateSettings, useAppSettings } from "@/lib/settings";
 import { modules } from "@/modules/registry";
 
@@ -64,6 +64,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.fontSize = `${settings.fontSize}px`;
   }, [settings.fontSize]);
+
+  useEffect(() => {
+    return applyDomTranslation(settings.language === "en" ? "en" : "id");
+  }, [settings.language]);
 
   useEffect(() => {
     if (!isTauri()) return undefined;
