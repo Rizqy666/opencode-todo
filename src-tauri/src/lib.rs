@@ -238,6 +238,8 @@ pub fn run() {
             modules::farm::commands::farm_status,
             modules::pool::commands::pool_status,
             modules::pool::commands::pool_force_rotate,
+            modules::pool::commands::pool_auto_rotate,
+            modules::pool::commands::pool_set_auto_rotate,
             modules::logs::commands::logs_tail,
             modules::logs::commands::logs_export,
             modules::cron::commands::cron_list,

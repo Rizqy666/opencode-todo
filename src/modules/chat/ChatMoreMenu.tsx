@@ -7,12 +7,15 @@ import {
   GitBranchIcon,
   ListOrderedIcon,
   MoreHorizontalIcon,
+  RefreshCwIcon,
   SlidersHorizontalIcon,
   TerminalIcon,
   WebhookIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { RotateKeyDialog } from "./RotateKeyDialog";
+import { useRotateKey } from "./useRotateKey";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,11 +74,13 @@ export function ChatMoreMenu({
       onOpenMemory ||
       onOpenHooks,
   );
+  const rotateKey = useRotateKey();
   const showSession = showQueue || (showDiff && onOpenDiff) || onOpenBackground || onOpenAdvanced;
   const hasNotice = queueCount > 0 || backgroundCount > 0;
 
   return (
-    <DropdownMenu>
+    <>
+      <DropdownMenu>
       <DropdownMenuTrigger
         render={
           <Button
@@ -167,7 +172,21 @@ export function ChatMoreMenu({
             )}
           </DropdownMenuGroup>
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Akun</DropdownMenuLabel>
+          <DropdownMenuItem disabled={rotateKey.rotating} onClick={rotateKey.request}>
+            <RefreshCwIcon />
+            Rotasi key sekarang
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenu>
+      <RotateKeyDialog
+        open={rotateKey.open}
+        onConfirm={() => void rotateKey.confirm()}
+        onCancel={rotateKey.cancel}
+      />
+    </>
   );
 }

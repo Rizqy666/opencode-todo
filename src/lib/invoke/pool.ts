@@ -29,3 +29,17 @@ export function getPoolStatus(): Promise<PoolStatus> {
 export function poolForceRotate(): Promise<string> {
   return invoke<string>("pool_force_rotate");
 }
+
+export type AutoRotateStatus = {
+  task: string;
+  exists: boolean;
+  enabled: boolean;
+};
+
+export function poolAutoRotate(): Promise<AutoRotateStatus> {
+  return invoke<AutoRotateStatus>("pool_auto_rotate");
+}
+
+export function poolSetAutoRotate(enabled: boolean): Promise<AutoRotateStatus> {
+  return invoke<AutoRotateStatus>("pool_set_auto_rotate", { enabled });
+}

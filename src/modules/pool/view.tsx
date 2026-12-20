@@ -7,13 +7,21 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getPoolStatus, type PoolStatus } from "@/lib/invoke";
+import { toast } from "@/components/ui/toast";
+import {
+  getPoolStatus,
+  poolAutoRotate,
+  poolSetAutoRotate,
+  type AutoRotateStatus,
+  type PoolStatus,
+} from "@/lib/invoke";
 import { RotationCard } from "./RotationCard";
 
 type PoolViewProps = { embedded?: boolean };
 
 export default function PoolView({ embedded = false }: PoolViewProps = {}) {
   const [status, setStatus] = useState<PoolStatus | null>(null);
+  const [autoRotate, setAutoRotate] = useState<AutoRotateStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -21,7 +29,12 @@ export default function PoolView({ embedded = false }: PoolViewProps = {}) {
   const load = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true);
     try {
-      setStatus(await getPoolStatus());
+      const [nextStatus, nextAuto] = await Promise.all([
+        getPoolStatus(),
+        poolAutoRotate().catch(() => null),
+      ]);
+      setStatus(nextStatus);
+      setAutoRotate(nextAuto);
       setError(null);
     } catch (err: unknown) {
       setError(String(err));
@@ -39,6 +52,20 @@ export default function PoolView({ embedded = false }: PoolViewProps = {}) {
       window.clearInterval(timer);
     };
   }, [load]);
+
+  const toggleAutoRotate = async (enabled: boolean) => {
+    try {
+      const next = await poolSetAutoRotate(enabled);
+      setAutoRotate(next);
+      toast.add({
+        title: enabled ? "Rotasi otomatis aktif" : "Rotasi otomatis nonaktif",
+        description: `Tugas ${next.task}`,
+        type: "success",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal ubah rotasi otomatis", description: String(err), type: "error" });
+    }
+  };
 
   if (error) {
     return (
@@ -130,7 +157,9 @@ export default function PoolView({ embedded = false }: PoolViewProps = {}) {
         <RotationCard
           rotation={status.rotation}
           activeLabel={status.activeLabel}
+          autoRotate={autoRotate}
           onRotated={() => void load(true)}
+          onToggleAutoRotate={toggleAutoRotate}
         />
 
         <Card>
