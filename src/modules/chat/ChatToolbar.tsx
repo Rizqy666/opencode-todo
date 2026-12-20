@@ -1,7 +1,5 @@
-import { ActivityIcon, GitBranchIcon, ListOrderedIcon, SlidersHorizontalIcon } from "lucide-react";
+import { GitBranchIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -13,8 +11,7 @@ import {
 import { AgentModeSwitch } from "@/components/AgentModeSwitch";
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatAgent, ContextUsage, ModelOption } from "@/lib/invoke";
-import { ChatToolsMenu } from "./ChatToolsMenu";
-import { formatTokens } from "./format";
+import { ChatMoreMenu } from "./ChatMoreMenu";
 import { ModelSelect } from "./ModelSelect";
 
 type ChatToolbarProps = {
@@ -28,8 +25,6 @@ type ChatToolbarProps = {
   queueCount: number;
   onOpenQueue: () => void;
   onOpenAdvanced: () => void;
-  running: boolean;
-  runningTools: string[];
   backgroundCount: number;
   onOpenBackground: () => void;
   mode?: AgentMode;
@@ -59,8 +54,6 @@ export function ChatToolbar({
   queueCount,
   onOpenQueue,
   onOpenAdvanced,
-  running,
-  runningTools,
   backgroundCount,
   onOpenBackground,
   mode,
@@ -83,21 +76,6 @@ export function ChatToolbar({
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      {running && (
-        <Badge variant="outline" className="gap-1.5 px-1.5">
-          <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
-            <span className="relative inline-flex size-2 rounded-full bg-primary" />
-          </span>
-          <span className="text-[10px]">berjalan</span>
-          {runningTools.length > 0 && (
-            <span className="max-w-24 truncate font-mono text-[10px] text-muted-foreground">
-              {runningTools.slice(0, 1).join(", ")}
-            </span>
-          )}
-        </Badge>
-      )}
-
       {models && models.length > 0 && onModelChange && (
         <ModelSelect
           models={models}
@@ -106,6 +84,7 @@ export function ChatToolbar({
           variants={variants}
           variant={variant}
           onVariantChange={onVariantChange}
+          side="top"
         />
       )}
 
@@ -113,10 +92,13 @@ export function ChatToolbar({
         value={agent}
         onValueChange={(next) => typeof next === "string" && onAgentChange(next)}
       >
-        <SelectTrigger size="sm" className="h-7 w-24 text-xs">
+        <SelectTrigger
+          size="sm"
+          className="h-7 w-auto min-w-20 max-w-32 gap-1 rounded-full border-border/60 bg-muted/30 px-2.5 text-[11px]"
+        >
           <SelectValue placeholder="Agen" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent alignItemWithTrigger={false} sideOffset={4}>
           <SelectGroup>
             {agents.map((item) => (
               <SelectItem key={item.id} value={item.id}>
@@ -127,75 +109,42 @@ export function ChatToolbar({
         </SelectContent>
       </Select>
 
-      {mode && onModeChange && <AgentModeSwitch mode={mode} onChange={onModeChange} />}
-
-      {branch && (
-        <Badge
-          variant="outline"
-          className="max-w-32 gap-1 px-1.5 font-mono text-[10px]"
-          title={branch}
-        >
-          <GitBranchIcon className="size-3 shrink-0" />
-          <span className="truncate">{branch}</span>
-        </Badge>
+      {mode && onModeChange && (
+        <AgentModeSwitch compact mode={mode} onChange={onModeChange} className="shrink-0" />
       )}
 
-      {usage && (
-        <Badge variant="outline" className="px-1.5 font-mono text-[10px]" title="Konteks terpakai">
-          {formatTokens(usage.estimatedTotal)}/{formatTokens(usage.limit)}
-          {usage.limit > 0 ? ` · ${percent}%` : ""}
-        </Badge>
-      )}
-
-      <div className="ml-auto flex items-center gap-0.5">
-        {backgroundCount > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 gap-1 px-2 text-[11px]"
-            onClick={onOpenBackground}
-            title="Proses latar"
-          >
-            <ActivityIcon className="size-3.5" />
-            {backgroundCount}
-          </Button>
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        {(branch || usage) && (
+          <div className="hidden items-center gap-2 font-mono text-[10px] text-muted-foreground sm:flex">
+            {branch && (
+              <span className="flex max-w-28 items-center gap-1" title={`Branch: ${branch}`}>
+                <GitBranchIcon className="size-3 shrink-0" />
+                <span className="truncate">{branch}</span>
+              </span>
+            )}
+            {usage && usage.limit > 0 && (
+              <span
+                className="flex items-center gap-1"
+                title={`Konteks: ${usage.estimatedTotal} / ${usage.limit} token`}
+              >
+                <span
+                  className={
+                    "size-1.5 rounded-full " + (percent >= 80 ? "bg-amber-500" : "bg-emerald-500")
+                  }
+                />
+                {percent}%
+              </span>
+            )}
+          </div>
         )}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="relative"
-          onClick={onOpenQueue}
-          aria-label="Antrean"
-          title="Antrean"
-        >
-          <ListOrderedIcon />
-          {queueCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-semibold text-primary-foreground">
-              {queueCount}
-            </span>
-          )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onOpenAdvanced}
-          aria-label="Lanjutan"
-          title="Lanjutan"
-        >
-          <SlidersHorizontalIcon />
-        </Button>
-        {showDiff && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onOpenDiff}
-            aria-label="Perubahan"
-            title="Perubahan"
-          >
-            <GitBranchIcon />
-          </Button>
-        )}
-        <ChatToolsMenu
+        <ChatMoreMenu
+          showDiff={showDiff}
+          onOpenDiff={onOpenDiff}
+          queueCount={queueCount}
+          onOpenQueue={onOpenQueue}
+          backgroundCount={backgroundCount}
+          onOpenBackground={onOpenBackground}
+          onOpenAdvanced={onOpenAdvanced}
           onOpenCompare={onOpenCompare}
           onOpenPrompts={onOpenPrompts}
           onOpenTerminal={onOpenTerminal}

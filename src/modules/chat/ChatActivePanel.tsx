@@ -20,7 +20,6 @@ type ChatActivePanelProps = {
   currentMode: AgentMode;
   running: boolean;
   waiting: boolean;
-  runningTools: string[];
   backgroundCount: number;
   workspacePath: string;
   hookWorkshop: Workshop | null;
@@ -40,7 +39,6 @@ export function ChatActivePanel({
   currentMode,
   running,
   waiting,
-  runningTools,
   backgroundCount,
   workspacePath,
   hookWorkshop,
@@ -117,8 +115,6 @@ export function ChatActivePanel({
             queueCount={state.inbox.length}
             onOpenQueue={() => state.setQueueOpen(true)}
             onOpenAdvanced={() => state.setAdvancedOpen(true)}
-            running={running}
-            runningTools={runningTools}
             backgroundCount={backgroundCount}
             onOpenBackground={() => state.setBackgroundOpen(true)}
             mode={currentMode}

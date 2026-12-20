@@ -224,7 +224,6 @@ export default function ChatView() {
               currentMode={currentMode}
               running={running}
               waiting={waiting}
-              runningTools={runningTools}
               backgroundCount={backgroundCount}
               workspacePath={workspacePath}
               hookWorkshop={hookWorkshop}

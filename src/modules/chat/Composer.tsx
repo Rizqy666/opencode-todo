@@ -287,19 +287,9 @@ export function Composer({
             className="hidden"
             onChange={(event) => void addFiles(event)}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="rounded-full"
-            onClick={() => inputRef.current?.click()}
-            disabled={disabled || busy}
-            aria-label="Lampirkan berkas"
-          >
-            <PaperclipIcon />
-          </Button>
           <ComposerTools
             disabled={disabled || busy}
+            onPickFile={() => inputRef.current?.click()}
             onImage={(name, uri) => {
               if (files.length >= MAX_FILES) {
                 setFileError(`Maksimal ${MAX_FILES} lampiran.`);

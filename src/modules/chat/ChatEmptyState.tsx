@@ -122,8 +122,6 @@ export function ChatEmptyState({
               queueCount={0}
               onOpenQueue={onOpenQueue}
               onOpenAdvanced={onOpenAdvanced}
-              running={false}
-              runningTools={[]}
               backgroundCount={backgroundCount}
               onOpenBackground={onOpenBackground}
               mode={currentMode}

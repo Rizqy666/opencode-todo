@@ -1,18 +1,26 @@
 import { useState } from "react";
-import { CameraIcon, MicIcon } from "lucide-react";
+import { CameraIcon, MicIcon, PaperclipIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { captureScreen, captureVoice, ocrImage } from "@/lib/invoke";
 
 type ComposerToolsProps = {
   disabled: boolean;
+  onPickFile: () => void;
   onImage: (name: string, uri: string) => void;
   onText: (text: string) => void;
 };
 
-export function ComposerTools({ disabled, onImage, onText }: ComposerToolsProps) {
+export function ComposerTools({ disabled, onPickFile, onImage, onText }: ComposerToolsProps) {
   const [busy, setBusy] = useState<"screen" | "voice" | null>(null);
 
   const shot = async () => {
@@ -40,42 +48,45 @@ export function ComposerTools({ disabled, onImage, onText }: ComposerToolsProps)
         toast.add({ title: "Suara dikenali", description: text.trim(), type: "success" });
       }
     } catch (err: unknown) {
-      toast.add({
-        title: "Input suara gagal",
-        description: String(err),
-        type: "error",
-      });
+      toast.add({ title: "Input suara gagal", description: String(err), type: "error" });
     } finally {
       setBusy(null);
     }
   };
 
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="rounded-full"
-        onClick={() => void shot()}
-        disabled={disabled || busy !== null}
-        aria-label="Tangkap layar"
-        title="Tangkap layar dan lampirkan"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+            disabled={disabled || busy !== null}
+            aria-label="Lampirkan atau tangkap"
+            title="Lampirkan berkas, tangkap layar, atau input suara"
+          />
+        }
       >
-        {busy === "screen" ? <Spinner /> : <CameraIcon />}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="rounded-full"
-        onClick={() => void voice()}
-        disabled={disabled || busy !== null}
-        aria-label="Input suara"
-        title="Input suara (Windows Speech Recognition)"
-      >
-        {busy === "voice" ? <Spinner /> : <MicIcon />}
-      </Button>
-    </>
+        {busy ? <Spinner /> : <PaperclipIcon />}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side="top" sideOffset={6} className="w-52">
+        <DropdownMenuGroup>
+          <DropdownMenuItem disabled={disabled || busy !== null} onClick={onPickFile}>
+            <PaperclipIcon />
+            Lampirkan berkas
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={disabled || busy !== null} onClick={() => void shot()}>
+            <CameraIcon />
+            Tangkap layar + OCR
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={disabled || busy !== null} onClick={() => void voice()}>
+            <MicIcon />
+            Input suara
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
