@@ -13,6 +13,6 @@ pub fn logs_tail(
 }
 
 #[tauri::command]
-pub fn logs_export(path: String, content: String) -> Result<String, AppError> {
-    service::export(&path, &content)
+pub fn logs_export(app: AppHandle, file_name: String, content: String) -> Result<String, AppError> {
+    service::export(&app, &file_name, &content)
 }

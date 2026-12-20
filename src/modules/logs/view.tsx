@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { pickSavePath } from "@/lib/dialog";
 import { logsExport, logsTail } from "@/lib/invoke";
 import { toast } from "@/components/ui/toast";
 import { parseLine } from "./parse";
@@ -132,10 +131,9 @@ export default function LogsView() {
 
   const exportLogs = async () => {
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-    const path = await pickSavePath("Ekspor log", `opencode-todo-${source}-${stamp}.log`);
-    if (!path) return;
+    const fileName = `opencode-todo-${source}-${stamp}.log`;
     try {
-      const saved = await logsExport(path, visible.map((line) => line.raw).join("\n"));
+      const saved = await logsExport(fileName, visible.map((line) => line.raw).join("\n"));
       toast.add({
         title: "Log diekspor",
         description: `${visible.length} baris → ${saved}`,

@@ -71,5 +71,5 @@
 - CSP ketat di `tauri.conf.json`; capability minimal (`core:default`, `dialog:default`, `notification:default`, `updater:default`, `process:default`).
 - Spawn proses selalu arg array (`tokio::process::Command`), tanpa shell string.
 - Semua path hop diambil dari `core/paths.rs` / `core/paths.ts`.
-- Ekspor log hanya lewat `logs_export` (path dari dialog Simpan, konten redacted, cap 8 MB).
+- Ekspor log hanya lewat `logs_export` ke `<app_data_dir>/exports/<nama-aman>` (konten redacted, cap 8 MB); renderer tidak bisa memilih path bebas.
 - i18n EN lewat kamus frasa DOM (`src/lib/phrases/en-*.ts`) + pola dinamis (`i18n-patterns.ts`); notifikasi OS diterjemahkan lewat `translateText` sebelum dikirim.

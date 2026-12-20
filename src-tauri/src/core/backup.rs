@@ -16,6 +16,20 @@ use crate::core::state::AppState;
 
 const HOP_TABLES: [&str; 4] = ["project", "session_v2", "session_message", "session_part"];
 const MAX_DAILY_BACKUPS: usize = 7;
+const RESTORABLE_SETTING_KEYS: [&str; 8] = [
+    "ui_settings",
+    "theme",
+    "todo.autoRun",
+    "todo.timeoutMinutes",
+    "skill_bundles",
+    "disabled_plugins",
+    "workspace_project_config",
+    "disabledSkills",
+];
+
+fn restorable_setting_key(key: &str) -> bool {
+    RESTORABLE_SETTING_KEYS.contains(&key)
+}
 
 fn io_err(error: impl ToString) -> AppError {
     AppError::Io(error.to_string())
@@ -149,7 +163,10 @@ fn build_export(app: &AppHandle, include_chat: bool) -> Result<String, AppError>
         &conn,
         "SELECT session_id FROM pinned_sessions ORDER BY created_at DESC",
     )?;
-    let settings = dump_query(&conn, "SELECT key, value FROM settings")?;
+    let settings = dump_query(
+        &conn,
+        "SELECT key, value FROM settings WHERE key <> 'github_token'",
+    )?;
     let todos = dump_query(&conn, "SELECT * FROM todos ORDER BY sort_order ASC")?;
     let trashed = dump_query(&conn, "SELECT session_id, trashed_at FROM trashed_sessions")?;
     let detached = dump_query(
@@ -193,7 +210,7 @@ fn restore_app_data(conn: &mut Connection, value: &Value) -> Result<(), AppError
                 .and_then(|p| p.as_str())
                 .unwrap_or("")
                 .trim();
-            if name.is_empty() || path.is_empty() {
+            if name.is_empty() || path.is_empty() || !Path::new(path).is_dir() {
                 continue;
             }
             let id = workshop
@@ -251,6 +268,9 @@ fn restore_app_data(conn: &mut Connection, value: &Value) -> Result<(), AppError
             Vec::new()
         };
         for (key, text) in entries {
+            if !restorable_setting_key(&key) || text.len() > 2_000_000 {
+                continue;
+            }
             let _ = tx.execute(
                 "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
                 params![key, text],
@@ -260,26 +280,47 @@ fn restore_app_data(conn: &mut Connection, value: &Value) -> Result<(), AppError
     if let Some(todos) = value.get("todos").and_then(|t| t.as_array()) {
         tx.execute("DELETE FROM todos", []).map_err(io_err)?;
         for todo in todos {
-            let Some(title) = todo.get("title").and_then(|t| t.as_str()) else {
+            let Some(title) = todo
+                .get("title")
+                .and_then(|t| t.as_str())
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+            else {
                 continue;
             };
-            let Some(prompt) = todo.get("prompt").and_then(|p| p.as_str()) else {
+            let Some(prompt) = todo
+                .get("prompt")
+                .and_then(|p| p.as_str())
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+            else {
                 continue;
             };
             let project_dir = todo
                 .get("project_dir")
                 .and_then(|p| p.as_str())
                 .unwrap_or("")
+                .trim()
                 .to_string();
+            if project_dir.is_empty() || !Path::new(&project_dir).is_dir() {
+                continue;
+            }
             let id = todo
                 .get("id")
                 .and_then(|i| i.as_str())
                 .map(|s| s.to_string())
                 .unwrap_or_else(|| Uuid::new_v4().to_string());
-            let status = todo
+            let status = match todo
                 .get("status")
                 .and_then(|s| s.as_str())
-                .unwrap_or("pending");
+                .unwrap_or("pending")
+            {
+                "done" => "done",
+                "failed" => "failed",
+                "blocked" => "blocked",
+                "cancelled" => "cancelled",
+                _ => "pending",
+            };
             let sort_order = todo.get("sort_order").and_then(|s| s.as_i64()).unwrap_or(0);
             let priority = todo.get("priority").and_then(|p| p.as_i64()).unwrap_or(1);
             let created = todo
@@ -388,6 +429,12 @@ pub fn backup_export(app: AppHandle, include_chat: Option<bool>) -> Result<Strin
 pub fn backup_import(app: AppHandle, json_text: String) -> Result<String, AppError> {
     let value: Value = serde_json::from_str(&json_text)
         .map_err(|e| AppError::Invalid(format!("JSON tidak valid: {e}")))?;
+    let version = value.get("version").and_then(|v| v.as_i64()).unwrap_or(0);
+    if version != 1 && version != 2 {
+        return Err(AppError::Invalid(
+            "format backup tidak dikenali (versi harus 1 atau 2)".to_string(),
+        ));
+    }
     let state = app.state::<AppState>();
     let mut conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
     restore_app_data(&mut conn, &value)?;

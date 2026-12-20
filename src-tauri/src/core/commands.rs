@@ -405,8 +405,22 @@ pub async fn app_update_install(app: AppHandle) -> Result<UpdateInstall, AppErro
     })
 }
 
+const RENDERER_SETTING_KEYS: [&str; 4] = [
+    "ui_settings",
+    "theme",
+    "todo.timeoutMinutes",
+    "todo.autoRun",
+];
+
+fn renderer_setting_allowed(key: &str) -> bool {
+    RENDERER_SETTING_KEYS.contains(&key)
+}
+
 #[tauri::command]
 pub fn settings_get(app: AppHandle, key: String) -> Result<Option<String>, AppError> {
+    if !renderer_setting_allowed(&key) {
+        return Err(AppError::Invalid(format!("setting tidak diizinkan: {key}")));
+    }
     let state = app.state::<AppState>();
     let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
     conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
@@ -418,6 +432,12 @@ pub fn settings_get(app: AppHandle, key: String) -> Result<Option<String>, AppEr
 
 #[tauri::command]
 pub fn settings_set(app: AppHandle, key: String, value: String) -> Result<(), AppError> {
+    if !renderer_setting_allowed(&key) {
+        return Err(AppError::Invalid(format!("setting tidak diizinkan: {key}")));
+    }
+    if value.len() > 2_000_000 {
+        return Err(AppError::Invalid("nilai setting terlalu besar".to_string()));
+    }
     let state = app.state::<AppState>();
     let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
     conn.execute(

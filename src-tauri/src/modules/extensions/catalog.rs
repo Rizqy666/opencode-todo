@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::{Component, PathBuf};
 
 use serde_json::Value;
 
@@ -8,10 +9,43 @@ use crate::modules::extensions::service::skill_dir;
 
 pub(super) fn valid_id(id: &str) -> bool {
     !id.is_empty()
+        && id != "."
+        && id != ".."
         && id.len() <= 80
         && id
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+}
+
+fn safe_relative_path(raw: &str) -> Option<PathBuf> {
+    let normalized = raw.trim().replace('\\', "/");
+    if normalized.is_empty() || normalized.starts_with('/') {
+        return None;
+    }
+    let mut relative = PathBuf::new();
+    for part in normalized.split('/') {
+        if part.is_empty() || part == "." || part == ".." {
+            return None;
+        }
+        if part.ends_with(' ') || part.ends_with('.') || part.contains(':') {
+            return None;
+        }
+        if !part.chars().all(|c| {
+            c.is_ascii_alphanumeric()
+                || matches!(c, '-' | '_' | '.' | '+' | '@' | ' ' | '(' | ')' | '[' | ']')
+        }) {
+            return None;
+        }
+        relative.push(part);
+    }
+    if relative
+        .components()
+        .all(|component| matches!(component, Component::Normal(_)))
+    {
+        Some(relative)
+    } else {
+        None
+    }
 }
 
 pub(super) fn valid_source(source: &str) -> bool {
@@ -193,29 +227,37 @@ pub async fn install_skills_sh(
         )));
     }
     fs::create_dir_all(&target)?;
+    let target_canon = fs::canonicalize(&target)?;
     let mut written = 0usize;
     let mut total_bytes = 0usize;
     for file in files {
         let path = file.get("path").and_then(|p| p.as_str()).unwrap_or("");
         let contents = file.get("contents").and_then(|c| c.as_str()).unwrap_or("");
-        let normalized = path.trim().replace('\\', "/");
-        let unsafe_path = normalized.is_empty()
-            || normalized.starts_with('/')
-            || normalized
-                .split('/')
-                .any(|part| part == ".." || part.is_empty());
-        if unsafe_path {
+        let Some(relative) = safe_relative_path(path) else {
             continue;
-        }
+        };
         let bytes = contents.len();
         if bytes > 500_000 || total_bytes + bytes > 5_000_000 {
             continue;
         }
-        total_bytes += bytes;
-        let dest = target.join(&normalized);
-        if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent)?;
+        let dest = target.join(&relative);
+        let Some(parent) = dest.parent() else {
+            continue;
+        };
+        fs::create_dir_all(parent)?;
+        let Ok(parent_canon) = fs::canonicalize(parent) else {
+            continue;
+        };
+        if !parent_canon.starts_with(&target_canon) {
+            continue;
         }
+        if fs::symlink_metadata(&dest)
+            .map(|meta| meta.file_type().is_symlink())
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        total_bytes += bytes;
         fs::write(&dest, contents)?;
         written += 1;
     }
@@ -229,4 +271,29 @@ pub async fn install_skills_sh(
         path: target.to_string_lossy().to_string(),
         files: written,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_dot_and_dotdot_ids() {
+        assert!(!valid_id("."));
+        assert!(!valid_id(".."));
+        assert!(!valid_id("../escape"));
+        assert!(valid_id("red-team"));
+    }
+
+    #[test]
+    fn only_accepts_safe_relative_paths() {
+        assert!(safe_relative_path("SKILL.md").is_some());
+        assert!(safe_relative_path("references/playbook.md").is_some());
+        assert!(safe_relative_path("C:/Users/Public/evil.txt").is_none());
+        assert!(safe_relative_path("C:relative.txt").is_none());
+        assert!(safe_relative_path("..\\..\\escape.txt").is_none());
+        assert!(safe_relative_path("/abs/path.md").is_none());
+        assert!(safe_relative_path("").is_none());
+        assert!(safe_relative_path("a//b.md").is_none());
+    }
 }

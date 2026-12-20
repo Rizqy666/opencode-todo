@@ -1,7 +1,7 @@
 mod core;
 mod modules;
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -25,7 +25,9 @@ fn claim_instance_or_signal_existing() -> Option<TcpListener> {
             };
             let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
             let mut greeting = String::new();
-            let greeting_ok = BufReader::new(&stream).read_line(&mut greeting).is_ok()
+            let greeting_ok = BufReader::new((&stream).take(64))
+                .read_line(&mut greeting)
+                .is_ok()
                 && greeting.trim() == INSTANCE_GREETING;
             if greeting_ok {
                 let _ = stream.write_all(b"show\n");
@@ -55,10 +57,11 @@ pub fn run() {
                     let Ok(mut stream) = stream else {
                         continue;
                     };
+                    let _ = stream.set_read_timeout(Some(Duration::from_millis(800)));
                     let _ = stream.write_all(format!("{INSTANCE_GREETING}\n").as_bytes());
                     let _ = stream.flush();
                     let mut line = String::new();
-                    let _ = BufReader::new(&stream).read_line(&mut line);
+                    let _ = BufReader::new((&stream).take(64)).read_line(&mut line);
                     if line.trim() == "show" {
                         if let Some(window) = listener_app.get_webview_window("main") {
                             let _ = window.show();

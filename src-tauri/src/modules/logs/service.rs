@@ -1,6 +1,8 @@
 use std::fs;
 use std::path::PathBuf;
 
+use tauri::AppHandle;
+
 use crate::core::error::AppError;
 use crate::core::paths::AppPaths;
 use crate::core::redact::redact_text;
@@ -26,23 +28,32 @@ fn log_path(app: &tauri::AppHandle, source: &str) -> Result<PathBuf, AppError> {
     }
 }
 
-pub fn export(path: &str, content: &str) -> Result<String, AppError> {
-    let trimmed = path.trim();
-    let target = PathBuf::from(trimmed);
-    if trimmed.is_empty() || target.file_name().is_none() || target.is_dir() {
-        return Err(AppError::Invalid("path ekspor tidak valid".to_string()));
+pub fn export(app: &AppHandle, file_name: &str, content: &str) -> Result<String, AppError> {
+    let name = file_name.trim();
+    let safe_name = !name.is_empty()
+        && name.len() <= 120
+        && !name.starts_with('.')
+        && !name.contains("..")
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+    if !safe_name {
+        return Err(AppError::Invalid(
+            "nama file ekspor tidak valid".to_string(),
+        ));
     }
     if content.len() > 8 * 1024 * 1024 {
         return Err(AppError::Invalid(
             "konten log terlalu besar untuk diekspor".to_string(),
         ));
     }
-    if let Some(parent) = target.parent() {
-        if !parent.as_os_str().is_empty() && !parent.is_dir() {
-            return Err(AppError::Invalid(
-                "folder tujuan ekspor tidak ditemukan".to_string(),
-            ));
-        }
+    let paths = AppPaths::resolve(app)?;
+    let dir = paths.app_data_dir.join("exports");
+    fs::create_dir_all(&dir)?;
+    let dir_canon = fs::canonicalize(&dir)?;
+    let target = dir_canon.join(name);
+    if target.parent() != Some(dir_canon.as_path()) {
+        return Err(AppError::Invalid("path ekspor tidak valid".to_string()));
     }
     let body = if content.ends_with('\n') {
         content.to_string()

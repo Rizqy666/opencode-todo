@@ -144,8 +144,8 @@ export function logsTail(source: "hop" | "farm" | "app", lines = 120): Promise<s
   return invoke<string[]>("logs_tail", { source, lines });
 }
 
-export function logsExport(path: string, content: string): Promise<string> {
-  return invoke<string>("logs_export", { path, content });
+export function logsExport(fileName: string, content: string): Promise<string> {
+  return invoke<string>("logs_export", { fileName, content });
 }
 
 export function revealPath(kind: string): Promise<void> {

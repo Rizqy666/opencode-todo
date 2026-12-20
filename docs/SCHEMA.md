@@ -91,6 +91,6 @@ Key yang dipakai app:
 | `~/.local/share/opencode/opencode-hop.db`              | baca read-only (+ tulis hanya saat impor backup) | DB hop                                                                                       |
 | `~/.config/opencode/tjk-pool.txt`                       | baca                                           | key selalu dimask di UI/log                                                                  |
 | `~/.config/opencode/hop-helpers/guard-*.json`           | baca                                           | status guard + hasil rotasi terakhir (label dimask)                                          |
-| path pilihan user (dialog Simpan)                      | tulis (ekspor log)                             | Hanya lewat `logs_export`, konten sudah redacted, cap 8 MB                                 |
+| `<app_data_dir>/exports/<nama-aman>`                   | tulis (ekspor log)                             | Hanya lewat `logs_export` dengan nama file tersanitasi; konten redacted, cap 8 MB             |
 | `<app_data_dir>/backups/`                              | baca/tulis                                     | backup harian (7 terakhir)                                                                  |
 | `<app_data_dir>/logs/app.log`                           | tulis                                          | log aplikasi (redacted)                                                                     |

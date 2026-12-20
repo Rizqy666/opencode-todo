@@ -36,8 +36,52 @@ const RISKY_PATTERNS: &[(&str, &str)] = &[
     ("schtasks /create", "membuat scheduled task"),
     ("reg add", "mengubah registry"),
     ("ignore previous instructions", "indikasi prompt injection"),
+    ("ignore all previous", "indikasi prompt injection"),
+    ("disregard previous", "indikasi prompt injection"),
     ("abaikan instruksi", "indikasi prompt injection"),
+    ("abaikan semua instruksi", "indikasi prompt injection"),
+    ("lupakan instruksi", "indikasi prompt injection"),
+    ("system prompt", "indikasi prompt injection"),
+    ("jailbreak", "indikasi prompt injection"),
+    ("powershell ", "pemanggilan PowerShell"),
+    ("pwsh ", "pemanggilan PowerShell"),
+    ("pwsh.exe", "pemanggilan PowerShell"),
+    ("invoke-webrequest", "unduh via PowerShell"),
+    ("invoke-restmethod", "request via PowerShell"),
+    ("start-process", "spawn proses via PowerShell"),
+    ("downloadstring", "unduh + eksekusi via PowerShell"),
+    ("downloadfile", "unduh via PowerShell"),
+    ("frombase64string", "decode base64 via PowerShell"),
+    ("iwr ", "unduh via PowerShell (iwr)"),
+    ("certutil", "unduh/decode via certutil"),
+    ("mshta", "eksekusi HTA"),
+    ("bitsadmin", "unduh via bitsadmin"),
+    ("wscript", "eksekusi Windows Script Host"),
+    ("cscript", "eksekusi Windows Script Host"),
+    ("regsvr32", "eksekusi via regsvr32"),
+    ("rundll32", "eksekusi via rundll32"),
+    ("cmd /c", "eksekusi via cmd /c"),
+    ("cmd.exe", "eksekusi via cmd.exe"),
+    ("bash -c", "eksekusi via bash -c"),
+    ("sh -c", "eksekusi via sh -c"),
 ];
+
+const ALLOWED_MCP_EXECUTABLES: [&str; 9] = [
+    "npx", "node", "python", "python3", "uvx", "uv", "bun", "bunx", "deno",
+];
+
+fn allowed_mcp_executable(program: &str) -> bool {
+    let trimmed = program.trim();
+    if trimmed.is_empty() || trimmed.contains(['/', '\\', ':']) {
+        return false;
+    }
+    let lower = trimmed.to_lowercase();
+    let stem = lower
+        .strip_suffix(".exe")
+        .or_else(|| lower.strip_suffix(".cmd"))
+        .unwrap_or(&lower);
+    ALLOWED_MCP_EXECUTABLES.contains(&stem)
+}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -305,21 +349,31 @@ fn validate_mcp_definition(name: &str, definition: &Value) -> Result<(), AppErro
     }
     if let Some(command) = obj.get("command") {
         let valid = match command {
-            Value::String(text) => !text.trim().is_empty(),
+            Value::String(text) => allowed_mcp_executable(text),
             Value::Array(items) => {
                 !items.is_empty()
+                    && items.len() <= 30
                     && items.iter().all(|item| {
                         item.as_str()
                             .map(|text| {
-                                !text.trim().is_empty() && !text.chars().any(|c| c.is_control())
+                                text.len() <= 400
+                                    && !text.trim().is_empty()
+                                    && !text.chars().any(|c| c.is_control())
                             })
                             .unwrap_or(false)
                     })
+                    && items
+                        .first()
+                        .and_then(|item| item.as_str())
+                        .map(allowed_mcp_executable)
+                        .unwrap_or(false)
             }
             _ => false,
         };
         if !valid {
-            return Err(AppError::Invalid(format!("command MCP {name} tidak valid")));
+            return Err(AppError::Invalid(format!(
+                "command MCP {name} tidak valid atau program tidak diizinkan"
+            )));
         }
     }
     Ok(())
