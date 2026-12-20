@@ -5,7 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import type { AgentMode } from "@/lib/agent-mode";
-import type { ChatMessage, ChatSession, Workshop } from "@/lib/invoke";
+import type { ChatSession, Workshop } from "@/lib/invoke";
 import { setSetting, useAppSettings } from "@/lib/settings";
 import { ArtifactPanel } from "./ArtifactPanel";
 import { ChatActivePanel } from "./ChatActivePanel";
@@ -14,7 +14,12 @@ import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatWorkspaceDialogs } from "./ChatWorkspaceDialogs";
 import { SessionList } from "./SessionList";
 import { SplitPane } from "./SplitPane";
-import { resolveChatMode } from "./chatUtils";
+import { lastAssistantSummary, resolveChatMode } from "./chatUtils";
+import {
+  backgroundTotal,
+  countActiveTools,
+  type BackgroundBreakdown,
+} from "./backgroundTools";
 import { useBackgroundProcessCount } from "./useBackgroundProcessCount";
 import { useChatAutomation } from "./useChatAutomation";
 import { useChatDataEffects } from "./useChatDataEffects";
@@ -23,19 +28,6 @@ import { useChatMiscActions } from "./useChatMiscActions";
 import { useChatSendActions } from "./useChatSendActions";
 import { useChatState } from "./useChatState";
 import { useChatWorkspaceActions } from "./useChatWorkspaceActions";
-
-function lastAssistantSummary(messages: ChatMessage[]): string {
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    if (messages[i].role !== "assistant") continue;
-    const text = (messages[i].parts ?? [])
-      .filter((part) => part.kind === "text" && part.text)
-      .map((part) => part.text)
-      .join("\n")
-      .trim();
-    if (text) return text;
-  }
-  return "";
-}
 
 export default function ChatView() {
   const settings = useAppSettings();
@@ -51,19 +43,25 @@ export default function ChatView() {
   const lastMessage = state.messages.at(-1);
   const waiting = lastMessage?.role === "user";
   const running = (state.activeId !== null && state.activeIds.includes(state.activeId)) || waiting;
-  const runningTools = state.messages
-    .flatMap((message) => message.parts ?? [])
+  const activeParts = state.messages.flatMap((message) => message.parts ?? []);
+  const runningTools = activeParts
     .filter(
       (part) => part.kind === "tool" && (part.status === "running" || part.status === "pending"),
     )
     .map((part) => part.name ?? "tool")
     .slice(0, 4);
+  const activeToolCounts = countActiveTools(activeParts);
   const backgroundSessions = state.sessions.filter(
     (session) => state.activeIds.includes(session.id) && session.id !== state.activeId,
   );
   const backgroundCount = state.activeId ? backgroundSessions.length : state.activeIds.length;
   const backgroundProcessCount = useBackgroundProcessCount();
-  const backgroundActivityCount = backgroundCount + backgroundProcessCount;
+  const background: BackgroundBreakdown = {
+    scripts: activeToolCounts.scripts,
+    shells: backgroundProcessCount.shells + backgroundProcessCount.ptys + activeToolCounts.shells,
+    sessions: backgroundCount,
+  };
+  const backgroundActivityCount = backgroundTotal(background);
 
   useChatDataEffects(state, active, running);
   useChatLiveEffects(state, chatRootRef, settings, running);
@@ -193,7 +191,7 @@ export default function ChatView() {
               variant={settings.defaultModelVariant}
               hasWorkspace={Boolean(selectedWorkshop?.path)}
               backgroundCount={backgroundActivityCount}
-              backgroundActivityCount={backgroundActivityCount}
+              background={background}
               onSend={sendActions.send}
               onStop={() => void sendActions.stop()}
               onSelectSession={sendActions.selectSession}
@@ -233,7 +231,7 @@ export default function ChatView() {
               running={running}
               waiting={waiting}
               backgroundCount={backgroundActivityCount}
-              backgroundActivityCount={backgroundActivityCount}
+              background={background}
               workspacePath={workspacePath}
               hookWorkshop={hookWorkshop}
               activeModel={activeModel}

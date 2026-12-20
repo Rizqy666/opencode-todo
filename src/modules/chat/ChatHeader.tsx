@@ -24,6 +24,7 @@ import { effectiveMcp, effectivePlugins, effectiveSkills } from "@/lib/advanced"
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatSession, SkillBundle, Workshop } from "@/lib/invoke";
 import { BackgroundProcessIndicator } from "./BackgroundProcessIndicator";
+import { backgroundTotal, type BackgroundBreakdown } from "./backgroundTools";
 import { TodoQueueIndicator } from "./TodoQueueIndicator";
 
 type ChatHeaderProps = {
@@ -33,7 +34,7 @@ type ChatHeaderProps = {
   bundles: SkillBundle[];
   currentMode: AgentMode;
   running: boolean;
-  backgroundActivityCount?: number;
+  background?: BackgroundBreakdown;
   onOpenBackground?: () => void;
   artifactOpen?: boolean;
   splitOpen?: boolean;
@@ -53,7 +54,7 @@ export function ChatHeader({
   bundles,
   currentMode,
   running,
-  backgroundActivityCount = 0,
+  background,
   onOpenBackground,
   artifactOpen,
   splitOpen,
@@ -96,8 +97,8 @@ export function ChatHeader({
         </Badge>
       )}
       <TodoQueueIndicator />
-      {backgroundActivityCount > 0 && onOpenBackground && (
-        <BackgroundProcessIndicator count={backgroundActivityCount} onOpen={onOpenBackground} />
+      {background && backgroundTotal(background) > 0 && onOpenBackground && (
+        <BackgroundProcessIndicator breakdown={background} onOpen={onOpenBackground} />
       )}
       {running && (
         <Badge variant="outline" className="gap-1.5">

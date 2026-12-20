@@ -19,6 +19,19 @@ export function mergeLatest(prev: ChatMessage[], latest: ChatMessage[]): ChatMes
   return [...older, ...latest];
 }
 
+export function lastAssistantSummary(messages: ChatMessage[]): string {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].role !== "assistant") continue;
+    const text = (messages[i].parts ?? [])
+      .filter((part) => part.kind === "text" && part.text)
+      .map((part) => part.text)
+      .join("\n")
+      .trim();
+    if (text) return text;
+  }
+  return "";
+}
+
 export function resolveChatMode(
   activeId: string | null,
   activeWorkshop: Workshop | undefined,

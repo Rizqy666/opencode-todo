@@ -12,6 +12,7 @@ import { AgentModeSwitch } from "@/components/AgentModeSwitch";
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatAgent, ContextUsage, ModelOption } from "@/lib/invoke";
 import { ChatMoreMenu } from "./ChatMoreMenu";
+import { formatContextUsage } from "./contextFormat";
 import { ModelSelect } from "./ModelSelect";
 
 type ChatToolbarProps = {
@@ -73,6 +74,7 @@ export function ChatToolbar({
 }: ChatToolbarProps) {
   const percent =
     usage && usage.limit > 0 ? Math.round((usage.estimatedTotal / usage.limit) * 100) : 0;
+  const contextLabel = formatContextUsage(usage);
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -132,7 +134,7 @@ export function ChatToolbar({
                     "size-1.5 rounded-full " + (percent >= 80 ? "bg-amber-500" : "bg-emerald-500")
                   }
                 />
-                {percent}%
+                {contextLabel}
               </span>
             )}
           </div>

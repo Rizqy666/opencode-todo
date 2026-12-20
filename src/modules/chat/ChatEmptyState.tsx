@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatAgent, ChatCommand, ChatSession, ModelOption } from "@/lib/invoke";
 import { BackgroundProcessIndicator } from "./BackgroundProcessIndicator";
+import { backgroundTotal, type BackgroundBreakdown } from "./backgroundTools";
 import { ChatToolbar } from "./ChatToolbar";
 import { TodoQueueIndicator } from "./TodoQueueIndicator";
 import { Composer } from "./Composer";
@@ -27,7 +28,7 @@ type ChatEmptyStateProps = {
   variant: string;
   hasWorkspace: boolean;
   backgroundCount: number;
-  backgroundActivityCount: number;
+  background: BackgroundBreakdown;
   onSend: (text: string) => Promise<void>;
   onStop: () => void;
   onSelectSession: (id: string) => void;
@@ -59,7 +60,7 @@ export function ChatEmptyState({
   variant,
   hasWorkspace,
   backgroundCount,
-  backgroundActivityCount,
+  background,
   onSend,
   onStop,
   onSelectSession,
@@ -109,8 +110,8 @@ export function ChatEmptyState({
       <div className="flex w-full flex-col">
         <div className="mb-2 flex flex-wrap items-center justify-center gap-1.5">
           <TodoQueueIndicator />
-          {backgroundActivityCount > 0 && (
-            <BackgroundProcessIndicator count={backgroundActivityCount} onOpen={onOpenBackground} />
+          {backgroundTotal(background) > 0 && (
+            <BackgroundProcessIndicator breakdown={background} onOpen={onOpenBackground} />
           )}
         </div>
         <Composer

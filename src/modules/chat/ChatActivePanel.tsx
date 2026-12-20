@@ -2,6 +2,7 @@ import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatSession, ModelOption, Workshop } from "@/lib/invoke";
 import { ChatHeader } from "./ChatHeader";
 import { ChatPermissions } from "./ChatPermissions";
+import type { BackgroundBreakdown } from "./backgroundTools";
 import { ChatToolbar } from "./ChatToolbar";
 import { Composer } from "./Composer";
 import { FormCard } from "./FormCard";
@@ -21,7 +22,7 @@ type ChatActivePanelProps = {
   running: boolean;
   waiting: boolean;
   backgroundCount: number;
-  backgroundActivityCount: number;
+  background: BackgroundBreakdown;
   workspacePath: string;
   hookWorkshop: Workshop | null;
   activeModel?: ModelOption;
@@ -41,7 +42,7 @@ export function ChatActivePanel({
   running,
   waiting,
   backgroundCount,
-  backgroundActivityCount,
+  background,
   workspacePath,
   hookWorkshop,
   activeModel,
@@ -59,7 +60,7 @@ export function ChatActivePanel({
         bundles={state.bundles}
         currentMode={currentMode}
         running={running}
-        backgroundActivityCount={backgroundActivityCount}
+        background={background}
         onOpenBackground={() => state.setBackgroundOpen(true)}
         artifactOpen={state.artifactOpen}
         splitOpen={state.splitId !== null}

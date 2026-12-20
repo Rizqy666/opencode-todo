@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 
 import { getBackgroundProcesses, isTauri } from "@/lib/invoke";
 
-export function useBackgroundProcessCount(): number {
-  const [count, setCount] = useState(0);
+export type BackgroundProcessCounts = { shells: number; ptys: number };
+
+export function useBackgroundProcessCount(): BackgroundProcessCounts {
+  const [counts, setCounts] = useState<BackgroundProcessCounts>({ shells: 0, ptys: 0 });
 
   useEffect(() => {
     if (!isTauri()) return undefined;
@@ -11,7 +13,9 @@ export function useBackgroundProcessCount(): number {
     const tick = async () => {
       try {
         const snapshot = await getBackgroundProcesses();
-        if (!stopped) setCount(snapshot.shells.length + snapshot.ptys.length);
+        if (!stopped) {
+          setCounts({ shells: snapshot.shells.length, ptys: snapshot.ptys.length });
+        }
       } catch {
         // abaikan error sementara
       }
@@ -24,5 +28,5 @@ export function useBackgroundProcessCount(): number {
     };
   }, []);
 
-  return count;
+  return counts;
 }
