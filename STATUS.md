@@ -17,10 +17,11 @@ Terakhir diperbarui: 20 Des 2026
 - `src/lib/invoke.ts` → re-export dari `src/lib/invoke/*.ts`.
 - `src-tauri/src/modules/chat/service.rs` → submodul `service/{prompt,inbox_ops,permissions,catalog,session_ops}.rs`.
 - `src/modules/chat/MessageThread.tsx` → `MessageTextParts`, `MessageToolRow`, `MessageToolBlock`, `MessagePatchParts`, `MessageBodyParts`, `MessageGroupItem`, `DiffTraceItem`, `useThreadScroll`.
+- `src/modules/chat/view.tsx` → `useChatState`, `useChatDataEffects`, `useChatLiveEffects`, `useChatSendActions`, `useChatMiscActions`, `useChatWorkspaceActions`, `ChatHeader`, `ChatEmptyState`, `ChatPermissions`, `ChatDialogs`, `chatUtils`.
 
 ## Diketahui belum / batasan
 
-- `src/modules/chat/view.tsx` masih besar (di atas batas keras AGENTS) — kandidat split ke hook + komponen berikutnya.
+- Beberapa file legacy masih di atas batas target ukuran AGENTS (bukan dari batch ini): `src-tauri/src/modules/extensions/files.rs`, `src-tauri/src/modules/chat/parse.rs`, `src-tauri/src/core/backup.rs`, `src-tauri/src/modules/extensions/config.rs` — kandidat split berikutnya.
 - `src-tauri/src/core/backup.rs` memicu `clippy::items_after_test_module` hanya saat `--all-targets`; clippy standar `cargo clippy -- -D warnings` bersih.
 - Authenticode code-signing belum tersedia (SmartScreen warning diterima).
 - Jalur install auto-update end-to-end belum diuji dengan rilis publik yang lebih baru (butuh rilis batch berikutnya).

@@ -1,0 +1,111 @@
+import { SparklesIcon } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import type { AgentMode } from "@/lib/agent-mode";
+import type { ChatAgent, ChatCommand, ChatSession } from "@/lib/invoke";
+import { ChatToolbar } from "./ChatToolbar";
+import { Composer } from "./Composer";
+
+const SUGGESTIONS = [
+  "Buatkan halaman login",
+  "Buat plan fitur auth",
+  "Jelaskan struktur project ini",
+];
+
+type ChatEmptyStateProps = {
+  recentSession: ChatSession | null;
+  showShortcutHints: boolean;
+  commands: ChatCommand[];
+  agents: ChatAgent[];
+  currentAgent: string;
+  currentMode: AgentMode;
+  backgroundCount: number;
+  onSend: (text: string) => Promise<void>;
+  onStop: () => void;
+  onSelectSession: (id: string) => void;
+  onOpenQueue: () => void;
+  onOpenAdvanced: () => void;
+  onOpenBackground: () => void;
+  onModeChange: (next: AgentMode) => void;
+  onAgentChange: (next: string) => void;
+};
+
+export function ChatEmptyState({
+  recentSession,
+  showShortcutHints,
+  commands,
+  agents,
+  currentAgent,
+  currentMode,
+  backgroundCount,
+  onSend,
+  onStop,
+  onSelectSession,
+  onOpenQueue,
+  onOpenAdvanced,
+  onOpenBackground,
+  onModeChange,
+  onAgentChange,
+}: ChatEmptyStateProps) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-6 py-10">
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20">
+        <SparklesIcon className="size-6" />
+      </div>
+      <div className="flex max-w-xl flex-col items-center gap-1 text-center">
+        <h2 className="text-xl font-semibold tracking-tight">Mau kerjakan apa?</h2>
+        <p className="text-sm text-muted-foreground">
+          Hop bisa membaca project, mengubah file, dan menjalankan tool. Pilih agent build atau plan
+          di bawah.
+        </p>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {SUGGESTIONS.map((suggestion) => (
+          <Button key={suggestion} variant="outline" size="sm" onClick={() => void onSend(suggestion)}>
+            {suggestion}
+          </Button>
+        ))}
+      </div>
+      {recentSession && (
+        <Button variant="secondary" size="sm" onClick={() => onSelectSession(recentSession.id)}>
+          Lanjutkan: {recentSession.title}
+        </Button>
+      )}
+      {showShortcutHints && (
+        <p className="text-center text-[11px] text-muted-foreground">
+          Ctrl+K palette · Ctrl+/ shortcuts · Shift+Tab reasoning · Ctrl+V tempel gambar
+        </p>
+      )}
+      <div className="flex w-full flex-col">
+        <Composer
+          disabled={false}
+          running={false}
+          onSend={onSend}
+          onStop={onStop}
+          commands={commands}
+          draftKey="new"
+          toolbar={
+            <ChatToolbar
+              agents={agents}
+              agent={currentAgent}
+              onAgentChange={onAgentChange}
+              usage={null}
+              onOpenDiff={() => {}}
+              showDiff={false}
+              branch=""
+              queueCount={0}
+              onOpenQueue={onOpenQueue}
+              onOpenAdvanced={onOpenAdvanced}
+              running={false}
+              runningTools={[]}
+              backgroundCount={backgroundCount}
+              onOpenBackground={onOpenBackground}
+              mode={currentMode}
+              onModeChange={onModeChange}
+            />
+          }
+        />
+      </div>
+    </div>
+  );
+}
