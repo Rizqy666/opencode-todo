@@ -132,6 +132,13 @@ export function translate(language: Language, key: string): string {
   return MESSAGES[language][key] ?? MESSAGES.id[key] ?? key;
 }
 
+export function translateText(language: Language, text: string): string {
+  if (language !== "en" || text.trim() === "") return text;
+  const trimmed = text.trim();
+  const hit = EN_PHRASES[trimmed] ?? translatePattern(trimmed);
+  return hit ? text.replace(trimmed, hit) : text;
+}
+
 export function useI18n() {
   const settings = useAppSettings();
   const language: Language = settings.language === "en" ? "en" : "id";

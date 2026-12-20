@@ -1,5 +1,7 @@
+import { AgentModeSwitch } from "@/components/AgentModeSwitch";
 import { DevPresetBar } from "@/components/DevPresetBar";
 import { MultiSelectField } from "@/components/MultiSelectField";
+import { modeFromAdvanced } from "@/lib/agent-mode";
 import type { WorkshopAdvanced } from "@/lib/invoke";
 import type { PresetTier } from "@/lib/presets";
 
@@ -28,6 +30,20 @@ export function WorkshopAdvancedSection({
 }: WorkshopAdvancedSectionProps) {
   return (
     <div className="flex flex-col gap-4 border-t pt-3">
+      <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-2.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-sm font-medium">Mode agen</span>
+          <span className="text-xs text-muted-foreground">
+            Kalem = hati-hati; Brutal = red team agresif (instruksi + skill red-team).
+          </span>
+        </div>
+        <AgentModeSwitch
+          mode={modeFromAdvanced(advanced)}
+          onChange={(mode) =>
+            onAdvancedChange({ ...advanced, mode: mode === "redteam" ? "redteam" : undefined })
+          }
+        />
+      </div>
       <DevPresetBar
         advanced={advanced}
         preset={preset}

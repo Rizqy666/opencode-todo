@@ -18,6 +18,15 @@ pub struct PoolKey {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct RotationInfo {
+    pub ok: bool,
+    pub from_label: Option<String>,
+    pub to_label: Option<String>,
+    pub at: Option<i64>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PoolStatus {
     pub total: usize,
     pub thk: usize,
@@ -26,6 +35,7 @@ pub struct PoolStatus {
     pub guard_bad: Vec<String>,
     pub active_label: Option<String>,
     pub credential_count: usize,
+    pub rotation: Option<RotationInfo>,
     pub pool_file: String,
     pub guard_file: String,
 }
@@ -129,6 +139,7 @@ pub fn status(app: &tauri::AppHandle) -> Result<PoolStatus, AppError> {
         .collect();
 
     let (active_label, credential_count) = hop_credentials(&paths);
+    let rotation = read_rotation(&paths);
     Ok(PoolStatus {
         total,
         thk,
@@ -137,7 +148,79 @@ pub fn status(app: &tauri::AppHandle) -> Result<PoolStatus, AppError> {
         guard_bad,
         active_label,
         credential_count,
+        rotation,
         pool_file: paths.pool_file.to_string_lossy().to_string(),
         guard_file: paths.guard_bad_file.to_string_lossy().to_string(),
     })
+}
+
+fn read_rotation(paths: &AppPaths) -> Option<RotationInfo> {
+    let raw = fs::read_to_string(
+        paths
+            .config_dir
+            .join("hop-helpers")
+            .join("guard-last-result.json"),
+    )
+    .ok()?;
+    let value: Value = serde_json::from_str(&raw).ok()?;
+    let from_label = value
+        .get("from")
+        .and_then(|item| item.get("label"))
+        .and_then(|label| label.as_str())
+        .map(mask_label);
+    let to_label = value
+        .get("to")
+        .and_then(|item| item.get("label"))
+        .and_then(|label| label.as_str())
+        .map(mask_label);
+    Some(RotationInfo {
+        ok: value
+            .get("ok")
+            .and_then(|flag| flag.as_bool())
+            .unwrap_or(false),
+        from_label,
+        to_label,
+        at: value.get("at").and_then(|stamp| stamp.as_i64()),
+    })
+}
+
+pub async fn force_rotate(app: &tauri::AppHandle) -> Result<String, AppError> {
+    let paths = AppPaths::resolve(app)?;
+    let script = paths
+        .config_dir
+        .join("hop-helpers")
+        .join("hop-keykeeper")
+        .join("rotate_now.py");
+    if !script.is_file() {
+        return Err(AppError::Invalid(format!(
+            "script rotate_now.py tidak ditemukan: {}",
+            script.to_string_lossy()
+        )));
+    }
+    let future = tokio::process::Command::new("python")
+        .arg(&script)
+        .current_dir(script.parent().unwrap_or(&paths.config_dir))
+        .output();
+    let result = tokio::time::timeout(std::time::Duration::from_secs(90), future).await;
+    match result {
+        Err(_) => Err(AppError::Io("rotasi timeout setelah 90 detik".to_string())),
+        Ok(Err(err)) => Err(AppError::Io(format!("gagal menjalankan rotasi: {err}"))),
+        Ok(Ok(output)) => {
+            if output.status.success() {
+                Ok("Rotasi key selesai.".to_string())
+            } else {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                let detail: String = stderr
+                    .chars()
+                    .filter(|c| !c.is_control())
+                    .take(200)
+                    .collect();
+                Err(AppError::Io(format!(
+                    "rotasi gagal (exit {}): {}",
+                    output.status.code().unwrap_or(-1),
+                    detail.trim()
+                )))
+            }
+        }
+    }
 }

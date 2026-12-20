@@ -26,6 +26,33 @@ fn log_path(app: &tauri::AppHandle, source: &str) -> Result<PathBuf, AppError> {
     }
 }
 
+pub fn export(path: &str, content: &str) -> Result<String, AppError> {
+    let trimmed = path.trim();
+    let target = PathBuf::from(trimmed);
+    if trimmed.is_empty() || target.file_name().is_none() || target.is_dir() {
+        return Err(AppError::Invalid("path ekspor tidak valid".to_string()));
+    }
+    if content.len() > 8 * 1024 * 1024 {
+        return Err(AppError::Invalid(
+            "konten log terlalu besar untuk diekspor".to_string(),
+        ));
+    }
+    if let Some(parent) = target.parent() {
+        if !parent.as_os_str().is_empty() && !parent.is_dir() {
+            return Err(AppError::Invalid(
+                "folder tujuan ekspor tidak ditemukan".to_string(),
+            ));
+        }
+    }
+    let body = if content.ends_with('\n') {
+        content.to_string()
+    } else {
+        format!("{content}\n")
+    };
+    fs::write(&target, body)?;
+    Ok(target.to_string_lossy().to_string())
+}
+
 pub fn tail(
     app: &tauri::AppHandle,
     source: &str,

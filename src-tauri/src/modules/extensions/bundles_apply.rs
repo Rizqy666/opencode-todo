@@ -7,6 +7,7 @@ use tauri::Manager;
 use crate::core::error::AppError;
 use crate::core::paths::AppPaths;
 use crate::core::state::AppState;
+use crate::modules::extensions::builtin_skills;
 use crate::modules::extensions::bundles::find_bundle;
 use crate::modules::extensions::catalog::install_skills_sh;
 use crate::modules::extensions::config;
@@ -63,6 +64,17 @@ pub async fn apply_bundle(app: &tauri::AppHandle, id: &str) -> Result<BundleAppl
                     installed = true;
                 }
                 Err(err) => messages.push(format!("gagal aktifkan skill {}: {err}", item.skill_id)),
+            }
+            continue;
+        }
+        if item.source == "builtin" {
+            match builtin_skills::write_builtin_skill(&item.skill_id, &skills_dir) {
+                Ok(()) => {
+                    skills.push(item.skill_id.clone());
+                    messages.push(format!("+skill bawaan {}", item.skill_id));
+                    installed = true;
+                }
+                Err(err) => messages.push(format!("gagal skill {}: {err}", item.skill_id)),
             }
             continue;
         }

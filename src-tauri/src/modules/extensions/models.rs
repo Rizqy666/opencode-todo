@@ -60,10 +60,31 @@ pub struct SkillAudit {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct AgentInfo {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub mode: Option<String>,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommandInfo {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ExtensionsStatus {
     pub skills: Vec<SkillInfo>,
     pub mcp: Vec<McpInfo>,
     pub plugins: Vec<PluginInfo>,
     pub plugin_config: Vec<PluginConfigEntry>,
+    pub agents: Vec<AgentInfo>,
+    pub commands: Vec<CommandInfo>,
     pub disabled_dir: String,
 }

@@ -149,6 +149,8 @@ pub async fn status(app: &tauri::AppHandle) -> Result<ExtensionsStatus, AppError
         mcp: scan_mcp(app).await?,
         plugins: scan_plugins(app).await?,
         plugin_config: super::config::plugin_config(app)?,
+        agents: super::definitions::scan_agents(app)?,
+        commands: super::definitions::scan_commands(app)?,
         disabled_dir: disabled_dir.to_string_lossy().to_string(),
     })
 }

@@ -8,7 +8,7 @@ use crate::modules::extensions::files::{self, FileAudit};
 use crate::modules::extensions::models::{
     ExtensionsStatus, InstallResult, SkillAudit, SkillsShResult,
 };
-use crate::modules::extensions::{audit, catalog, config, service};
+use crate::modules::extensions::{audit, catalog, config, definitions, service};
 
 #[tauri::command]
 pub async fn extensions_status(app: AppHandle) -> Result<ExtensionsStatus, AppError> {
@@ -18,6 +18,20 @@ pub async fn extensions_status(app: AppHandle) -> Result<ExtensionsStatus, AppEr
 #[tauri::command]
 pub fn extensions_toggle_skill(app: AppHandle, id: String, enabled: bool) -> Result<(), AppError> {
     service::toggle_skill(&app, &id, enabled)
+}
+
+#[tauri::command]
+pub fn extensions_toggle_agent(app: AppHandle, id: String, enabled: bool) -> Result<(), AppError> {
+    definitions::toggle(&app, "agents", &id, enabled)
+}
+
+#[tauri::command]
+pub fn extensions_toggle_command(
+    app: AppHandle,
+    id: String,
+    enabled: bool,
+) -> Result<(), AppError> {
+    definitions::toggle(&app, "commands", &id, enabled)
 }
 
 #[tauri::command]

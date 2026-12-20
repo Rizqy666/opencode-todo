@@ -22,6 +22,7 @@ type ComposerProps = {
   commands: ChatCommand[];
   toolbar?: ReactNode;
   placeholder?: string;
+  draftKey?: string;
 };
 
 type Attachment = { name: string; uri: string; size: number };
@@ -50,8 +51,12 @@ export function Composer({
   commands,
   toolbar,
   placeholder = "Tulis pesan untuk hop…",
+  draftKey,
 }: ComposerProps) {
-  const [text, setText] = useState("");
+  const draftStorageKey = draftKey ? `opencode-todo.chat.draft.${draftKey}` : null;
+  const [text, setText] = useState(() =>
+    draftStorageKey ? (localStorage.getItem(draftStorageKey) ?? "") : "",
+  );
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<Attachment[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -76,6 +81,17 @@ export function Composer({
           .filter((command) => command.name.toLowerCase().includes(commandQuery))
           .slice(0, 8);
   const hasContent = text.trim() !== "" || files.length > 0;
+
+  const updateText = (value: string) => {
+    setText(value);
+    if (!draftStorageKey) return;
+    try {
+      if (value === "") localStorage.removeItem(draftStorageKey);
+      else localStorage.setItem(draftStorageKey, value);
+    } catch {
+      // abaikan quota
+    }
+  };
 
   const processFiles = async (picked: File[]) => {
     if (picked.length === 0) return;
@@ -152,6 +168,13 @@ export function Composer({
         files.map((file) => ({ uri: file.uri, name: file.name })),
       );
       setText("");
+      if (draftStorageKey) {
+        try {
+          localStorage.removeItem(draftStorageKey);
+        } catch {
+          // abaikan
+        }
+      }
       setFiles([]);
       setFileError(null);
     } finally {
@@ -196,7 +219,7 @@ export function Composer({
               <button
                 key={command.name}
                 type="button"
-                onClick={() => setText(`/${command.name} `)}
+                onClick={() => updateText(`/${command.name} `)}
                 className="flex flex-col items-start rounded-md px-2 py-1.5 text-left hover:bg-muted"
               >
                 <span className="font-mono text-xs">/{command.name}</span>
@@ -259,7 +282,7 @@ export function Composer({
           </Button>
           <Textarea
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => updateText(e.target.value)}
             onKeyDown={onKeyDown}
             onPaste={(event) => {
               const pasted = Array.from(event.clipboardData.files ?? []);

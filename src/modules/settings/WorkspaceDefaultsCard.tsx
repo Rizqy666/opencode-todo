@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { AgentModeSwitch } from "@/components/AgentModeSwitch";
 import { DevPresetBar } from "@/components/DevPresetBar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,6 +45,18 @@ export function WorkspaceDefaultsCard() {
         <CardDescription>{t("settings.defaultsDesc")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-2.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-sm font-medium">Mode agen default</span>
+            <span className="text-xs text-muted-foreground">
+              Kalem = hati-hati; Brutal = red team agresif untuk ruang kerja/sesi baru.
+            </span>
+          </div>
+          <AgentModeSwitch
+            mode={settings.defaultMode}
+            onChange={(mode) => setSetting("defaultMode", mode)}
+          />
+        </div>
         <DevPresetBar
           advanced={{
             mcp: settings.defaultMcp,

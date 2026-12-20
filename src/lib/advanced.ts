@@ -8,6 +8,7 @@ export function normalizeAdvanced(
     skills: [...(input?.skills ?? [])],
     plugins: [...(input?.plugins ?? [])],
     bundles: [...(input?.bundles ?? [])],
+    mode: input?.mode === "redteam" ? "redteam" : undefined,
     memoryProjects: [...(input?.memoryProjects ?? [])],
   };
 }

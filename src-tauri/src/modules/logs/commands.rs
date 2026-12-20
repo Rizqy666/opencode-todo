@@ -11,3 +11,8 @@ pub fn logs_tail(
 ) -> Result<Vec<String>, AppError> {
     service::tail(&app, &source, lines)
 }
+
+#[tauri::command]
+pub fn logs_export(path: String, content: String) -> Result<String, AppError> {
+    service::export(&path, &content)
+}

@@ -1,10 +1,12 @@
 pub mod audit;
+pub mod builtin_skills;
 pub mod bundles;
 pub mod bundles_apply;
 pub mod bundles_builtin;
 pub mod catalog;
 pub mod commands;
 pub mod config;
+pub mod definitions;
 pub mod files;
 pub mod models;
 pub mod service;

@@ -24,6 +24,8 @@ export type AppSettings = {
   defaultPlugins: string[];
   defaultBundles: string[];
   activeDevPreset: string;
+  defaultMode: "calm" | "redteam";
+  todoTimeoutMinutes: number;
   language: "id" | "en";
 };
 
@@ -48,6 +50,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultPlugins: [],
   defaultBundles: [],
   activeDevPreset: "",
+  defaultMode: "calm",
+  todoTimeoutMinutes: 30,
   language: "id",
 };
 

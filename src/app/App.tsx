@@ -4,9 +4,11 @@ import {
   KeyboardIcon,
   MessageSquareIcon,
   MoonIcon,
+  RefreshCwIcon,
   SunIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import { relaunch } from "@tauri-apps/plugin-process";
 
 import { AboutDialog } from "@/components/AboutDialog";
 import { BackgroundIndicator } from "@/components/BackgroundIndicator";
@@ -78,6 +80,14 @@ export default function App() {
     }, 500);
     return () => window.clearTimeout(timer);
   }, [settings]);
+
+  useEffect(() => {
+    if (!isTauri()) return undefined;
+    const timer = window.setTimeout(() => {
+      settingsSet("todo.timeoutMinutes", String(settings.todoTimeoutMinutes)).catch(() => {});
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [settings.todoTimeoutMinutes]);
 
   useEffect(() => {
     if (!isTauri() || !settings.autoRestartFarm) return undefined;
@@ -210,6 +220,11 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const restartApp = () => {
+    if (isTauri()) void relaunch();
+    else window.location.reload();
+  };
+
   const actions: PaletteAction[] = [
     ...modules.map((mod) => ({
       id: `go-${mod.id}`,
@@ -231,6 +246,13 @@ export default function App() {
       hint: "Ctrl+/",
       icon: KeyboardIcon,
       run: () => setShortcutsOpen(true),
+    },
+    {
+      id: "restart-app",
+      label: "Restart aplikasi",
+      hint: "Tutup lalu buka ulang",
+      icon: RefreshCwIcon,
+      run: () => restartApp(),
     },
     {
       id: "about",
@@ -311,6 +333,12 @@ export default function App() {
                 >
                   {theme === "dark" ? <SunIcon /> : <MoonIcon />}
                   <span>{theme === "dark" ? t("common.theme.light") : t("common.theme.dark")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Restart aplikasi" onClick={() => restartApp()}>
+                  <RefreshCwIcon />
+                  <span>Restart aplikasi</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLineIcon, ScrollTextIcon } from "lucide-react";
+import { ArrowDownToLineIcon, ClipboardIcon, DownloadIcon, ScrollTextIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { useI18n } from "@/lib/i18n";
@@ -18,7 +18,9 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { logsTail } from "@/lib/invoke";
+import { pickSavePath } from "@/lib/dialog";
+import { logsExport, logsTail } from "@/lib/invoke";
+import { toast } from "@/components/ui/toast";
 import { parseLine } from "./parse";
 
 type LogSource = "hop" | "farm" | "app";
@@ -115,6 +117,35 @@ export default function LogsView() {
     if (node) node.scrollTop = node.scrollHeight;
   }, [visible, follow]);
 
+  const copyLogs = async () => {
+    try {
+      await navigator.clipboard.writeText(visible.map((line) => line.raw).join("\n"));
+      toast.add({
+        title: "Log disalin",
+        description: `${visible.length} baris (${SOURCE_LABELS[source]}).`,
+        type: "success",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal menyalin log", description: String(err), type: "error" });
+    }
+  };
+
+  const exportLogs = async () => {
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    const path = await pickSavePath("Ekspor log", `opencode-todo-${source}-${stamp}.log`);
+    if (!path) return;
+    try {
+      const saved = await logsExport(path, visible.map((line) => line.raw).join("\n"));
+      toast.add({
+        title: "Log diekspor",
+        description: `${visible.length} baris → ${saved}`,
+        type: "success",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal mengekspor log", description: String(err), type: "error" });
+    }
+  };
+
   if (error) {
     return (
       <Alert variant="destructive">
@@ -150,6 +181,14 @@ export default function LogsView() {
           onClick={() => setAutoRefresh((prev) => !prev)}
         >
           {autoRefresh ? "Auto: aktif" : "Auto: mati"}
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => void copyLogs()}>
+          <ClipboardIcon data-icon="inline-start" />
+          Salin
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => void exportLogs()}>
+          <DownloadIcon data-icon="inline-start" />
+          Ekspor
         </Button>
         <RefreshButton loading={refreshing} onRefresh={() => void load(true)} />
       </PageHeader>

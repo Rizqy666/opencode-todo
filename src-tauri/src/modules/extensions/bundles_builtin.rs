@@ -87,5 +87,14 @@ pub fn builtin_bundles() -> Vec<SkillBundle> {
             ],
             plugins: vec![],
         },
+        SkillBundle {
+            id: "redteam".to_string(),
+            name: "Red Team".to_string(),
+            description: "Playbook pengujian keamanan ofensif untuk mode Brutal: recon, exploit/PoC, bukti, dan laporan temuan.".to_string(),
+            builtin: true,
+            skills: vec![skill("red-team", "builtin")],
+            mcp: vec![],
+            plugins: vec![],
+        },
     ]
 }

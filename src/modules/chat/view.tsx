@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   DownloadIcon,
@@ -63,11 +63,13 @@ import {
   chatTrashList,
   chatTrashPurge,
   chatTrashRestore,
+  extensionsApplyBundle,
   extensionsBundles,
   isTauri,
   workshopAdd,
   workshopApplyConfig,
   workshopList,
+  workshopUpdate,
   type ChatAgent,
   type ChatCommand,
   type ChatFileInput,
@@ -82,7 +84,16 @@ import {
   type Workshop,
   type WorkshopAdvanced,
 } from "@/lib/invoke";
-import { effectiveMcp, effectivePlugins, effectiveSkills } from "@/lib/advanced";
+import { effectiveMcp, effectivePlugins, effectiveSkills, normalizeAdvanced } from "@/lib/advanced";
+import {
+  modeDirective,
+  modeFromAdvanced,
+  NEW_SESSION_MODE_KEY,
+  parseAgentMode,
+  sessionModeKey,
+  withModeSkills,
+  type AgentMode,
+} from "@/lib/agent-mode";
 import { AdvancedDialog } from "./AdvancedDialog";
 import { BackgroundDialog } from "./BackgroundDialog";
 import { ChatToolbar } from "./ChatToolbar";
@@ -159,6 +170,8 @@ export default function ChatView() {
   const [forms, setForms] = useState<FormInfo[]>([]);
   const [importOpen, setImportOpen] = useState(false);
   const [models, setModels] = useState<ModelOption[]>([]);
+  const [modeConfirmOpen, setModeConfirmOpen] = useState(false);
+  const [, refreshMode] = useReducer((value: number) => value + 1, 0);
   const settings = useAppSettings();
   const warnedContext = useRef<Set<string>>(new Set());
   const chatRootRef = useRef<HTMLDivElement>(null);
@@ -522,13 +535,19 @@ export default function ChatView() {
           agent || null,
         );
         sessionId = created.id;
+        const pendingNewMode = localStorage.getItem(NEW_SESSION_MODE_KEY);
+        if (pendingNewMode) {
+          localStorage.setItem(sessionModeKey(created.id), pendingNewMode);
+          localStorage.removeItem(NEW_SESSION_MODE_KEY);
+        }
         setSessions((prev) => [created, ...prev]);
         setActiveId(created.id);
         setMessagesLoading(true);
       }
       localStorage.setItem(LAST_SESSION_KEY, sessionId);
       const delivery = running ? "queue" : undefined;
-      const skills = effectiveSkills(activeWorkshop?.advanced, bundles);
+      const mode = currentMode;
+      const skills = withModeSkills(effectiveSkills(activeWorkshop?.advanced, bundles), mode);
       const slash = text.match(/^\/(\S+)\s?([\s\S]*)$/);
       const slashName = slash ? slash[1].toLowerCase() : "";
       if (slash && slashName === "compact") {
@@ -553,15 +572,31 @@ export default function ChatView() {
       } else if (slash) {
         await chatCommand(sessionId, slash[1], slash[2] ?? "", files, delivery, skills);
       } else {
+        const modeKey = sessionModeKey(sessionId);
+        if (localStorage.getItem(modeKey) !== mode) {
+          if (mode === "redteam" && isTauri()) {
+            await extensionsApplyBundle("redteam").catch(() => {});
+          }
+          await chatSynthetic(
+            sessionId,
+            modeDirective(mode, activeWorkshop?.path),
+            mode === "redteam" ? "Mode red team aktif" : "Mode kalem aktif",
+          ).catch(() => {});
+          localStorage.setItem(modeKey, mode);
+        }
         const linked = activeWorkshop?.advanced?.memoryProjects ?? [];
         if (linked.length > 0) {
           const signature = linked.join(",");
           const memoKey = `opencode-todo.chat.memory.${sessionId}`;
           if (localStorage.getItem(memoKey) !== signature) {
+            const memoryPrompt =
+              settings.language === "en"
+                ? `Codebase memory context: indexed projects linked to this workspace: ${linked.join(", ")}. Use the codebase-memory-mcp MCP (list_projects, search_graph with the project parameter, get_code_snippet, trace_path, query_graph) to read those project indexes when relevant.`
+                : `Konteks memori codebase: project terindeks yang ditautkan ke workspace ini: ${linked.join(", ")}. Gunakan MCP codebase-memory-mcp (list_projects, search_graph dengan parameter project, get_code_snippet, trace_path, query_graph) untuk membaca index project tersebut saat relevan.`;
             await chatSynthetic(
               sessionId,
-              `Konteks memori codebase: project terindeks yang ditautkan ke workspace ini: ${linked.join(", ")}. Gunakan MCP codebase-memory-mcp (list_projects, search_graph dengan parameter project, get_code_snippet, trace_path, query_graph) untuk membaca index project tersebut saat relevan.`,
-              "Memori codebase terkait",
+              memoryPrompt,
+              settings.language === "en" ? "Linked codebase memory" : "Memori codebase terkait",
             ).catch(() => {});
             localStorage.setItem(memoKey, signature);
           }
@@ -882,6 +917,55 @@ export default function ChatView() {
   const activeWorkshop = active?.detached
     ? undefined
     : workshops.find((workshop) => workshop.path === active?.directory);
+  const currentMode: AgentMode = activeWorkshop
+    ? modeFromAdvanced(activeWorkshop.advanced)
+    : parseAgentMode(
+        (activeId ? localStorage.getItem(sessionModeKey(activeId)) : null) ??
+          localStorage.getItem(NEW_SESSION_MODE_KEY) ??
+          settings.defaultMode,
+      );
+  const applyMode = async (next: AgentMode) => {
+    setModeConfirmOpen(false);
+    try {
+      if (next === "redteam" && isTauri()) {
+        await extensionsApplyBundle("redteam").catch(() => {});
+      }
+      if (activeWorkshop) {
+        const base = normalizeAdvanced(activeWorkshop.advanced);
+        const updated = { ...base, mode: next === "redteam" ? ("redteam" as const) : undefined };
+        const hasAdvanced =
+          updated.mcp.length > 0 ||
+          updated.skills.length > 0 ||
+          updated.plugins.length > 0 ||
+          updated.bundles.length > 0 ||
+          updated.memoryProjects.length > 0 ||
+          updated.mode === "redteam";
+        const saved = await workshopUpdate(
+          activeWorkshop.id,
+          activeWorkshop.name,
+          activeWorkshop.path,
+          hasAdvanced ? updated : null,
+        );
+        setWorkshops((prev) => prev.map((item) => (item.id === saved.id ? saved : item)));
+      } else if (activeId) {
+        localStorage.setItem(sessionModeKey(activeId), next);
+        refreshMode();
+      } else {
+        localStorage.setItem(NEW_SESSION_MODE_KEY, next);
+        refreshMode();
+      }
+      toast.add({
+        title: next === "redteam" ? "Mode Brutal aktif" : "Mode Kalem aktif",
+        description:
+          next === "redteam"
+            ? "Agent berjalan sebagai red team untuk workspace/sesi ini."
+            : "Agent kembali hati-hati dan minta izin sebelum aksi berisiko.",
+        type: "success",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal ganti mode", description: String(err), type: "error" });
+    }
+  };
   const activeTitle = active
     ? `${active.title}${activeWorkshop ? ` (${activeWorkshop.name})` : ""}`
     : "Chat baru";
@@ -1001,6 +1085,7 @@ export default function ChatView() {
                 onSend={send}
                 onStop={() => void stop()}
                 commands={commands}
+                draftKey="new"
                 toolbar={
                   <ChatToolbar
                     agents={agents}
@@ -1017,6 +1102,10 @@ export default function ChatView() {
                     runningTools={[]}
                     backgroundCount={backgroundCount}
                     onOpenBackground={() => setBackgroundOpen(true)}
+                    mode={currentMode}
+                    onModeChange={(next) =>
+                      next === "redteam" ? setModeConfirmOpen(true) : void applyMode("calm")
+                    }
                   />
                 }
               />
@@ -1031,6 +1120,12 @@ export default function ChatView() {
               <span className="min-w-0 flex-1 truncate text-sm font-medium" title={activeTitle}>
                 {activeTitle}
               </span>
+              {currentMode === "redteam" && (
+                <Badge variant="destructive" className="gap-1 text-[10px]">
+                  <ShieldAlertIcon className="size-3" />
+                  RED TEAM
+                </Badge>
+              )}
               {activeWorkshop?.advanced && (
                 <Badge variant="outline" className="hidden text-[10px] sm:inline-flex">
                   {(() => {
@@ -1193,11 +1288,13 @@ export default function ChatView() {
               <FormCard key={form.id} form={form} onSubmit={(answer) => submitForm(form, answer)} />
             ))}
             <Composer
+              key={activeId ?? "new"}
               disabled={false}
               running={running}
               onSend={send}
               onStop={() => void stop()}
               commands={commands}
+              draftKey={activeId ?? "new"}
               toolbar={
                 <ChatToolbar
                   agents={agents}
@@ -1214,6 +1311,10 @@ export default function ChatView() {
                   runningTools={runningTools}
                   backgroundCount={backgroundCount}
                   onOpenBackground={() => setBackgroundOpen(true)}
+                  mode={currentMode}
+                  onModeChange={(next) =>
+                    next === "redteam" ? setModeConfirmOpen(true) : void applyMode("calm")
+                  }
                 />
               }
             />
@@ -1260,6 +1361,7 @@ export default function ChatView() {
           skills: settings.defaultSkills,
           plugins: settings.defaultPlugins,
           bundles: settings.defaultBundles ?? [],
+          mode: settings.defaultMode === "redteam" ? "redteam" : undefined,
           memoryProjects: [],
         }}
         onCreate={addWorkshop}
@@ -1324,6 +1426,15 @@ export default function ChatView() {
         sessionId={activeId}
         directory={active?.directory}
         onClose={() => setDiffOpen(false)}
+      />
+      <ConfirmDialog
+        open={modeConfirmOpen}
+        title="Aktifkan mode Brutal?"
+        message="Agent akan menerima instruksi red team agresif dan skill red-team untuk workspace/sesi ini: boleh mencoba payload/exploit/PoC tanpa banyak aturan. Proteksi aplikasi (konfirmasi aksi destruktif, redaksi secret) tetap aktif."
+        confirmLabel="Aktifkan Brutal"
+        danger
+        onConfirm={() => void applyMode("redteam")}
+        onCancel={() => setModeConfirmOpen(false)}
       />
     </div>
   );

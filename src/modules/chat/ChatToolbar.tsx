@@ -10,6 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AgentModeSwitch } from "@/components/AgentModeSwitch";
+import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatAgent, ContextUsage } from "@/lib/invoke";
 import { formatTokens } from "./format";
 
@@ -28,6 +30,8 @@ type ChatToolbarProps = {
   runningTools: string[];
   backgroundCount: number;
   onOpenBackground: () => void;
+  mode?: AgentMode;
+  onModeChange?: (mode: AgentMode) => void;
 };
 
 export function ChatToolbar({
@@ -45,6 +49,8 @@ export function ChatToolbar({
   runningTools,
   backgroundCount,
   onOpenBackground,
+  mode,
+  onModeChange,
 }: ChatToolbarProps) {
   const percent =
     usage && usage.limit > 0 ? Math.round((usage.estimatedTotal / usage.limit) * 100) : 0;
@@ -83,6 +89,8 @@ export function ChatToolbar({
           </SelectGroup>
         </SelectContent>
       </Select>
+
+      {mode && onModeChange && <AgentModeSwitch mode={mode} onChange={onModeChange} />}
 
       {branch && (
         <Badge

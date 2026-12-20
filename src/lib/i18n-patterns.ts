@@ -66,6 +66,26 @@ const PATTERNS: Array<[RegExp, string]> = [
     new RegExp("^(\\d+) MCP, (\\d+) skill, (\\d+) plugin dipilih\\.$"),
     "$1 MCP, $2 skills, $3 plugins selected.",
   ],
+  [new RegExp("^Skill \\((\\d+)\\)$"), "Skills ($1)"],
+  [new RegExp("^MCP \\((\\d+)\\)$"), "MCP ($1)"],
+  [new RegExp("^Plugin \\((\\d+)\\)$"), "Plugins ($1)"],
+  [new RegExp("^Agent \\((\\d+)\\)$"), "Agents ($1)"],
+  [new RegExp("^Command \\((\\d+)\\)$"), "Commands ($1)"],
+  [new RegExp("^Restart layanan \\((\\d+)\\)$"), "Restart service ($1)"],
+  [
+    new RegExp("^(\\d+) perubahan menunggu restart service$"),
+    "$1 changes waiting for a service restart",
+  ],
+  [new RegExp("^Maksimal (\\d+) lampiran\\.$"), "Up to $1 attachments."],
+  [new RegExp("^(.+) lebih dari 20 MB\\.$"), "$1 is over 20 MB."],
+  [new RegExp("^gagal membaca (.+)$"), "failed to read $1"],
+  [new RegExp("^Hapus (.+\\.[A-Za-z0-9]+)$"), "Remove $1"],
+  [new RegExp("^(.+) wajib diisi\\.$"), "$1 is required."],
+  [new RegExp("^(.+) harus angka\\.$"), "$1 must be a number."],
+  [new RegExp("^Biaya sesi \\$ (.+) > \\$ (.+)$"), "Session cost $ $1 > $ $2"],
+  [new RegExp("^Konteks (\\d+)%$"), "Context $1%"],
+  [new RegExp("^(\\d+) baris \\((.+)\\)\\.$"), "$1 lines ($2)."],
+  [new RegExp("^(\\d+) baris → (.+)$"), "$1 lines → $2"],
 ];
 
 export function translatePattern(text: string): string | null {

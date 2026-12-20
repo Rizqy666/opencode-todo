@@ -13,6 +13,8 @@ pub struct WorkshopAdvanced {
     pub plugins: Vec<String>,
     #[serde(default)]
     pub bundles: Vec<String>,
+    #[serde(default)]
+    pub mode: Option<String>,
     pub memory_projects: Vec<String>,
 }
 
@@ -46,11 +48,16 @@ fn normalize_advanced(input: Option<WorkshopAdvanced>) -> Option<WorkshopAdvance
     let plugins = clean_list(&value.plugins);
     let bundles = clean_list(&value.bundles);
     let memory_projects = clean_list(&value.memory_projects);
+    let mode = value
+        .mode
+        .map(|raw| raw.trim().to_string())
+        .filter(|raw| raw == "redteam");
     if mcp.is_empty()
         && skills.is_empty()
         && plugins.is_empty()
         && bundles.is_empty()
         && memory_projects.is_empty()
+        && mode.is_none()
     {
         None
     } else {
@@ -59,6 +66,7 @@ fn normalize_advanced(input: Option<WorkshopAdvanced>) -> Option<WorkshopAdvance
             skills,
             plugins,
             bundles,
+            mode,
             memory_projects,
         })
     }
@@ -222,6 +230,7 @@ mod tests {
             skills: vec!["skill-x".to_string()],
             plugins: vec![],
             bundles: vec!["ponytail".to_string(), "ponytail".to_string()],
+            mode: Some("redteam".to_string()),
             memory_projects: vec!["project-a".to_string()],
         };
         let created = add(&conn, "demo", &dir, Some(advanced)).unwrap();
@@ -229,6 +238,7 @@ mod tests {
         assert_eq!(stored.mcp, vec!["mcp-a"]);
         assert_eq!(stored.skills, vec!["skill-x"]);
         assert_eq!(stored.bundles, vec!["ponytail"]);
+        assert_eq!(stored.mode.as_deref(), Some("redteam"));
         let listed = list(&conn).unwrap();
         let found = listed.iter().find(|item| item.id == created.id).unwrap();
         assert_eq!(found.advanced.as_ref().unwrap().skills, vec!["skill-x"]);

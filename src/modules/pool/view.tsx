@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPoolStatus, type PoolStatus } from "@/lib/invoke";
+import { RotationCard } from "./RotationCard";
 
 type PoolViewProps = { embedded?: boolean };
 
@@ -125,6 +126,12 @@ export default function PoolView({ embedded = false }: PoolViewProps = {}) {
             )}
           </CardContent>
         </Card>
+
+        <RotationCard
+          rotation={status.rotation}
+          activeLabel={status.activeLabel}
+          onRotated={() => void load(true)}
+        />
 
         <Card>
           <CardHeader>

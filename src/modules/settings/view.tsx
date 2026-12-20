@@ -50,11 +50,12 @@ export default function SettingsView() {
                       variant={settings.language === "en" ? "default" : "outline"}
                       onClick={() => setSetting("language", "en")}
                     >
-                      English (beta)
+                      English
                     </Button>
                   </div>
                   <span className="text-[11px] text-muted-foreground">
-                    Label utama (navigasi) mengikuti bahasa ini.
+                    Label dan teks antarmuka (termasuk dialog, toast, dan notifikasi) mengikuti
+                    bahasa ini.
                   </span>
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -209,6 +210,25 @@ export default function SettingsView() {
                     step="0.01"
                     value={settings.budgetUsd}
                     onChange={(event) => setSetting("budgetUsd", Number(event.target.value) || 0)}
+                    className="max-w-32"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 py-2.5">
+                  <span className="text-sm font-medium">Timeout tugas (menit)</span>
+                  <span className="text-xs text-muted-foreground">
+                    Batas waktu satu tugas antrean sebelum dihentikan (1–600, default 30).
+                  </span>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={600}
+                    value={settings.todoTimeoutMinutes}
+                    onChange={(event) =>
+                      setSetting(
+                        "todoTimeoutMinutes",
+                        Math.min(600, Math.max(1, Number(event.target.value) || 30)),
+                      )
+                    }
                     className="max-w-32"
                   />
                 </div>

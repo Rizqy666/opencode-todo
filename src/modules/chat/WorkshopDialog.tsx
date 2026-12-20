@@ -53,6 +53,7 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
         skills: [...current.skills],
         plugins: [...current.plugins],
         bundles: [...(current.bundles ?? [])],
+        mode: current.mode === "redteam" ? "redteam" : undefined,
         memoryProjects: [...(current.memoryProjects ?? [])],
       });
       setPreset(null);
@@ -76,11 +77,13 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
     try {
       const memory = advanced.memoryProjects ?? [];
       const bundles = advanced.bundles ?? [];
+      const mode = advanced.mode === "redteam" ? ("redteam" as const) : undefined;
       const hasAdvanced =
         advanced.mcp.length > 0 ||
         advanced.skills.length > 0 ||
         advanced.plugins.length > 0 ||
         bundles.length > 0 ||
+        mode === "redteam" ||
         memory.length > 0;
       const cleaned: WorkshopAdvanced | null = hasAdvanced
         ? {
@@ -88,6 +91,7 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
             skills: advanced.skills.map((item) => item.trim()).filter(Boolean),
             plugins: advanced.plugins.map((item) => item.trim()).filter(Boolean),
             bundles: bundles.map((item) => item.trim()).filter(Boolean),
+            mode,
             memoryProjects: memory.map((item) => item.trim()).filter(Boolean),
           }
         : null;
