@@ -43,7 +43,7 @@ import {
   settingsSet,
 } from "@/lib/invoke";
 import { hideBootSplash, setBootText } from "@/lib/boot";
-import { isFarmStalled } from "@/lib/farm";
+import { claimFarmAutoRestart, isFarmStalled } from "@/lib/farm";
 import { applyDomTranslation, useI18n } from "@/lib/i18n";
 import { hydrateSettings, useAppSettings } from "@/lib/settings";
 import { modules } from "@/modules/registry";
@@ -86,9 +86,7 @@ export default function App() {
       try {
         const farm = await getFarmStatus();
         if (!isFarmStalled(farm)) return;
-        const lastAuto = Number(localStorage.getItem("opencode-todo.farm.lastAutoRestart") ?? "0");
-        if (Date.now() - lastAuto < 5 * 60 * 1000) return;
-        localStorage.setItem("opencode-todo.farm.lastAutoRestart", String(Date.now()));
+        if (!claimFarmAutoRestart()) return;
         const result = await farmRestartRunner();
         if (cancelled) return;
         toast.add({
@@ -158,7 +156,7 @@ export default function App() {
         }
         setBootText("memeriksa farm…");
         const farm = await getFarmStatus();
-        if (isFarmStalled(farm)) {
+        if (isFarmStalled(farm) && claimFarmAutoRestart()) {
           setBootText("menyalakan farm runner…");
           await farmRestartRunner();
           await sleep(1500);

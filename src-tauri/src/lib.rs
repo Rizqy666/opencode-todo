@@ -1,7 +1,10 @@
 mod core;
 mod modules;
 
+use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpListener, TcpStream};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -10,7 +13,35 @@ use tauri::{Manager, WindowEvent};
 use crate::core::state::AppState;
 use crate::modules::todo::runner::QueueControl;
 
+const INSTANCE_ADDR: &str = "127.0.0.1:49517";
+const INSTANCE_GREETING: &str = "opencode-todo";
+
+fn claim_instance_or_signal_existing() -> Option<TcpListener> {
+    match TcpListener::bind(INSTANCE_ADDR) {
+        Ok(listener) => Some(listener),
+        Err(_) => {
+            let Ok(mut stream) = TcpStream::connect(INSTANCE_ADDR) else {
+                return TcpListener::bind(INSTANCE_ADDR).ok();
+            };
+            let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+            let mut greeting = String::new();
+            let greeting_ok = BufReader::new(&stream).read_line(&mut greeting).is_ok()
+                && greeting.trim() == INSTANCE_GREETING;
+            if greeting_ok {
+                let _ = stream.write_all(b"show\n");
+                let _ = stream.flush();
+                None
+            } else {
+                TcpListener::bind(INSTANCE_ADDR).ok()
+            }
+        }
+    }
+}
+
 pub fn run() {
+    let Some(listener) = claim_instance_or_signal_existing() else {
+        return;
+    };
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -18,6 +49,25 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
+            let listener_app = app.handle().clone();
+            std::thread::spawn(move || {
+                for stream in listener.incoming() {
+                    let Ok(mut stream) = stream else {
+                        continue;
+                    };
+                    let _ = stream.write_all(format!("{INSTANCE_GREETING}\n").as_bytes());
+                    let _ = stream.flush();
+                    let mut line = String::new();
+                    let _ = BufReader::new(&stream).read_line(&mut line);
+                    if line.trim() == "show" {
+                        if let Some(window) = listener_app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.unminimize();
+                            let _ = window.set_focus();
+                        }
+                    }
+                }
+            });
             let paths = core::paths::AppPaths::resolve(app.handle())?;
             let db_path = paths.app_data_dir.join("opencode-todo.db");
             let conn = core::db::open(&db_path)?;

@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { farmLogTail, farmRestartRunner, getFarmStatus, type FarmStatus } from "@/lib/invoke";
-import { isFarmStalled } from "@/lib/farm";
+import { claimFarmAutoRestart, isFarmStalled } from "@/lib/farm";
 import { notify } from "@/lib/notify";
 import { useAppSettings } from "@/lib/settings";
 
@@ -75,11 +75,7 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
         }
         stalledRef.current = isStalled;
         if (isStalled && settings.autoRestartFarm) {
-          const lastAuto = Number(
-            localStorage.getItem("opencode-todo.farm.lastAutoRestart") ?? "0",
-          );
-          if (Date.now() - lastAuto > 5 * 60 * 1000) {
-            localStorage.setItem("opencode-todo.farm.lastAutoRestart", String(Date.now()));
+          if (claimFarmAutoRestart()) {
             void farmRestartRunner()
               .then((result) => {
                 toast.add({

@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { FarmStatus } from "@/lib/invoke";
 
-import { isFarmStalled } from "./farm";
+import { claimFarmAutoRestart, FARM_AUTO_RESTART_COOLDOWN_MS, isFarmStalled } from "./farm";
 
 function status(overrides: Partial<FarmStatus> = {}): FarmStatus {
   return {
@@ -43,5 +43,20 @@ describe("isFarmStalled", () => {
   it("treats stopped or frozen runner as stalled", () => {
     expect(isFarmStalled(status({ runner: null }))).toBe(true);
     expect(isFarmStalled(status({ runnerAgeSeconds: 120 }))).toBe(true);
+  });
+});
+
+describe("claimFarmAutoRestart", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("allows once then blocks within cooldown", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+    });
+    expect(claimFarmAutoRestart(1_000)).toBe(true);
+    expect(claimFarmAutoRestart(1_000 + FARM_AUTO_RESTART_COOLDOWN_MS - 1)).toBe(false);
+    expect(claimFarmAutoRestart(1_000 + FARM_AUTO_RESTART_COOLDOWN_MS)).toBe(true);
   });
 });
