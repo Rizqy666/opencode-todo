@@ -4,6 +4,8 @@ import {
   modeDirective,
   modeFromAdvanced,
   parseAgentMode,
+  sessionModeKey,
+  sessionModeSentKey,
   withModeSkills,
 } from "./agent-mode";
 
@@ -37,5 +39,9 @@ describe("agent mode", () => {
   it("builds distinct directives", () => {
     expect(modeDirective("redteam", "D:/target")).toContain("BRUTAL");
     expect(modeDirective("calm")).toContain("KALEM");
+  });
+
+  it("separates desired mode state from injected directive signature", () => {
+    expect(sessionModeKey("ses_1")).not.toBe(sessionModeSentKey("ses_1"));
   });
 });

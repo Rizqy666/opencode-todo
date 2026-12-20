@@ -10,6 +10,10 @@ export function sessionModeKey(sessionId: string): string {
   return `opencode-todo.chat.mode.${sessionId}`;
 }
 
+export function sessionModeSentKey(sessionId: string): string {
+  return `opencode-todo.chat.modeSent.${sessionId}`;
+}
+
 export function parseAgentMode(value: string | null | undefined): AgentMode {
   return value === "redteam" ? "redteam" : "calm";
 }

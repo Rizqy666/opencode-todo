@@ -4,6 +4,7 @@ import {
   modeDirective,
   NEW_SESSION_MODE_KEY,
   sessionModeKey,
+  sessionModeSentKey,
   withModeSkills,
 } from "@/lib/agent-mode";
 import {
@@ -152,17 +153,21 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
       } else if (slash) {
         await chatCommand(sessionId, slash[1], slash[2] ?? "", files, delivery, skills);
       } else {
-        const modeKey = sessionModeKey(sessionId);
-        if (localStorage.getItem(modeKey) !== mode) {
+        const sentKey = sessionModeSentKey(sessionId);
+        if (localStorage.getItem(sentKey) !== mode) {
           if (mode === "redteam" && isTauri()) {
             await extensionsApplyBundle("redteam").catch(() => {});
           }
-          await chatSynthetic(
-            sessionId,
-            modeDirective(mode, activeWorkshop?.path),
-            mode === "redteam" ? "Mode red team aktif" : "Mode kalem aktif",
-          ).catch(() => {});
-          localStorage.setItem(modeKey, mode);
+          try {
+            await chatSynthetic(
+              sessionId,
+              modeDirective(mode, activeWorkshop?.path),
+              mode === "redteam" ? "Mode red team aktif" : "Mode kalem aktif",
+            );
+            localStorage.setItem(sentKey, mode);
+          } catch {
+            // coba lagi pada kiriman berikutnya
+          }
         }
         const linked = activeWorkshop?.advanced?.memoryProjects ?? [];
         if (linked.length > 0) {
