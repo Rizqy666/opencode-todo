@@ -10,6 +10,20 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 
 ## Belum dirilis (setelah v0.6.0)
 
+### Setelah v0.7.5 (lokal, 20 Des 2026)
+
+- Mode agen **Kalem / Brutal** (red team): switch di toolbar Composer, badge RED TEAM di header chat, konfirmasi saat pindah ke Brutal; state per ruang kerja (`WorkshopAdvanced.mode`) + override per sesi tanpa ruang kerja + default `defaultMode` di Pengaturan. Saat mode berubah, app mengirim `chat_synthetic` direktif mode dan menyertakan skill `red-team`; balik ke Kalem mengirim direktif pembalik.
+- Paket bawaan **Red Team** + skill bawaan `red-team/SKILL.md` (ditulis langsung tanpa jaringan lewat source `builtin` pada `extensions_apply_bundle`).
+- Ekstensi: tab **Agent** dan **Command** (scan `agents/agent` + `commands/command`, on/off pindah ke folder nonaktif, parsing frontmatter description/mode); restart service kini di-debounce — toggle tidak lagi memunculkan dialog tiap klik, diganti tombol "Restart layanan (N)" + satu dialog konfirmasi.
+- Pemantauan → Pool: kartu **Rotasi key** (riwayat `guard-last-result.json`, label dimask) + tombol **Force rotate** (`rotate_now.py`, konfirmasi, timeout 90 dtk).
+- Pengaturan: input **Timeout tugas (menit)** (1–600, default 30) disinkronkan ke setting `todo.timeoutMinutes`; switch **Mode agen default** di kartu Default ruang kerja.
+- Log: tombol **Salin** dan **Ekspor** (dialog Simpan + command `logs_export`, konten redacted, cap 8 MB).
+- Chat: draft tersimpan per sesi di localStorage (`opencode-todo.chat.draft.<sesi>`, dibersihkan setelah kirim).
+- Tombol **Restart aplikasi** di sidebar footer + command palette (relaunch plugin-process).
+- i18n EN: label "English (beta)" → "English", deskripsi bahasa diperbarui; notifikasi OS diterjemahkan lewat `translateText`; prompt memori codebase ikut bahasa UI; frasa baru untuk mode, rotasi, agent/command, timeout, log, dialog, serta pola error Composer/FormCard dan toast.
+- Refactor ukuran file: `src/lib/invoke.ts` dipecah ke `src/lib/invoke/{app,chat,extensions,farm,pool,todo,workshop}.ts` (re-export); `modules/chat/service.rs` dipecah ke `service/{prompt,inbox_ops,permissions,catalog,session_ops}.rs`; `MessageThread.tsx` dipecah ke `MessageTextParts`, `MessageToolRow`, `MessageToolBlock`, `MessagePatchParts`, `MessageBodyParts`, `MessageGroupItem`, `DiffTraceItem`, `useThreadScroll`.
+- Docs: `SCHEMA.md`, `ARCHITECTURE.md`, `README.md` diperbarui; tambah `STATUS.md`.
+
 ## v0.7.5 - 20 Des 2026
 
 - Fix Cek pembaruan gagal 'invalid json' di repo private: app sekarang mengambil rilis lewat GitHub API dengan token, mengunduh asset latest.json lewat endpoint API asset (URL github.com/releases/download membalas 404 HTML untuk repo private), mem-parse UTF-8 tanpa BOM, lalu menukar URL installer ke API asset sebelum verifikasi signature + install (restore_update).

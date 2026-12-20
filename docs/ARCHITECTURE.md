@@ -3,16 +3,16 @@
 ## Gambaran
 
 ```text
-┌─────────────────────────── Tauri 2 (WebView2) ───────────────────────────┐
-│ React + TS (src/)  ── invoke command bertipe ──►  Rust core (src-tauri) │
-│   modules/*/view.tsx                              core/ + modules/*/     │
-│     │ SSE event hop:event  ◄── stream.rs ──┐      │                      │
-│     └── state lokal (settings, cache UI)   │      ├─ SQLite app (state) │
-└────────────────────────────────────────────┼──────┼──────────────────────┘
-                                             │      ├─ HTTP 127.0.0.1:20672 (opencode-hop)
-                                             │      ├─ SQLite hop (read-only)
-                                             │      ├─ opencode-hop.exe (service/mcp/run)
-                                             │      └─ config opencode.json (backup + atomic)
+┌──────────────── Tauri 2 (WebView2) ────────────────┐
+│  React + TS (src/)  ── invoke command bertipe ──▶  Rust core (src-tauri) │
+│    modules/*/view.tsx                               core/ + modules/*/   │
+│      │ SSE event hop:event  ◀── stream.rs ──▶        │                   │
+│      └── state lokal (settings, cache UI)     │      ├─ SQLite app (state) │
+│                                               │      ├─ HTTP 127.0.0.1:20672 (opencode-hop) │
+│                                               │      ├─ SQLite hop (read-only) │
+│                                               │      ├─ opencode-hop.exe (service/mcp/run) │
+│                                               │      └─ config opencode.json (backup + atomic) │
+└──────────────────────────────────────────────────────────┘
 ```
 
 ## Modul
@@ -20,17 +20,17 @@
 | Modul | Backend | Fungsi |
 | --- | --- | --- |
 | overview | core + chat/todo/farm/service | Dashboard status, token, biaya, aktivitas 7 hari |
-| chat | modules/chat | Sesi, SSE, pesan + pagination, inbox, permission, model, fork, undo, compaction, trash, lampiran, antrean |
-| todo | modules/todo | Kanban per workspace, runner hop CLI berurutan, progress event |
-| monitor | gabungan pool + farm + service | Layanan hop, pool akun, farm runner |
-| extensions | modules/extensions | Skill on/off, MCP connect/add, plugin toggle, katalog skills.sh + audit |
-| logs | modules/logs | Tail log hop/farm/app (redacted), parsing level/pesan |
-| settings | frontend + settings SQLite | Preferensi UI, default ruang kerja |
-| about | core/backup + core/commands | Changelog, backup/restore, cek update |
+| chat | modules/chat | Sesi, SSE, pesan + pagination, inbox, permission, model, fork, undo, compaction, trash, lampiran, antrean, mode Kalem/Brutal (injeksi instruksi + skill red-team), draft tersimpan per sesi |
+| todo | modules/todo | Kanban per workspace, runner hop CLI berurutan, progress event, timeout dari Pengaturan |
+| monitor | gabungan pool + farm + service | Layanan hop, pool akun (+ rotasi key / force rotate), farm runner |
+| extensions | modules/extensions | Skill on/off, MCP connect/add, plugin toggle, agent & command markdown on/off, katalog skills.sh + audit, paket skill (bawaan + custom, termasuk Red Team) |
+| logs | modules/logs | Tail log hop/farm/app (redacted), parsing level/pesan, salin + ekspor file |
+| settings | frontend + settings SQLite | Preferensi UI, default ruang kerja (mode default, paket), timeout tugas |
+| about | core/backup + core/commands | Changelog, backup/restore, cek update + install |
 
 ## Data
 
-- **DB app**: `<app_data>/opencode-todo.db` — tabel `todos`, `settings`, `pinned_sessions`, `workshops` (termasuk kolom `advanced` JSON MCP/skill/plugin), `trashed_sessions` (soft delete chat).
+- **DB app**: `<app_data>/opencode-todo.db` — tabel `todos`, `settings`, `pinned_sessions`, `workshops` (kolom `advanced` JSON: mcp, skills, plugins, bundles, mode, memoryProjects), `trashed_sessions`, `detached_sessions`. Detail di `docs/SCHEMA.md`.
 - **DB hop**: `~/.local/share/opencode/opencode-hop.db` — dibaca read-only untuk statistik/credential aktif; ditulis hanya saat impor backup eksplisit (dengan salinan `opencode-hop.db.bak-<ts>`).
 - **Config hop**: `~/.config/opencode/opencode.json` — toggle plugin menulis lewat temp file + rename setelah `opencode.json.bak-<timestamp>`.
 - **Secret**: password service hop hanya dipakai Rust untuk Basic auth; UI menerima data yang sudah dimask. Log di-redact sebelum dikirim ke UI.
@@ -42,9 +42,34 @@
 3. Chat view memuat `chat_messages_page` (cursor) dan menggabungkan hasil polling/SSE.
 4. Edit/write pada tool `execute` (metadata.toolCalls) dipetakan menjadi blok `patch`; nested call lain (read/shell/fetch/...) menjadi `toolcall`.
 5. Permission requests diambil dari `/api/session/{id}/permission`; jawaban `once/always/reject` lewat endpoint reply.
+6. Sebelum `chat_send`, app menyuntik konteks sintetis (`chat_synthetic`) bila perlu: tautan memori codebase dan/atau perubahan mode agen. Signature disimpan di localStorage per sesi (`opencode-todo.chat.mode.<sessionId>`) sehingga injeksi hanya terjadi sekali per perubahan mode.
 
-## Firmware/aturan keamanan
+## Mode agen Kalem / Brutal
 
-- CSP ketat di `tauri.conf.json`; capability minimal (`core:default`, `dialog:default`, `notification:default`).
+- Sumber state: `WorkshopAdvanced.mode` (`"redteam"` = Brutal) untuk sesi di ruang kerja; sesi tanpa ruang kerja memakai override localStorage per sesi; default ruang kerja baru dari Pengaturan `defaultMode`.
+- Switch ada di toolbar Composer (Kalem/Brutal). Pindah ke Brutal lewat dialog konfirmasi dan badge `RED TEAM` muncul di header chat.
+- Saat mode berubah, app mengirim `chat_synthetic` berisi direktif mode + melampirkan skill `red-team` (paket bawaan `redteam`, ditulis ke `~/.config/opencode/skills/red-team/SKILL.md` tanpa jaringan). Balik ke Kalem mengirim direktif pembalik.
+- Proteksi aplikasi (dialog konfirmasi aksi destruktif, redaksi secret, scope workspace) tetap aktif; mode hanya mengubah instruksi agent.
+
+## Ekstensi & paket
+
+- **Paket skill** (`SkillBundle`): bawaan (caveman, ponytail, hemat-token, audit-aman, berpikir-jelas, redteam) + custom di setting `skill_bundles`. Paket bisa multi-select di Lanjutan workspace / default ruang kerja / Pengaturan.
+- **Apply paket** (`extensions_apply_bundle`): pasang skill dari skills.sh atau tulis skill bawaan (source `builtin`), aktifkan skill nonaktif, daftarkan + connect MCP, enable plugin.
+- **Agent/Command markdown**: file `.md` di `~/.config/opencode/{agents,agent}` dan `{commands,command}`; on/off memindahkan file ke `disabled-agents` / `disabled-commands` di app data.
+- **Restart service**: toggle ekstensi hanya menandai perubahan tertunda; tombol "Restart layanan (N)" membuka satu dialog konfirmasi (tidak ada popup per toggle). Restart hanya aksi eksplisit user; app tidak me-restart service dari proses yang dijalaninya.
+
+## Proses, updater, dan farm
+
+- **Single instance**: `lib.rs` membuka listener TCP `127.0.0.1:49517`; instance kedua mengirim `show` lalu keluar, instance pertama menampilkan/memfokuskan window.
+- **Updater**: `app_update_install` mengambil release terbaru lewat GitHub API + token (repo private), mengunduh manifest `latest.json` lewat API asset (strip BOM), menukar URL installer ke API asset, lalu verifikasi signature + install.
+- **Restart aplikasi**: tombol di sidebar footer + command palette memanggil `relaunch()` (plugin-process).
+- **Farm**: watchdog app memakai klaim cooldown 5 menit bersama (`claimFarmAutoRestart`); helper eksternal `hop-helpers/farm/runner.mjs` + `watchdog.ps1` membunuh worker macet dan restart runner.
+- **Pool/Rotasi**: `pool_status` juga membaca `hop-helpers/guard-last-result.json` (label dimask); `pool_force_rotate` menjalankan `hop-keykeeper/rotate_now.py` (timeout 90 dtk, hanya lewat konfirmasi).
+
+## Aturan keamanan
+
+- CSP ketat di `tauri.conf.json`; capability minimal (`core:default`, `dialog:default`, `notification:default`, `updater:default`, `process:default`).
 - Spawn proses selalu arg array (`tokio::process::Command`), tanpa shell string.
 - Semua path hop diambil dari `core/paths.rs` / `core/paths.ts`.
+- Ekspor log hanya lewat `logs_export` (path dari dialog Simpan, konten redacted, cap 8 MB).
+- i18n EN lewat kamus frasa DOM (`src/lib/phrases/en-*.ts`) + pola dinamis (`i18n-patterns.ts`); notifikasi OS diterjemahkan lewat `translateText` sebelum dikirim.
