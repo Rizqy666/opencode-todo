@@ -63,6 +63,7 @@ export default function ChatView() {
   );
   const backgroundCount = state.activeId ? backgroundSessions.length : state.activeIds.length;
   const backgroundProcessCount = useBackgroundProcessCount();
+  const backgroundActivityCount = backgroundCount + backgroundProcessCount;
 
   useChatDataEffects(state, active, running);
   useChatLiveEffects(state, chatRootRef);
@@ -187,8 +188,8 @@ export default function ChatView() {
               variants={defaultModelVariants}
               variant={settings.defaultModelVariant}
               hasWorkspace={Boolean(selectedWorkshop?.path)}
-              backgroundCount={backgroundCount + backgroundProcessCount}
-              backgroundProcessCount={backgroundProcessCount}
+              backgroundCount={backgroundActivityCount}
+              backgroundActivityCount={backgroundActivityCount}
               onSend={sendActions.send}
               onStop={() => void sendActions.stop()}
               onSelectSession={sendActions.selectSession}
@@ -227,8 +228,8 @@ export default function ChatView() {
               currentMode={currentMode}
               running={running}
               waiting={waiting}
-              backgroundCount={backgroundCount + backgroundProcessCount}
-              backgroundProcessCount={backgroundProcessCount}
+              backgroundCount={backgroundActivityCount}
+              backgroundActivityCount={backgroundActivityCount}
               workspacePath={workspacePath}
               hookWorkshop={hookWorkshop}
               activeModel={activeModel}

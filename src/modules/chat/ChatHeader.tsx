@@ -32,7 +32,7 @@ type ChatHeaderProps = {
   bundles: SkillBundle[];
   currentMode: AgentMode;
   running: boolean;
-  backgroundProcessCount?: number;
+  backgroundActivityCount?: number;
   onOpenBackground?: () => void;
   artifactOpen?: boolean;
   splitOpen?: boolean;
@@ -52,7 +52,7 @@ export function ChatHeader({
   bundles,
   currentMode,
   running,
-  backgroundProcessCount = 0,
+  backgroundActivityCount = 0,
   onOpenBackground,
   artifactOpen,
   splitOpen,
@@ -94,8 +94,8 @@ export function ChatHeader({
           })()}
         </Badge>
       )}
-      {backgroundProcessCount > 0 && onOpenBackground && (
-        <BackgroundProcessIndicator count={backgroundProcessCount} onOpen={onOpenBackground} />
+      {backgroundActivityCount > 0 && onOpenBackground && (
+        <BackgroundProcessIndicator count={backgroundActivityCount} onOpen={onOpenBackground} />
       )}
       {running && (
         <Badge variant="outline" className="gap-1.5">
