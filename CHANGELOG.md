@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.7.4 - 20 Des 2026
+
+- Fix dua instance opencode-todo jalan bersamaan (klik ikon saat window tersembunyi di tray): instance kedua sekarang menghubungi instance pertama lewat handshake TCP lokal (127.0.0.1:49517), instance pertama menampilkan & fokus ke window, lalu instance kedua keluar.
+- Auto-restart farm pakai klaim cooldown 5 menit bersama (claimFarmAutoRestart) di bootstrap, watchdog app, dan halaman Farm — tidak ada lagi restart beruntun/berebutan antar instance atau saat boot setelah PC tidur.
+
 ## v0.7.3 - 20 Des 2026
 
 - Preset development (Easy–Superadvance) tetap single-select (hanya satu aktif), sedangkan Paket skill (Caveman, Ponytail, Hemat Token, Berpikir Jelas, custom) kini multi-select seperti MCP/skill/plugin — bisa dicentang beberapa sekaligus dan digabung. Workspace advanced menyimpan daftar bundles; skill paket otomatis ikut terkirim ke prompt chat dan MCP/plugin paket ikut ditulis ke opencode.json project. Pengaturan → Default ruang kerja menyimpan defaultBundles; paket custom tetap dibuat di Ekstensi → Paket.

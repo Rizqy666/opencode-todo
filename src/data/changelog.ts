@@ -2,6 +2,14 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.4",
+    date: "20 Des 2026",
+    changes: [
+      "Fix dua instance opencode-todo jalan bersamaan (klik ikon saat window tersembunyi di tray): instance kedua sekarang menghubungi instance pertama lewat handshake TCP lokal (127.0.0.1:49517), instance pertama menampilkan & fokus ke window, lalu instance kedua keluar.",
+      "Auto-restart farm pakai klaim cooldown 5 menit bersama (claimFarmAutoRestart) di bootstrap, watchdog app, dan halaman Farm — tidak ada lagi restart beruntun/berebutan antar instance atau saat boot setelah PC tidur.",
+    ],
+  },
+  {
     version: "0.7.3",
     date: "20 Des 2026",
     changes: [
