@@ -1,6 +1,7 @@
 param(
   [string]$BundleDir = "src-tauri/target/release/bundle",
-  [string]$OutFile = "latest.json"
+  [string]$OutFile = "latest.json",
+  [string]$InstallerUrl = ""
 )
 $ErrorActionPreference = "Stop"
 $version = (Get-Content "package.json" -Raw | ConvertFrom-Json).version
@@ -33,10 +34,11 @@ $latest = @{
   platforms = @{
     "windows-x86_64" = @{
       signature = $signature
-      url = "https://github.com/Rizqy666/opencode-todo/releases/download/$tag/$assetName"
+      url = if ($InstallerUrl) { $InstallerUrl } else { "https://github.com/Rizqy666/opencode-todo/releases/download/$tag/$assetName" }
     }
   }
 }
 $json = $latest | ConvertTo-Json -Depth 6
-[IO.File]::WriteAllText((Join-Path (Get-Location) $OutFile), $json, [Text.Encoding]::UTF8)
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[IO.File]::WriteAllText((Join-Path (Get-Location) $OutFile), $json, $utf8NoBom)
 Write-Host "latest.json ditulis: versi $version, asset $assetName"

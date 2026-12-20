@@ -266,21 +266,130 @@ pub async fn app_update_install(app: AppHandle) -> Result<UpdateInstall, AppErro
                 .to_string(),
         )
     })?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .map_err(|e| AppError::Http(e.to_string()))?;
+    let release_response = client
+        .get("https://api.github.com/repos/Rizqy666/opencode-todo/releases/latest")
+        .header("User-Agent", "opencode-todo")
+        .header("Accept", "application/vnd.github+json")
+        .header("Authorization", format!("Bearer {token}"))
+        .send()
+        .await
+        .map_err(|e| AppError::Http(format!("tidak bisa menghubungi GitHub: {e}")))?;
+    if release_response.status().as_u16() == 404 {
+        return Ok(UpdateInstall {
+            installed: false,
+            version: None,
+            message: "Belum ada rilis di GitHub untuk repo ini.".to_string(),
+        });
+    }
+    if !release_response.status().is_success() {
+        return Err(AppError::Http(format!(
+            "GitHub membalas HTTP {}",
+            release_response.status().as_u16()
+        )));
+    }
+    let release: Value = release_response
+        .json()
+        .await
+        .map_err(|e| AppError::Http(format!("respons GitHub tidak valid: {e}")))?;
+    let assets = release
+        .get("assets")
+        .and_then(|items| items.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let Some(latest_json_url) = assets
+        .iter()
+        .find(|item| item.get("name").and_then(|name| name.as_str()) == Some("latest.json"))
+        .and_then(|asset| asset.get("url"))
+        .and_then(|url| url.as_str())
+        .map(|url| url.to_string())
+    else {
+        return Ok(UpdateInstall {
+            installed: false,
+            version: None,
+            message: "Rilis terbaru belum punya asset latest.json.".to_string(),
+        });
+    };
+    let tag = release
+        .get("tag_name")
+        .and_then(|value| value.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let latest_version = tag.trim_start_matches('v').to_string();
+    let current = env!("CARGO_PKG_VERSION");
+    if latest_version.is_empty() || parse_version(&latest_version) <= parse_version(current) {
+        return Ok(UpdateInstall {
+            installed: false,
+            version: Some(latest_version),
+            message: "Versi terpasang sudah terbaru.".to_string(),
+        });
+    }
+    let manifest_response = client
+        .get(&latest_json_url)
+        .header("User-Agent", "opencode-todo")
+        .header("Accept", "application/octet-stream")
+        .header("Authorization", format!("Bearer {token}"))
+        .send()
+        .await
+        .map_err(|e| AppError::Http(format!("gagal mengunduh latest.json: {e}")))?;
+    if !manifest_response.status().is_success() {
+        return Err(AppError::Http(format!(
+            "GitHub membalas HTTP {} saat mengunduh latest.json",
+            manifest_response.status().as_u16()
+        )));
+    }
+    let manifest_bytes = manifest_response
+        .bytes()
+        .await
+        .map_err(|e| AppError::Http(format!("gagal membaca latest.json: {e}")))?;
+    let manifest_raw = String::from_utf8_lossy(&manifest_bytes);
+    let manifest_text = manifest_raw.trim_start_matches('\u{feff}').trim();
+    let mut manifest: Value = serde_json::from_str(manifest_text)
+        .map_err(|e| AppError::Http(format!("latest.json tidak valid: {e}")))?;
+    if let Some(platform) = manifest
+        .get_mut("platforms")
+        .and_then(|platforms| platforms.get_mut("windows-x86_64"))
+        .and_then(|value| value.as_object_mut())
+    {
+        let file_name = platform
+            .get("url")
+            .and_then(|value| value.as_str())
+            .and_then(|url| url.rsplit('/').next())
+            .map(|name| name.to_string());
+        if let Some(file_name) = file_name {
+            let asset_url = assets
+                .iter()
+                .find(|item| {
+                    item.get("name").and_then(|name| name.as_str()) == Some(file_name.as_str())
+                })
+                .and_then(|item| item.get("url"))
+                .and_then(|url| url.as_str())
+                .map(|url| url.to_string());
+            if let Some(asset_url) = asset_url {
+                platform.insert("url".to_string(), Value::String(asset_url));
+            }
+        }
+    }
     let builder = app
         .updater_builder()
         .header("Authorization", format!("Bearer {token}"))
-        .map_err(|e| AppError::Invalid(format!("token tidak valid untuk header: {e}")))?;
+        .map_err(|e| AppError::Invalid(format!("token tidak valid untuk header: {e}")))?
+        .header("Accept", "application/octet-stream")
+        .map_err(|e| AppError::Invalid(format!("header accept tidak valid: {e}")))?;
     let updater = builder
         .build()
         .map_err(|e| AppError::Http(format!("updater gagal disiapkan: {e}")))?;
     let update = updater
-        .check()
-        .await
-        .map_err(|e| AppError::Http(format!("cek pembaruan gagal: {e}")))?;
+        .restore_update(manifest)
+        .map_err(|e| AppError::Http(format!("metadata pembaruan tidak valid: {e}")))?;
     let Some(update) = update else {
         return Ok(UpdateInstall {
             installed: false,
-            version: None,
+            version: Some(latest_version),
             message: "Versi terpasang sudah terbaru.".to_string(),
         });
     };
