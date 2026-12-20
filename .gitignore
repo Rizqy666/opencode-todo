@@ -10,3 +10,5 @@ SHA256SUMS.txt
 latest.json
 opencode.json
 opencode.json.bak-*
+
+.opencode/
