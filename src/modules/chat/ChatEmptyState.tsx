@@ -3,6 +3,7 @@ import { SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatAgent, ChatCommand, ChatSession, ModelOption } from "@/lib/invoke";
+import { BackgroundProcessIndicator } from "./BackgroundProcessIndicator";
 import { ChatToolbar } from "./ChatToolbar";
 import { Composer } from "./Composer";
 
@@ -25,6 +26,7 @@ type ChatEmptyStateProps = {
   variant: string;
   hasWorkspace: boolean;
   backgroundCount: number;
+  backgroundProcessCount: number;
   onSend: (text: string) => Promise<void>;
   onStop: () => void;
   onSelectSession: (id: string) => void;
@@ -56,6 +58,7 @@ export function ChatEmptyState({
   variant,
   hasWorkspace,
   backgroundCount,
+  backgroundProcessCount,
   onSend,
   onStop,
   onSelectSession,
@@ -103,6 +106,11 @@ export function ChatEmptyState({
         </p>
       )}
       <div className="flex w-full flex-col">
+        {backgroundProcessCount > 0 && (
+          <div className="mb-2 flex justify-center">
+            <BackgroundProcessIndicator count={backgroundProcessCount} onOpen={onOpenBackground} />
+          </div>
+        )}
         <Composer
           disabled={false}
           running={false}

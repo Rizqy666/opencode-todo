@@ -15,6 +15,7 @@ import { ChatWorkspaceDialogs } from "./ChatWorkspaceDialogs";
 import { SessionList } from "./SessionList";
 import { SplitPane } from "./SplitPane";
 import { resolveChatMode } from "./chatUtils";
+import { useBackgroundProcessCount } from "./useBackgroundProcessCount";
 import { useChatAutomation } from "./useChatAutomation";
 import { useChatDataEffects } from "./useChatDataEffects";
 import { useChatLiveEffects } from "./useChatLiveEffects";
@@ -61,6 +62,7 @@ export default function ChatView() {
     (session) => state.activeIds.includes(session.id) && session.id !== state.activeId,
   );
   const backgroundCount = state.activeId ? backgroundSessions.length : state.activeIds.length;
+  const backgroundProcessCount = useBackgroundProcessCount();
 
   useChatDataEffects(state, active, running);
   useChatLiveEffects(state, chatRootRef);
@@ -185,7 +187,8 @@ export default function ChatView() {
               variants={defaultModelVariants}
               variant={settings.defaultModelVariant}
               hasWorkspace={Boolean(selectedWorkshop?.path)}
-              backgroundCount={backgroundCount}
+              backgroundCount={backgroundCount + backgroundProcessCount}
+              backgroundProcessCount={backgroundProcessCount}
               onSend={sendActions.send}
               onStop={() => void sendActions.stop()}
               onSelectSession={sendActions.selectSession}
@@ -224,7 +227,8 @@ export default function ChatView() {
               currentMode={currentMode}
               running={running}
               waiting={waiting}
-              backgroundCount={backgroundCount}
+              backgroundCount={backgroundCount + backgroundProcessCount}
+              backgroundProcessCount={backgroundProcessCount}
               workspacePath={workspacePath}
               hookWorkshop={hookWorkshop}
               activeModel={activeModel}

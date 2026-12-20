@@ -23,6 +23,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { effectiveMcp, effectivePlugins, effectiveSkills } from "@/lib/advanced";
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatSession, SkillBundle, Workshop } from "@/lib/invoke";
+import { BackgroundProcessIndicator } from "./BackgroundProcessIndicator";
 
 type ChatHeaderProps = {
   active: ChatSession;
@@ -31,6 +32,8 @@ type ChatHeaderProps = {
   bundles: SkillBundle[];
   currentMode: AgentMode;
   running: boolean;
+  backgroundProcessCount?: number;
+  onOpenBackground?: () => void;
   artifactOpen?: boolean;
   splitOpen?: boolean;
   onOpenArtifact?: () => void;
@@ -49,6 +52,8 @@ export function ChatHeader({
   bundles,
   currentMode,
   running,
+  backgroundProcessCount = 0,
+  onOpenBackground,
   artifactOpen,
   splitOpen,
   onOpenArtifact,
@@ -88,6 +93,9 @@ export function ChatHeader({
               .join(" · ");
           })()}
         </Badge>
+      )}
+      {backgroundProcessCount > 0 && onOpenBackground && (
+        <BackgroundProcessIndicator count={backgroundProcessCount} onOpen={onOpenBackground} />
       )}
       {running && (
         <Badge variant="outline" className="gap-1.5">

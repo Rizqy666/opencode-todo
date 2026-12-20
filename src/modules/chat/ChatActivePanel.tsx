@@ -21,6 +21,7 @@ type ChatActivePanelProps = {
   running: boolean;
   waiting: boolean;
   backgroundCount: number;
+  backgroundProcessCount: number;
   workspacePath: string;
   hookWorkshop: Workshop | null;
   activeModel?: ModelOption;
@@ -40,6 +41,7 @@ export function ChatActivePanel({
   running,
   waiting,
   backgroundCount,
+  backgroundProcessCount,
   workspacePath,
   hookWorkshop,
   activeModel,
@@ -57,6 +59,8 @@ export function ChatActivePanel({
         bundles={state.bundles}
         currentMode={currentMode}
         running={running}
+        backgroundProcessCount={backgroundProcessCount}
+        onOpenBackground={() => state.setBackgroundOpen(true)}
         artifactOpen={state.artifactOpen}
         splitOpen={state.splitId !== null}
         onOpenArtifact={() => state.setArtifactOpen((prev) => !prev)}
