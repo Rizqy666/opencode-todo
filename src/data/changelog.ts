@@ -2,6 +2,14 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.5",
+    date: "20 Des 2026",
+    changes: [
+      "Fix Cek pembaruan gagal 'invalid json' di repo private: app sekarang mengambil rilis lewat GitHub API dengan token, mengunduh asset latest.json lewat endpoint API asset (URL github.com/releases/download membalas 404 HTML untuk repo private), mem-parse UTF-8 tanpa BOM, lalu menukar URL installer ke API asset sebelum verifikasi signature + install (restore_update).",
+      "script make-latest-json.ps1 menulis latest.json UTF-8 tanpa BOM dan menerima parameter -InstallerUrl.",
+    ],
+  },
+  {
     version: "0.7.4",
     date: "20 Des 2026",
     changes: [

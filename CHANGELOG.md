@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.7.5 - 20 Des 2026
+
+- Fix Cek pembaruan gagal 'invalid json' di repo private: app sekarang mengambil rilis lewat GitHub API dengan token, mengunduh asset latest.json lewat endpoint API asset (URL github.com/releases/download membalas 404 HTML untuk repo private), mem-parse UTF-8 tanpa BOM, lalu menukar URL installer ke API asset sebelum verifikasi signature + install (restore_update).
+- script make-latest-json.ps1 menulis latest.json UTF-8 tanpa BOM dan menerima parameter -InstallerUrl.
+
 ## v0.7.4 - 20 Des 2026
 
 - Fix dua instance opencode-todo jalan bersamaan (klik ikon saat window tersembunyi di tray): instance kedua sekarang menghubungi instance pertama lewat handshake TCP lokal (127.0.0.1:49517), instance pertama menampilkan & fokus ke window, lalu instance kedua keluar.
