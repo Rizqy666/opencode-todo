@@ -56,15 +56,10 @@ export function ChatActivePanel({
         activeWorkshop={activeWorkshop}
         bundles={state.bundles}
         currentMode={currentMode}
-        models={state.models}
-        variant={state.variant}
         running={running}
         artifactOpen={state.artifactOpen}
         splitOpen={state.splitId !== null}
-        onChangeModel={(value) => void sendActions.changeModel(value)}
-        onVariantChange={(value) => void sendActions.changeVariant(value)}
         onOpenArtifact={() => state.setArtifactOpen((prev) => !prev)}
-        onOpenMemory={workspacePath ? () => state.setMemoryOpen(true) : undefined}
         onSaveTodo={() => void misc.saveAsTodo()}
         onToggleSplit={() =>
           state.setSplitId((prev) =>

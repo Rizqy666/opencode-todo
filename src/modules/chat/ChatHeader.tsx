@@ -1,6 +1,5 @@
 import {
   ArchiveRestoreIcon,
-  BrainIcon,
   Columns2Icon,
   DownloadIcon,
   FileDownIcon,
@@ -13,11 +12,17 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { effectiveMcp, effectivePlugins, effectiveSkills } from "@/lib/advanced";
 import type { AgentMode } from "@/lib/agent-mode";
-import type { ChatSession, ModelOption, SkillBundle, Workshop } from "@/lib/invoke";
-import { ModelSelect } from "./ModelSelect";
+import type { ChatSession, SkillBundle, Workshop } from "@/lib/invoke";
 
 type ChatHeaderProps = {
   active: ChatSession;
@@ -25,15 +30,10 @@ type ChatHeaderProps = {
   activeWorkshop?: Workshop;
   bundles: SkillBundle[];
   currentMode: AgentMode;
-  models: ModelOption[];
-  variant?: string;
   running: boolean;
   artifactOpen?: boolean;
   splitOpen?: boolean;
-  onChangeModel: (value: string) => void;
-  onVariantChange?: (value: string) => void;
   onOpenArtifact?: () => void;
-  onOpenMemory?: () => void;
   onSaveTodo?: () => void;
   onToggleSplit?: () => void;
   onOpenTrash: () => void;
@@ -48,15 +48,10 @@ export function ChatHeader({
   activeWorkshop,
   bundles,
   currentMode,
-  models,
-  variant,
   running,
   artifactOpen,
   splitOpen,
-  onChangeModel,
-  onVariantChange,
   onOpenArtifact,
-  onOpenMemory,
   onSaveTodo,
   onToggleSplit,
   onOpenTrash,
@@ -64,9 +59,6 @@ export function ChatHeader({
   onExportMarkdownFile,
   onExportJson,
 }: ChatHeaderProps) {
-  const activeModel = models.find(
-    (item) => `${item.providerId}/${item.modelId}` === active.model,
-  );
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5">
       {active.pinned && <PinIcon className="size-3.5 text-primary" />}
@@ -97,14 +89,6 @@ export function ChatHeader({
           })()}
         </Badge>
       )}
-      <ModelSelect
-        models={models}
-        model={active.model ?? ""}
-        onModelChange={onChangeModel}
-        variants={activeModel?.variants ?? []}
-        variant={variant}
-        onVariantChange={onVariantChange}
-      />
       {running && (
         <Badge variant="outline" className="gap-1.5">
           <Spinner className="size-3" />
@@ -120,17 +104,6 @@ export function ChatHeader({
           title="Pratinjau artefak HTML/Markdown"
         >
           <PanelRightIcon />
-        </Button>
-      )}
-      {onOpenMemory && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onOpenMemory}
-          aria-label="Memori workspace"
-          title="Memori workspace"
-        >
-          <BrainIcon />
         </Button>
       )}
       {onSaveTodo && (
@@ -164,35 +137,38 @@ export function ChatHeader({
       >
         <ArchiveRestoreIcon />
       </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onExportChat}
-        aria-label="Ekspor chat markdown"
-        title="Ekspor markdown ke clipboard"
-      >
-        <DownloadIcon />
-      </Button>
-      {onExportMarkdownFile && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onExportMarkdownFile}
-          aria-label="Simpan chat .md"
-          title="Simpan chat sebagai file .md di folder ekspor app"
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Ekspor chat"
+              title="Ekspor chat"
+            />
+          }
         >
-          <FileDownIcon />
-        </Button>
-      )}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onExportJson}
-        aria-label="Ekspor JSON sesi"
-        title="Ekspor JSON sesi (format hop) ke clipboard"
-      >
-        <FileJsonIcon />
-      </Button>
+          <DownloadIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={onExportChat}>
+              <DownloadIcon />
+              Salin Markdown
+            </DropdownMenuItem>
+            {onExportMarkdownFile && (
+              <DropdownMenuItem onClick={onExportMarkdownFile}>
+                <FileDownIcon />
+                Simpan .md
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={onExportJson}>
+              <FileJsonIcon />
+              Ekspor JSON
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </header>
   );
 }
