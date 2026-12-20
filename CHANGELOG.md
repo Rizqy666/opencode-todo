@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.8.0 - 20 Des 2026
+
+### Added
+
+- Mode agen **Kalem / Brutal (red team)**: switch di toolbar chat, badge RED TEAM, dialog konfirmasi, state per ruang kerja + override sesi + default di Pengaturan; skill `red-team` dan paket bawaan Red Team terpasang otomatis, directif mode dikirim lewat synthetic context dan skill ikut ke prompt.
+- Ekstensi: tab **Agent** dan **Command** (scan `agents/agent` + `commands/command`, on/off pindah ke folder nonaktif) dan paket skill bawaan/custom (Caveman, Ponytail, Hemat Token, Audit Aman, Berpikir Jelas, Red Team) yang menerapkan skill/MCP/plugin otomatis; preset development Easy–Superadvance.
+- Pemantauan → Pool: kartu **Rotasi key** (riwayat guard/keykeeper) dan tombol **Force rotate** dengan konfirmasi.
+- Log: tombol **Salin** dan **Ekspor** (ditulis ke `<app_data_dir>/exports`); chat: draft tersimpan per sesi; tombol **Restart aplikasi** di sidebar footer + command palette.
+- Pengaturan: input **Timeout tugas (menit)** (1–600) dan switch **Mode agen default**; label bahasa menjadi English dengan frasa/notifikasi/dialog/toast/error ikut diterjemahkan.
+- Jadwal & Cron, link memori codebase antar sesi, dan i18n Indonesia/English diperluas ke seluruh halaman.
+
+### Changed
+
+- Restart service hop di halaman Ekstensi di-debounce menjadi satu tombol "Restart layanan (N)" — tidak ada dialog berulang per toggle ekstensi.
+- Updater repo private mengambil release + `latest.json` lewat GitHub API (tanpa BOM) dan menukar URL installer ke API asset; token GitHub tidak pernah dikirim ke renderer.
+- Single-instance handoff TCP lokal untuk memfokuskan window yang sudah jalan; auto-restart farm memakai cooldown 5 menit bersama antar komponen.
+- Struktur kode dipecah: `src/lib/invoke/*`, modul `chat/service/*`, komponen pesan chat, dan hook chat view.
+- Ekspor log dibatasi ke `<app_data_dir>/exports/<nama-aman>`; impor config MCP dibatasi ke executable yang diizinkan (`npx/node/python/uvx/uv/bun/bunx/deno`); daftar pola audit skill/config diperluas.
+- `settings_get/settings_set` memakai allowlist key; `github_token` tidak pernah ikut backup/export dan restore backup divalidasi (versi, key setting, `project_dir`, status todo).
+
+### Fixed
+
+- Fix chat menumpuk saat ganti sesi: root `MessageThread` memakai ulang satu DOM thread (tidak meninggalkan thread lama di bawah header).
+- Fix mode Kalem/Brutal tidak mengirim directif untuk sesi baru/non-workspace: key signature injeksi dipisah dari key state mode.
+- Fix watchdog farm tidak jalan saat runner hang (fallback umur ingest, heartbeat beku dianggap stalled, `taskkill /T` membunuh child worker, worker macet dibunuh helper runner).
+- Fix Cek pembaruan gagal 'invalid json' di repo private (fetch manifest via GitHub API asset, strip BOM, rewrite URL installer) dan fix dua instance jalan bersamaan.
+- Hardening temuan red-team: path instalasi skill menolak traversal Windows + canonicalize di dalam folder skill, `logs_export` sandbox, allowlist settings, backup tanpa token, validasi import/restore, socket single-instance dibatasi 64 byte + timeout, URL hop dari env hanya loopback http/https, dan redaksi log key-value/token panjang.
+
 ## v0.6.0 - 19 Des 2026
 
 - Modul baru Jadwal & Cron (sidebar Pemantauan): daftar scheduled task Windows non-Microsoft (state Running/Ready/Disabled, jadwal + interval, run terakhir + hasil, run berikutnya + countdown, command), tombol Jalankan dengan konfirmasi, auto-refresh 10 detik, dan panel Log cron (membaca ~/.oci/cron.log & ~/.oci/night-apply.log).

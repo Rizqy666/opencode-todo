@@ -6,11 +6,15 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 
 - Perubahan kecil / bugfix minor: catat di sini. **Jangan bump versi** dan **jangan** tambah entri ke `CHANGELOG.md` / `src/data/changelog.ts`.
 - Saat rilis batch (fitur besar, fix kritikal, atau kumpulan perubahan yang layak dirilis): bump versi, tulis satu entri changelog yang rapi (user-facing, dikelompokkan Added / Changed / Fixed), lalu pindahkan ringkasan catatan yang sudah dirilis ke arsip di bawah.
-- Versi terakhir yang dirilis publik: **v0.6.0** (19 Des 2026). Semua di bawah ini masih lokal, belum di-push.
+- Versi terakhir yang dirilis publik: **v0.8.0** (20 Des 2026).
 
-## Belum dirilis (setelah v0.6.0)
+## Belum dirilis (setelah v0.8.0)
 
-### Setelah v0.7.5 (lokal, 20 Des 2026)
+Belum ada.
+
+## v0.8.0 - 20 Des 2026
+
+### Catatan fitur utama (setelah v0.7.5)
 
 - Mode agen **Kalem / Brutal** (red team): switch di toolbar Composer, badge RED TEAM di header chat, konfirmasi saat pindah ke Brutal; state per ruang kerja (`WorkshopAdvanced.mode`) + override per sesi tanpa ruang kerja + default `defaultMode` di Pengaturan. Saat mode berubah, app mengirim `chat_synthetic` direktif mode dan menyertakan skill `red-team`; balik ke Kalem mengirim direktif pembalik.
 - Paket bawaan **Red Team** + skill bawaan `red-team/SKILL.md` (ditulis langsung tanpa jaringan lewat source `builtin` pada `extensions_apply_bundle`).

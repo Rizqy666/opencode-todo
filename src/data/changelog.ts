@@ -2,6 +2,19 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.8.0",
+    date: "20 Des 2026",
+    changes: [
+      "Mode agen Kalem / Brutal (red team): switch di toolbar chat, badge RED TEAM, dialog konfirmasi, state per ruang kerja + override sesi + default di Pengaturan; skill red-team dan paket Red Team terpasang otomatis, directif mode dikirim lewat synthetic context + skill ikut ke prompt.",
+      "Ekstensi: tab Agent dan Command (scan agents/command, on/off pindah folder nonaktif), paket skill bawaan/custom (Caveman, Ponytail, Hemat Token, Audit Aman, Berpikir Jelas, Red Team), dan restart layanan ekstensi di-debounce jadi satu tombol.",
+      "Pool: kartu Rotasi key + tombol Force rotate; Log: Salin + Ekspor ke folder exports; Chat: draft per sesi; sidebar: tombol Restart aplikasi.",
+      "Pengaturan: Timeout tugas (1–600 menit), Mode agen default, i18n English diperluas (notifikasi, dialog, toast, error); Jadwal & Cron + link memori codebase antar sesi.",
+      "Updater repo private via GitHub API asset tanpa BOM; token GitHub tidak pernah dikirim ke renderer; single-instance handoff TCP; auto-restart farm cooldown 5 menit bersama.",
+      "Fix chat menumpuk saat ganti sesi; fix directif mode tidak terkirim di sesi baru/non-workspace; fix watchdog farm saat runner hang; fix Cek pembaruan invalid json di repo private.",
+      "Hardening red-team: path instalasi skill anti-traversal, logs_export sandbox, allowlist settings, backup tanpa github_token, validasi import/restore, socket single-instance dibatasi, URL hop env hanya loopback, redaksi log key-value/token panjang.",
+    ],
+  },
+  {
     version: "0.6.0",
     date: "19 Des 2026",
     changes: [
