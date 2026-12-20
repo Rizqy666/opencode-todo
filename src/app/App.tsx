@@ -390,10 +390,10 @@ export default function App() {
             <SidebarTrigger />
             <div className="h-4 w-px bg-border" />
             <ActiveIcon className="size-4 text-muted-foreground" />
-            <span className="text-sm font-medium">
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">
               {t(`nav.${active.id}`) === `nav.${active.id}` ? active.label : t(`nav.${active.id}`)}
             </span>
-            <div className="ml-auto">
+            <div className="ml-auto shrink-0">
               <BackgroundIndicator />
             </div>
           </header>
@@ -410,7 +410,7 @@ export default function App() {
                 </Alert>
               </div>
             )}
-            <div className="min-h-0 flex-1 overflow-auto p-5">
+            <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-5">
               <ErrorBoundary>
                 <Suspense fallback={viewFallback}>
                   {active.id === "chat" ? null : <ActiveView />}

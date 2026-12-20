@@ -105,14 +105,14 @@ export function WorkspaceFilesDialog({ open, directory, onClose }: WorkspaceFile
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="max-h-[88vh] overflow-hidden sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Berkas workspace</DialogTitle>
           <DialogDescription className="truncate font-mono text-[11px]">{directory}</DialogDescription>
         </DialogHeader>
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <div className="flex h-[64vh] min-h-0 gap-3">
-          <div className="flex w-60 shrink-0 flex-col gap-1.5">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 sm:h-[64vh] sm:flex-row">
+          <div className="flex max-h-44 w-full shrink-0 flex-col gap-1.5 sm:max-h-none sm:w-60">
             <div className="flex items-center gap-1">
               <Button
                 size="icon-sm"
@@ -178,7 +178,7 @@ export function WorkspaceFilesDialog({ open, directory, onClose }: WorkspaceFile
               onChange={(event) => setContent(event.target.value)}
               disabled={selected === null}
               spellCheck={false}
-              className="min-h-0 flex-1 resize-none font-mono text-xs"
+              className="min-h-40 flex-1 resize-none font-mono text-xs sm:min-h-0"
               placeholder="Pilih file di kiri…"
             />
           </div>

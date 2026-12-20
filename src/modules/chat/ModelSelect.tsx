@@ -58,7 +58,7 @@ export function ModelSelect({
             type="button"
             variant="outline"
             size="sm"
-            className="h-7 max-w-64 gap-1 rounded-full border-border/60 bg-muted/30 px-2.5 text-[11px] font-normal shadow-none hover:bg-muted/60"
+            className="h-7 max-w-[min(16rem,68vw)] gap-1 rounded-full border-border/60 bg-muted/30 px-2.5 text-[11px] font-normal shadow-none hover:bg-muted/60"
             title={model || "Pilih model"}
             aria-label="Pilih model dan effort"
           />
@@ -79,7 +79,7 @@ export function ModelSelect({
           <ChevronDownIcon className="size-3 shrink-0 text-muted-foreground" />
         </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side={side} sideOffset={6} className="w-72 p-1.5">
+      <DropdownMenuContent align="start" side={side} sideOffset={6} className="w-72 max-w-[calc(100vw-1.5rem)] p-1.5">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Model</DropdownMenuLabel>
           <div className="max-h-60 overflow-y-auto">

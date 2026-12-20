@@ -78,7 +78,7 @@ export function SplitPane({ sessions, sessionId, onPick, onClose }: SplitPanePro
   const hasOther = sessions.some((session) => session.id !== sessionId);
 
   return (
-    <aside className="flex min-h-0 w-full min-w-0 shrink-0 flex-col rounded-xl bg-card ring-1 ring-foreground/10 lg:w-[46%]">
+    <aside className="flex min-h-0 w-full min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10 lg:w-[46%] lg:flex-none lg:shrink-0">
       <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
         <span className="text-xs font-medium">Split view</span>
         <Select

@@ -10,7 +10,7 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 
 ## Belum dirilis (setelah v0.9.0)
 
-Belum ada.
+- Responsive fixes layar kecil: scroll horizontal chat dihilangkan (TraceDescription kini shrink/truncate, Composer/textarea min-w-0), PageHeader action wrap & boleh shrink (fix halaman Tugas & Log), App shell padding p-3 di mobile + overflow-x-hidden + judul modul truncate, DefaultPicker min-w-0/input flex-1, tabel Statistik model sembunyikan kolom token/cache di mobile, dan Split view/pane artefak di layar <lg tampil penuh (panel utama disembunyikan, tutup pane untuk kembali); lebar modal sesi dibatasi 88vw; dialog Berkas workspace stack vertikal (daftar file di atas, editor di bawah) dan form Hooks wrap di mobile.
 
 ## v0.9.0 - 20 Des 2026
 

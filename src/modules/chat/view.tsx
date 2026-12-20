@@ -136,7 +136,7 @@ export default function ChatView() {
       </div>
 
       <Sheet open={state.sessionsOpen} onOpenChange={state.setSessionsOpen}>
-        <SheetContent side="left" className="w-80 p-3">
+        <SheetContent side="left" className="w-[min(20rem,88vw)] p-3">
           <SheetTitle className="sr-only">Daftar sesi</SheetTitle>
           <SessionList
             {...sessionListProps}
@@ -165,7 +165,11 @@ export default function ChatView() {
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-4">
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10">
+        <section
+          className={`min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10 ${
+            state.splitId || state.artifactOpen ? "hidden lg:flex" : "flex"
+          }`}
+        >
           {state.error && (
             <div className="p-3 pb-0">
               <Alert variant="destructive">
@@ -245,6 +249,7 @@ export default function ChatView() {
           <ArtifactPanel
             messages={state.messages}
             onClose={() => state.setArtifactOpen(false)}
+            className={state.splitId ? "hidden lg:flex" : "flex"}
           />
         )}
 

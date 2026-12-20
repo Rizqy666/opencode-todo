@@ -21,7 +21,7 @@ export function TodoQueueIndicator() {
       variant="outline"
       size="sm"
       onClick={() => navigateModule("todo")}
-      className="h-7 max-w-64 gap-1.5 rounded-full border-primary/30 bg-primary/10 px-2.5 text-[11px] text-primary hover:bg-primary/20"
+      className="h-7 max-w-[min(16rem,65vw)] gap-1.5 rounded-full border-primary/30 bg-primary/10 px-2.5 text-[11px] text-primary hover:bg-primary/20"
       title="Buka kanban tugas"
     >
       {todo.running ? (

@@ -153,21 +153,21 @@ export function HooksDialog({ open, workshop, onClose }: HooksDialogProps) {
               </pre>
             )}
             <form onSubmit={add} className="flex flex-col gap-2 border-t pt-3">
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder="Nama (mis. Format)"
-                  className="w-40"
+                  className="w-full sm:w-40"
                 />
                 <Input
                   value={command}
                   onChange={(event) => setCommand(event.target.value)}
                   placeholder="npm run format"
-                  className="flex-1 font-mono text-xs"
+                  className="min-w-0 flex-1 font-mono text-xs"
                 />
                 <Select value={trigger} onValueChange={(next) => typeof next === "string" && setTrigger(next)}>
-                  <SelectTrigger size="sm" className="w-28">
+                  <SelectTrigger size="sm" className="w-full sm:w-28">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

@@ -213,7 +213,7 @@ export function Composer({
   };
 
   return (
-    <form onSubmit={onSubmit} className="relative shrink-0 px-3 pt-2 pb-3">
+    <form onSubmit={onSubmit} className="relative min-w-0 shrink-0 px-2 pt-2 pb-3 sm:px-3">
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-xs">
           <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-card px-8 py-6 text-center shadow-lg">
@@ -278,7 +278,7 @@ export function Composer({
             {fileError && <span className="text-[11px] text-destructive">{fileError}</span>}
           </div>
         )}
-        <div className="flex items-end gap-1.5">
+        <div className="flex min-w-0 items-end gap-1.5">
           <input
             ref={inputRef}
             type="file"
@@ -321,7 +321,7 @@ export function Composer({
                   ? "Hop sedang bekerja — pesan akan masuk antrean…"
                   : placeholder
             }
-            className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+            className="max-h-48 min-h-10 min-w-0 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
             disabled={disabled || busy}
           />
           {running && !hasContent ? (
@@ -349,8 +349,8 @@ export function Composer({
         </div>
         {toolbar && <div className="border-t pt-2">{toolbar}</div>}
       </div>
-      <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-muted-foreground">
-        <span>
+      <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+        <span className="min-w-0">
           {running
             ? hasContent
               ? "Pesan baru akan masuk antrean"

@@ -62,22 +62,26 @@ export function ModelStatsCard() {
                 <tr className="border-b">
                   <th className="py-1.5 pr-2 font-medium">Model</th>
                   <th className="py-1.5 pr-2 text-right font-medium">Sesi</th>
-                  <th className="py-1.5 pr-2 text-right font-medium">Token in</th>
-                  <th className="py-1.5 pr-2 text-right font-medium">Token out</th>
-                  <th className="py-1.5 pr-2 text-right font-medium">Cache</th>
+                  <th className="hidden py-1.5 pr-2 text-right font-medium sm:table-cell">Token in</th>
+                  <th className="hidden py-1.5 pr-2 text-right font-medium sm:table-cell">Token out</th>
+                  <th className="hidden py-1.5 pr-2 text-right font-medium sm:table-cell">Cache</th>
                   <th className="py-1.5 text-right font-medium">Biaya</th>
                 </tr>
               </thead>
               <tbody>
                 {stats.map((row) => (
                   <tr key={row.model} className="border-b border-border/50 last:border-0">
-                    <td className="max-w-64 truncate py-1.5 pr-2 font-mono" title={row.model}>
+                    <td className="max-w-40 truncate py-1.5 pr-2 font-mono sm:max-w-64" title={row.model}>
                       {row.model || "—"}
                     </td>
                     <td className="py-1.5 pr-2 text-right">{row.sessions}</td>
-                    <td className="py-1.5 pr-2 text-right font-mono">{compact(row.tokensInput)}</td>
-                    <td className="py-1.5 pr-2 text-right font-mono">{compact(row.tokensOutput)}</td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
+                    <td className="hidden py-1.5 pr-2 text-right font-mono sm:table-cell">
+                      {compact(row.tokensInput)}
+                    </td>
+                    <td className="hidden py-1.5 pr-2 text-right font-mono sm:table-cell">
+                      {compact(row.tokensOutput)}
+                    </td>
+                    <td className="hidden py-1.5 pr-2 text-right font-mono sm:table-cell">
                       {compact(row.tokensCacheRead)}
                     </td>
                     <td className="py-1.5 text-right font-mono">${row.cost.toFixed(4)}</td>

@@ -46,9 +46,10 @@ export function extractArtifact(messages: ChatMessage[]): Artifact | null {
 type ArtifactPanelProps = {
   messages: ChatMessage[];
   onClose: () => void;
+  className?: string;
 };
 
-export function ArtifactPanel({ messages, onClose }: ArtifactPanelProps) {
+export function ArtifactPanel({ messages, onClose, className }: ArtifactPanelProps) {
   const artifact = useMemo(() => extractArtifact(messages), [messages]);
   const [showCode, setShowCode] = useState(false);
 
@@ -59,7 +60,9 @@ export function ArtifactPanel({ messages, onClose }: ArtifactPanelProps) {
     : "";
 
   return (
-    <aside className="flex min-h-0 w-full shrink-0 flex-col rounded-xl bg-card ring-1 ring-foreground/10 lg:w-[420px]">
+    <aside
+      className={`${className ?? "flex"} min-h-0 w-full min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10 lg:w-[420px] lg:flex-none lg:shrink-0`}
+    >
       <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
         <span className="text-xs font-medium">Artefak</span>
         {artifact && (
