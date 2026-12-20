@@ -5,6 +5,7 @@ import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatAgent, ChatCommand, ChatSession, ModelOption } from "@/lib/invoke";
 import { BackgroundProcessIndicator } from "./BackgroundProcessIndicator";
 import { ChatToolbar } from "./ChatToolbar";
+import { TodoQueueIndicator } from "./TodoQueueIndicator";
 import { Composer } from "./Composer";
 
 const SUGGESTIONS = [
@@ -106,11 +107,12 @@ export function ChatEmptyState({
         </p>
       )}
       <div className="flex w-full flex-col">
-        {backgroundActivityCount > 0 && (
-          <div className="mb-2 flex justify-center">
+        <div className="mb-2 flex flex-wrap items-center justify-center gap-1.5">
+          <TodoQueueIndicator />
+          {backgroundActivityCount > 0 && (
             <BackgroundProcessIndicator count={backgroundActivityCount} onOpen={onOpenBackground} />
-          </div>
-        )}
+          )}
+        </div>
         <Composer
           disabled={false}
           running={false}

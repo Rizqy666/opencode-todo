@@ -50,6 +50,7 @@ import { claimFarmAutoRestart, isFarmStalled } from "@/lib/farm";
 import { applyDomTranslation, useI18n } from "@/lib/i18n";
 import { hydrateSettings, useAppSettings } from "@/lib/settings";
 import { modules } from "@/modules/registry";
+import { useTodoAutoRunner } from "./useTodoAutoRunner";
 
 export default function App() {
   const [activeId, setActiveId] = useState(modules[0].id);
@@ -65,6 +66,8 @@ export default function App() {
     return saved === "light" ? "light" : "dark";
   });
   const firstThemeRun = useRef(true);
+
+  useTodoAutoRunner();
 
   useEffect(() => {
     document.documentElement.style.fontSize = `${settings.fontSize}px`;

@@ -242,6 +242,7 @@ export default function TodoView() {
           disabled={queue.running || pendingCount === 0}
           onClick={() => {
             localStorage.setItem(QUEUE_ACTIVE_KEY, "1");
+            localStorage.removeItem("opencode-todo.todo.autoPaused");
             void run(() => todoQueueStart());
           }}
         >
@@ -252,7 +253,10 @@ export default function TodoView() {
           variant="outline"
           size="sm"
           disabled={!queue.running || queue.paused}
-          onClick={() => void run(() => todoQueuePause())}
+          onClick={() => {
+            localStorage.setItem("opencode-todo.todo.autoPaused", "1");
+            void run(() => todoQueuePause());
+          }}
         >
           <PauseIcon data-icon="inline-start" />
           Pause

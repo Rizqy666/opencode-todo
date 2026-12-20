@@ -24,6 +24,7 @@ import { effectiveMcp, effectivePlugins, effectiveSkills } from "@/lib/advanced"
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatSession, SkillBundle, Workshop } from "@/lib/invoke";
 import { BackgroundProcessIndicator } from "./BackgroundProcessIndicator";
+import { TodoQueueIndicator } from "./TodoQueueIndicator";
 
 type ChatHeaderProps = {
   active: ChatSession;
@@ -94,6 +95,7 @@ export function ChatHeader({
           })()}
         </Badge>
       )}
+      <TodoQueueIndicator />
       {backgroundActivityCount > 0 && onOpenBackground && (
         <BackgroundProcessIndicator count={backgroundActivityCount} onOpen={onOpenBackground} />
       )}

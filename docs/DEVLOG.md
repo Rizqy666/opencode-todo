@@ -6,9 +6,15 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 
 - Perubahan kecil / bugfix minor: catat di sini. **Jangan bump versi** dan **jangan** tambah entri ke `CHANGELOG.md` / `src/data/changelog.ts`.
 - Saat rilis batch (fitur besar, fix kritikal, atau kumpulan perubahan yang layak dirilis): bump versi, tulis satu entri changelog yang rapi (user-facing, dikelompokkan Added / Changed / Fixed), lalu pindahkan ringkasan catatan yang sudah dirilis ke arsip di bawah.
-- Versi terakhir yang dirilis publik: **v0.8.0** (20 Des 2026).
+- Versi terakhir yang dirilis publik: **v0.9.0** (20 Des 2026).
 
-## Belum dirilis (setelah v0.8.0)
+## Belum dirilis (setelah v0.9.0)
+
+Belum ada.
+
+## v0.9.0 - 20 Des 2026
+
+### Catatan fitur utama (setelah v0.8.0)
 
 - Chat baru: pemilih **model** ditambahkan di toolbar composer (sebelum sesi dibuat); default model di Pengaturan `defaultModel` = `tokenharbor/deepseek-v4.1-flash:free`, diterapkan otomatis ke sesi baru (chat baru maupun lewat dialog ruang kerja) dan bisa diganti sebelum kirim.
 - Multi-model: pemilih **variant / reasoning effort** di picker model (chat baru & header chat, nilai `variants` dari `/api/model`); **fallback chain** (`fallbackModels`, dipisah koma) dipakai berurutan saat `chat_send` gagal karena limit/quota/HTTP 429/5xx/timeout; dialog **Bandingkan model** (2–3 model, prompt sama, jawaban berdampingan, polling status); kartu **Statistik model** di Pengaturan (sesi, token in/out/cache, biaya per model dari DB hop read-only).
@@ -24,7 +30,7 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 - **Tangkap layar + OCR** (PowerShell `System.Windows.Forms`/`Windows.Media.Ocr`) dan **input suara** (Windows Speech Recognition) di composer; hasil OCR/voice masuk ke teks/lampiran.
 - **Split view, tray & shortcut**: menu tray ditambah "Tambah todo cepat", "Buka chat", submenu **Sesi terbaru** (5 sesi terakhir dari DB hop); hotkey global Ctrl+Alt+T (todo cepat) dan Ctrl+Alt+Space (chat) via `user32 RegisterHotKey` (tanpa dependency baru).
 - **Auto-title** sesi generik ("New session"/"Chat baru"/"Lampiran") dari pesan user pertama; **preset izin tool** per ruang kerja (`WorkshopAdvanced.permissionPreset`: tanya / izin edit file otomatis / izin semua) dengan auto-reply permission di chat.
-- Sinkronisasi chat ↔ kanban tugas: runner todo kini emit `todo:changed` saat mengambil tugas (status langsung Berjalan), menautkan `session_id` lebih awal dari output streaming (tombol "Buka chat" langsung aktif), dan chat me-refresh daftar sesi/active saat event `todo:changed` atau window focus; "Jadikan todo" di chat langsung menyalakan antrean (`todoQueueStart` + `queueActive`) dan membuka sesi dari todo kini me-refresh daftar sesi.
+- Sinkronisasi chat ↔ kanban tugas: runner todo kini emit `todo:changed` saat mengambil tugas (status langsung Berjalan), menautkan `session_id` lebih awal dari output streaming (tombol "Buka chat" langsung aktif), dan chat me-refresh daftar sesi/active saat event `todo:changed` atau window focus; "Jadikan todo" di chat langsung menyalakan antrean (`todoQueueStart` + `queueActive`), `useTodoAutoRunner` di App otomatis menjalankan tugas pending selama user tidak menekan Pause (`opencode-todo.todo.autoPaused`), indikator `TodoQueueIndicator` tampil di header chat & empty state, dan membuka sesi dari todo kini me-refresh daftar sesi.
 - Indikator proses latar di chat: komponen `BackgroundProcessIndicator` (ikon terminal + titik pulse kuning + jumlah) muncul di header chat dan empty state selama ada shell/PTY berjalan di hop (poll `background_processes` tiap 2 detik), terpisah dari badge `running` sesi; klik membuka dialog Proses latar. Hitungan di menu ⋯ ikut menjumlahkan proses latar.
 - Hilangkan pemilih model ganda: picker model/effort sekarang hanya di toolbar composer (konsisten untuk chat baru & sesi aktif); header chat dirapikan (model + tombol memori dihapus, aksi ekspor markdown/JSON digabung ke satu menu unduh).
 - Redesign toolbar composer chat: model + variant/effort digabung jadi satu pill dropdown (`ModelSelect`, `side` bisa atas/bawah), agent & mode Kalem/Brutal dibuat pill lebih ringkas, indikator branch + konteks jadi teks mono kecil (persen + titik status), semua aksi sekunder (antrean, diff, proses latar, lanjutan, bandingkan model, prompt library, terminal, berkas, memori, hooks) dipindah ke satu menu "⋯" (`ChatMoreMenu`), dan tombol lampirkan/tangkapan layar/input suara digabung jadi satu menu lampiran (`ComposerTools`).

@@ -2,6 +2,19 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.9.0",
+    date: "20 Des 2026",
+    changes: [
+      "Model & routing: pemilih model di chat baru + default tokenharbor/deepseek-v4.1-flash:free, variant/effort, fallback chain otomatis, dialog Bandingkan model, dan kartu Statistik model di Pengaturan.",
+      "Panel Git baru (status, diff per file, stage/unstage, commit, restore) dan pencarian full-text isi pesan chat lintas sesi.",
+      "Alat workspace di chat: terminal, file explorer + editor, pratinjau artefak HTML/SVG/Markdown, memori workspace + auto-ringkas, prompt library, Jadikan todo, simpan .md, hooks workspace, split view.",
+      "Multimodal: tangkap layar + OCR dan input suara di composer; tray menu todo cepat/chat/sesi terbaru + hotkey global Ctrl+Alt+T dan Ctrl+Alt+Space; auto-title; preset izin tool per workspace.",
+      "Budget guard: per sesi auto-stop, budget harian menolak kirim + menjeda antrean todo, notifikasi.",
+      "Redesign toolbar composer (model+effort satu pill, aksi sekunder di menu ⋯, lampiran jadi satu menu) dan header lebih bersih; indikator proses latar amber (shell/PTY + sesi lain) di header/empty state.",
+      "Sinkronisasi chat ↔ kanban tugas: status Berjalan langsung, session_id live dari streaming, chat refresh saat event todo, dan Jadikan todo langsung menyalakan antrean.",
+    ],
+  },
+  {
     version: "0.8.0",
     date: "20 Des 2026",
     changes: [

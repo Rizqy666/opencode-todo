@@ -4,8 +4,8 @@ Terakhir diperbarui: 20 Des 2026
 
 ## Versi
 
-- Versi lokal & rilis publik terakhir: **v0.8.0** (20 Des 2026).
-- Catatan perubahan kecil setelah rilis dicatat di `docs/DEVLOG.md`; `CHANGELOG.md` + `src/data/changelog.ts` memuat entri rilis v0.8.0.
+- Versi lokal & rilis publik terakhir: **v0.9.0** (20 Des 2026).
+- Catatan perubahan kecil setelah rilis dicatat di `docs/DEVLOG.md`; `CHANGELOG.md` + `src/data/changelog.ts` memuat entri rilis v0.9.0.
 
 ## Modul yang sudah ada
 

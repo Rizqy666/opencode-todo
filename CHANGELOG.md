@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.9.0 - 20 Des 2026
+
+### Added
+
+- **Model & routing**: pemilih model di chat baru + default `tokenharbor/deepseek-v4.1-flash:free`, pemilih variant/effort, fallback chain otomatis saat model kena limit/error, dialog **Bandingkan model** (2–3 model berdampingan), dan kartu **Statistik model** di Pengaturan.
+- **Panel Git** baru: status working tree per ruang kerja, diff per file (staged/working), stage/unstage, commit, dan restore file ke HEAD dengan konfirmasi.
+- **Pencarian full-text chat**: cari isi pesan user/assistant lintas sesi dari DB hop, hasil tampil di sidebar dan klik membuka sesi.
+- **Alat workspace di chat**: terminal (program langsung tanpa shell), file explorer + editor teks, pratinjau artefak HTML/SVG/Markdown, memori workspace (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.opencode/memory.md`) + auto-ringkas, prompt library, tombol **Jadikan todo**, simpan chat `.md`, hooks workspace (turn end/manual), split view dua sesi.
+- **Multimodal**: tangkap layar + OCR (Windows OCR) dan input suara (Windows Speech Recognition) langsung dari composer.
+- **Budget guard**: budget per sesi menghentikan sesi otomatis, budget harian menolak kirim chat + menjeda antrean todo, notifikasi saat terlampaui.
+- **Tray & shortcut**: menu tray Tambah todo cepat / Buka chat / Sesi terbaru; hotkey global `Ctrl+Alt+T` (todo cepat) dan `Ctrl+Alt+Space` (chat); auto-title sesi generik; preset izin tool per ruang kerja (tanya / izin edit / izin semua).
+
+### Changed
+
+- **Toolbar composer chat di-redesign**: model + effort jadi satu pill dropdown, agent & mode Kalem/Brutal jadi pill ringkas, branch + konteks jadi teks mono kecil, semua aksi sekunder (antrean, diff, proses latar, lanjutan, bandingkan model, prompt library, terminal, berkas, memori, hooks) masuk satu menu **⋯**, dan lampirkan/tangkapan layar/input suara digabung jadi satu menu lampiran.
+- **Header chat dirapikan**: pemilih model ganda dihapus (hanya di composer), aksi ekspor Markdown/JSON digabung ke satu menu unduh.
+- **Indikator proses latar** amber (`● latar N`) muncul di header chat dan empty state selama ada shell/PTY hop atau sesi lain yang berjalan di belakang, terpisah dari badge `running`; klik membuka dialog Proses latar.
+- **Sinkronisasi chat ↔ kanban tugas**: tugas pending otomatis dijalankan (kecuali user menekan Pause), runner emit status Berjalan saat mengambil tugas, `session_id` ditautkan dari output streaming sehingga tombol "Buka chat" aktif lebih awal, chat refresh daftar sesi saat event todo/window focus, "Jadikan todo" langsung menyalakan antrean, dan indikator antrean/tugas berjalan tampil di header chat + empty state.
+
+### Fixed
+
+- Fix pemilih model dobel di header dan composer.
+- Fix todo tetap "Menunggu" sampai selesai dan "Jadikan todo" tidak men-trigger antrean.
+- Fix "Buka chat" dari todo membuka sesi yang belum masuk daftar chat.
+
 ## v0.8.0 - 20 Des 2026
 
 ### Added
