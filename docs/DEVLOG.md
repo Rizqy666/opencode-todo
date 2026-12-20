@@ -15,6 +15,8 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 ## v0.9.1 - 20 Des 2026
 
 - Auto-ringkas konteks: setting `autoCompactPercent` (default 70, 0 = nonaktif) + helper `autoCompact.ts` dan tesnya; `useChatLiveEffects` memanggil `chatCompact` otomatis saat sesi aktif idle dan konteks melewati ambang, jeda minimal 10 poin per sesi; input di Pengaturan → Perilaku.
+- Rotasi key: modul Rust `pool/auto_rotate.rs` (`pool_auto_rotate`, `pool_set_auto_rotate`) baca/ubah tugas terjadwal `opencode-hop-guard` via `schtasks` arg array + timeout; saklar rotasi otomatis & tombol Rotasi manual di `RotationCard`; menu chat `RotasiKeyDialog` + `useRotateKey` (konfirmasi, `poolForceRotate`).
+- Indikator chat: `contextFormat.ts` (format token `292.7K/1M 29%`) dipakai `ChatToolbar`; `backgroundTools.ts` mengklasifikasi tool berjalan (script/shell) dan pill latar menampilkan `↓ N script · N shell · N sesi`; `lastAssistantSummary` dipindah ke `chatUtils.ts`.
 - Responsive fixes layar kecil: scroll horizontal chat dihilangkan (TraceDescription kini shrink/truncate, Composer/textarea min-w-0), PageHeader action wrap & boleh shrink (fix halaman Tugas & Log), App shell padding p-3 di mobile + overflow-x-hidden + judul modul truncate, DefaultPicker min-w-0/input flex-1, tabel Statistik model sembunyikan kolom token/cache di mobile, dan Split view/pane artefak di layar <lg tampil penuh (panel utama disembunyikan, tutup pane untuk kembali); lebar modal sesi dibatasi 88vw; dialog Berkas workspace stack vertikal (daftar file di atas, editor di bawah) dan form Hooks wrap di mobile.
 
 ## v0.9.0 - 20 Des 2026

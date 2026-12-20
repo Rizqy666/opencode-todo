@@ -6,6 +6,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "20 Des 2026",
     changes: [
       "Auto-ringkas konteks: pengaturan Auto-ringkas konteks (%) default 70 (0 = nonaktif) — sesi aktif dipadatkan otomatis saat konteks melewati ambang ketika idle, tidak diulang sebelum naik 10 poin, plus notifikasi.",
+      "Rotasi key: saklar Rotasi otomatis (guard) di kartu Rotasi key (tugas terjadwal opencode-hop-guard), tombol Rotasi manual di Pool, dan menu chat ⋯ → Akun → Rotasi key sekarang dengan konfirmasi.",
+      "Indikator chat: pill proses latar menampilkan rincian ↓ N script · N shell · N sesi (termasuk tool execute/shell berjalan) dan konteks tampil sebagai terpakai/limit persen (mis. 292.7K/1M 29%).",
       "Fix layout layar kecil: scroll horizontal chat hilang, header/aksi wrap di Tugas & Log, padding mobile, statistik model tanpa kolom token di mobile, split view/artefak penuh di layar <lg, modal sesi 88vw, dialog Berkas workspace & form Hooks rapi di mobile.",
     ],
   },

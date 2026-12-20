@@ -5,6 +5,8 @@
 ### Added
 
 - **Auto-ringkas konteks**: pengaturan baru **Auto-ringkas konteks (%)** (default 70, 0 = nonaktif). Saat pemakaian konteks sesi aktif melewati ambang, sesi dipadatkan otomatis ketika tidak ada balasan berjalan (tidak diulang sebelum naik 10 poin lagi) + notifikasi. Mencegah sesi besar menghabiskan free allowance satu akun dalam sekali kirim.
+- **Rotasi key otomatis & manual**: kartu Rotasi key di Pool kini punya saklar **Rotasi otomatis (guard)** untuk mengaktifkan/menonaktifkan tugas terjadwal `opencode-hop-guard` (cek tiap 2 menit) plus tombol **Rotasi manual**; di chat, menu **⋯ → Akun → Rotasi key sekarang** tersedia untuk rotate cepat saat kena limit (dengan konfirmasi).
+- **Indikator chat**: pill proses latar menampilkan rincian `↓ N script · N shell · N sesi` (termasuk tool `execute`/shell yang sedang berjalan), dan pemakaian konteks ditampilkan sebagai `292.7K/1M 29%`.
 
 ### Fixed
 

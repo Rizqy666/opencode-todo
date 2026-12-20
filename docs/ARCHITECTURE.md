@@ -20,7 +20,7 @@
 | Modul | Backend | Fungsi |
 | --- | --- | --- |
 | overview | core + chat/todo/farm/service | Dashboard status, token, biaya, aktivitas 7 hari |
-| chat | modules/chat | Sesi, SSE, pesan + pagination, inbox, permission (+ preset izin per workspace), model + variant + fallback chain + banding model, statistik model, fork, undo, compaction, trash, lampiran, antrean, mode Kalem/Brutal (injeksi instruksi + skill red-team), draft tersimpan per sesi, pencarian full-text pesan, pratinjau artefak, split view, prompt library, jadikan todo, simpan .md, tangkap layar + OCR, input suara, auto-title, memori workspace, hooks workspace, auto-ringkas konteks (compaction otomatis saat ambang terlewati) |
+| chat | modules/chat | Sesi, SSE, pesan + pagination, inbox, permission (+ preset izin per workspace), model + variant + fallback chain + banding model, statistik model, fork, undo, compaction, trash, lampiran, antrean, mode Kalem/Brutal (injeksi instruksi + skill red-team), draft tersimpan per sesi, pencarian full-text pesan, pratinjau artefak, split view, prompt library, jadikan todo, simpan .md, tangkap layar + OCR, input suara, auto-title, memori workspace, hooks workspace, auto-ringkas konteks (compaction otomatis saat ambang terlewati), indikator latar rinci (script/shell/sesi), konteks format terpakai/limit + persen |
 | search | modules/search | Cari isi pesan lintas sesi (DB hop read-only), statistik biaya/token per model, biaya harian |
 | git | modules/git | Status/diff/stage/unstage/commit/restore per ruang kerja (arg array, path relatif aman) |
 | files | modules/files | File explorer + baca/tulis teks di dalam workspace (atomic write, batas ukuran) |
@@ -29,7 +29,7 @@
 | hooks | modules/hooks | Hook per workspace (`turn_end` / manual) di setting `workspace_hooks` |
 | capture | modules/capture | Tangkap layar, OCR (Windows.Media.Ocr), input suara (System.Speech) |
 | todo | modules/todo | Kanban per workspace, runner hop CLI berurutan, progress event, timeout dari Pengaturan |
-| monitor | gabungan pool + farm + service | Layanan hop, pool akun (+ rotasi key / force rotate), farm runner |
+| monitor | gabungan pool + farm + service | Layanan hop, pool akun (+ rotasi key otomatis via tugas terjadwal guard, rotasi manual), farm runner |
 | extensions | modules/extensions | Skill on/off, MCP connect/add, plugin toggle, agent & command markdown on/off, katalog skills.sh + audit, paket skill (bawaan + custom, termasuk Red Team) |
 | logs | modules/logs | Tail log hop/farm/app (redacted), parsing level/pesan, salin + ekspor file |
 | settings | frontend + settings SQLite | Preferensi UI, default ruang kerja (mode default, paket), timeout tugas |
