@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatSession, Workshop } from "@/lib/invoke";
-import { useAppSettings } from "@/lib/settings";
+import { setSetting, useAppSettings } from "@/lib/settings";
 import { ChatDialogs } from "./ChatDialogs";
 import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatHeader } from "./ChatHeader";
@@ -154,6 +154,8 @@ export default function ChatView() {
             agents={state.agents}
             currentAgent={currentAgent}
             currentMode={currentMode}
+            models={state.models}
+            model={settings.defaultModel}
             backgroundCount={backgroundCount}
             onSend={sendActions.send}
             onStop={() => void sendActions.stop()}
@@ -163,6 +165,7 @@ export default function ChatView() {
             onOpenBackground={() => state.setBackgroundOpen(true)}
             onModeChange={handleModeChange}
             onAgentChange={(next) => void sendActions.changeAgent(next)}
+            onModelChange={(next) => setSetting("defaultModel", next)}
           />
         )}
 

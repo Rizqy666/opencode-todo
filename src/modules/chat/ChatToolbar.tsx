@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { AgentModeSwitch } from "@/components/AgentModeSwitch";
 import type { AgentMode } from "@/lib/agent-mode";
-import type { ChatAgent, ContextUsage } from "@/lib/invoke";
+import type { ChatAgent, ContextUsage, ModelOption } from "@/lib/invoke";
 import { formatTokens } from "./format";
 
 type ChatToolbarProps = {
@@ -32,6 +32,9 @@ type ChatToolbarProps = {
   onOpenBackground: () => void;
   mode?: AgentMode;
   onModeChange?: (mode: AgentMode) => void;
+  models?: ModelOption[];
+  model?: string;
+  onModelChange?: (value: string) => void;
 };
 
 export function ChatToolbar({
@@ -51,6 +54,9 @@ export function ChatToolbar({
   onOpenBackground,
   mode,
   onModeChange,
+  models,
+  model,
+  onModelChange,
 }: ChatToolbarProps) {
   const percent =
     usage && usage.limit > 0 ? Math.round((usage.estimatedTotal / usage.limit) * 100) : 0;
@@ -70,6 +76,38 @@ export function ChatToolbar({
             </span>
           )}
         </Badge>
+      )}
+
+      {models && models.length > 0 && model && onModelChange && (
+        <Select
+          value={model}
+          onValueChange={(next) => typeof next === "string" && onModelChange(next)}
+        >
+          <SelectTrigger size="sm" className="h-7 max-w-56 font-mono text-[11px]" title={model}>
+            <SelectValue placeholder="Pilih model" />
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false} sideOffset={4} className="max-h-72 overscroll-contain">
+            <SelectGroup>
+              {models.map((item) => {
+                const value = `${item.providerId}/${item.modelId}`;
+                return (
+                  <SelectItem key={value} value={value} title={value}>
+                    <span className="marquee-on-hover max-w-44">
+                      <span>{value}</span>
+                    </span>
+                  </SelectItem>
+                );
+              })}
+              {!models.some((item) => `${item.providerId}/${item.modelId}` === model) && (
+                <SelectItem value={model} title={model}>
+                  <span className="marquee-on-hover max-w-44">
+                    <span>{model}</span>
+                  </span>
+                </SelectItem>
+              )}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       )}
 
       <Select

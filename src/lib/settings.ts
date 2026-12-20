@@ -25,6 +25,7 @@ export type AppSettings = {
   defaultBundles: string[];
   activeDevPreset: string;
   defaultMode: "calm" | "redteam";
+  defaultModel: string;
   todoTimeoutMinutes: number;
   language: "id" | "en";
 };
@@ -51,6 +52,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultBundles: [],
   activeDevPreset: "",
   defaultMode: "calm",
+  defaultModel: "tokenharbor/deepseek-v4.1-flash:free",
   todoTimeoutMinutes: 30,
   language: "id",
 };

@@ -10,7 +10,7 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 
 ## Belum dirilis (setelah v0.8.0)
 
-Belum ada.
+- Chat baru: pemilih **model** ditambahkan di toolbar composer (sebelum sesi dibuat); default model di Pengaturan `defaultModel` = `tokenharbor/deepseek-v4.1-flash:free`, diterapkan otomatis ke sesi baru (chat baru maupun lewat dialog ruang kerja) dan bisa diganti sebelum kirim.
 
 ## v0.8.0 - 20 Des 2026
 

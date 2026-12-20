@@ -89,6 +89,20 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
     setError(null);
   };
 
+  const applyDefaultModel = async (sessionId: string): Promise<string | null> => {
+    const value = settings.defaultModel.trim();
+    const slash = value.indexOf("/");
+    if (slash <= 0 || slash === value.length - 1) return null;
+    const providerId = value.slice(0, slash);
+    const modelId = value.slice(slash + 1);
+    try {
+      await chatSetModel(sessionId, providerId, modelId);
+      return value;
+    } catch {
+      return null;
+    }
+  };
+
   const changeAgent = async (next: string) => {
     setAgent(next);
     if (!activeId) return;
@@ -122,7 +136,9 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
           localStorage.setItem(sessionModeKey(created.id), pendingNewMode);
           localStorage.removeItem(NEW_SESSION_MODE_KEY);
         }
-        setSessions((prev) => [created, ...prev]);
+        const model = await applyDefaultModel(created.id);
+        const nextSession = model ? { ...created, model } : created;
+        setSessions((prev) => [nextSession, ...prev]);
         setActiveId(created.id);
         setMessagesLoading(true);
       }
@@ -262,7 +278,9 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
 
   const create = async (title: string | null, directory: string | null, agentId: string | null) => {
     const session = await chatCreateSession(title, directory, agentId);
-    setSessions((prev) => [session, ...prev]);
+    const model = await applyDefaultModel(session.id);
+    const nextSession = model ? { ...session, model } : session;
+    setSessions((prev) => [nextSession, ...prev]);
     setActiveId(session.id);
     localStorage.setItem(LAST_SESSION_KEY, session.id);
     setMessages([]);
