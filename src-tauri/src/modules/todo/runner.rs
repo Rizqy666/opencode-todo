@@ -95,6 +95,12 @@ async fn run_queue(app: AppHandle) {
             reset_to_pending(&app, &todo.id);
             break;
         }
+        if let Some(spent) = crate::core::cost::budget_exceeded(&app) {
+            reset_to_pending(&app, &todo.id);
+            pause(&app);
+            let _ = app.emit("todo:budget", spent);
+            break;
+        }
         run_one(&app, todo).await;
         let _ = app.emit("todo:changed", ());
     }

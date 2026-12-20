@@ -6,9 +6,9 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{IsMenuItem, Menu, MenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{Manager, WindowEvent};
+use tauri::{Emitter, Manager, WindowEvent};
 
 use crate::core::state::AppState;
 use crate::modules::todo::runner::QueueControl;
@@ -37,6 +37,14 @@ fn claim_instance_or_signal_existing() -> Option<TcpListener> {
                 TcpListener::bind(INSTANCE_ADDR).ok()
             }
         }
+    }
+}
+
+fn show_main(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
     }
 }
 
@@ -80,23 +88,71 @@ pub fn run() {
             });
             core::stream::start(app.handle().clone());
 
-            let show_item = MenuItem::with_id(app, "show", "Show", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
             if let Some(icon) = app.default_window_icon().cloned() {
+                let quick_item =
+                    MenuItem::with_id(app, "quick-todo", "Tambah todo cepat", true, None::<&str>)?;
+                let chat_item =
+                    MenuItem::with_id(app, "open-chat", "Buka chat", true, None::<&str>)?;
+                let show_item = MenuItem::with_id(app, "show", "Tampilkan", true, None::<&str>)?;
+                let quit_item = MenuItem::with_id(app, "quit", "Keluar", true, None::<&str>)?;
+                let recent = core::recent::recent_sessions(app.handle());
+                let mut recent_items: Vec<MenuItem<tauri::Wry>> = Vec::new();
+                for (id, title) in recent {
+                    let label: String = title.chars().take(40).collect();
+                    recent_items.push(MenuItem::with_id(
+                        app,
+                        format!("session:{id}"),
+                        label,
+                        true,
+                        None::<&str>,
+                    )?);
+                }
+                let recent_refs: Vec<&dyn IsMenuItem<tauri::Wry>> = recent_items
+                    .iter()
+                    .map(|item| item as &dyn IsMenuItem<tauri::Wry>)
+                    .collect();
+                let recent_menu = if recent_refs.is_empty() {
+                    None
+                } else {
+                    Some(Submenu::with_items(
+                        app,
+                        "Sesi terbaru",
+                        true,
+                        &recent_refs,
+                    )?)
+                };
+                let mut menu_items: Vec<&dyn IsMenuItem<tauri::Wry>> =
+                    vec![&quick_item, &chat_item, &show_item, &quit_item];
+                if let Some(submenu) = recent_menu.as_ref() {
+                    menu_items.insert(2, submenu);
+                }
+                let menu = Menu::with_items(app, &menu_items)?;
                 TrayIconBuilder::new()
                     .icon(icon)
                     .tooltip("opencode-todo")
                     .menu(&menu)
-                    .on_menu_event(|app, event| match event.id.as_ref() {
-                        "show" => {
-                            if let Some(window) = app.get_webview_window("main") {
-                                let _ = window.show();
-                                let _ = window.set_focus();
+                    .on_menu_event(|app, event| {
+                        let id = event.id.as_ref();
+                        match id {
+                            "show" => show_main(app),
+                            "quit" => app.exit(0),
+                            "quick-todo" => {
+                                show_main(app);
+                                let _ = app.emit("tray:quick-todo", ());
                             }
+                            "open-chat" => {
+                                show_main(app);
+                                let _ = app.emit("tray:open-chat", ());
+                            }
+                            other if other.starts_with("session:") => {
+                                show_main(app);
+                                let _ = app.emit(
+                                    "tray:open-session",
+                                    other["session:".len()..].to_string(),
+                                );
+                            }
+                            _ => {}
                         }
-                        "quit" => app.exit(0),
-                        _ => {}
                     })
                     .on_tray_icon_event(|tray, event| {
                         if let TrayIconEvent::Click {
@@ -113,6 +169,8 @@ pub fn run() {
                     })
                     .build(app)?;
             }
+            #[cfg(target_os = "windows")]
+            core::hotkeys::spawn(app.handle().clone());
             if let Some(window) = app.get_webview_window("main") {
                 let handle = window.clone();
                 window.on_window_event(move |event| {
@@ -219,7 +277,31 @@ pub fn run() {
             modules::todo::commands::todo_retry,
             modules::todo::commands::todo_queue_start,
             modules::todo::commands::todo_queue_pause,
-            modules::todo::commands::todo_queue_status
+            modules::todo::commands::todo_queue_status,
+            modules::git::commands::git_status,
+            modules::git::commands::git_diff,
+            modules::git::commands::git_stage,
+            modules::git::commands::git_unstage,
+            modules::git::commands::git_commit,
+            modules::git::commands::git_restore,
+            modules::files::commands::files_list,
+            modules::files::commands::files_read,
+            modules::files::commands::files_write,
+            modules::terminal::commands::workspace_exec,
+            modules::search::commands::chat_search_messages,
+            modules::search::commands::chat_model_stats,
+            modules::search::commands::chat_daily_cost,
+            modules::prompts::commands::prompts_list,
+            modules::prompts::commands::prompts_add,
+            modules::prompts::commands::prompts_delete,
+            modules::hooks::commands::hooks_list,
+            modules::hooks::commands::hooks_save,
+            modules::memory::commands::memory_docs,
+            modules::memory::commands::memory_save,
+            modules::memory::commands::memory_append,
+            modules::capture::commands::capture_screen,
+            modules::capture::commands::capture_voice,
+            modules::capture::commands::ocr_image
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -12,13 +12,11 @@ import {
   isTauri,
 } from "@/lib/invoke";
 import { notify } from "@/lib/notify";
-import type { AppSettings } from "@/lib/settings";
 import { mergeLatest } from "./chatUtils";
 import type { ChatState } from "./useChatState";
 
 export function useChatLiveEffects(
   state: ChatState,
-  settings: AppSettings,
   chatRootRef: RefObject<HTMLDivElement | null>,
 ) {
   const warnedContext = useRef<Set<string>>(new Set());
@@ -33,7 +31,6 @@ export function useChatLiveEffects(
     setInbox,
     setPermissions,
     setForms,
-    sessions,
   } = state;
 
   useEffect(() => {
@@ -108,19 +105,6 @@ export function useChatLiveEffects(
     setSessions,
     setUsage,
   ]);
-
-  useEffect(() => {
-    if (!activeId || settings.budgetUsd <= 0) return;
-    const cost = sessions.find((session) => session.id === activeId)?.cost ?? 0;
-    if (cost <= settings.budgetUsd) return;
-    const key = `${activeId}:budget`;
-    if (warnedContext.current.has(key)) return;
-    warnedContext.current.add(key);
-    void notify(
-      "Budget sesi terlampaui",
-      `Biaya sesi $ ${cost.toFixed(4)} > $ ${settings.budgetUsd}`,
-    );
-  }, [activeId, sessions, settings.budgetUsd]);
 
   useEffect(() => {
     if (!activeId || !state.usage || state.usage.limit <= 0) return;

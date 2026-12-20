@@ -16,6 +16,8 @@ pub struct WorkshopAdvanced {
     #[serde(default)]
     pub mode: Option<String>,
     pub memory_projects: Vec<String>,
+    #[serde(default)]
+    pub permission_preset: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -52,12 +54,17 @@ fn normalize_advanced(input: Option<WorkshopAdvanced>) -> Option<WorkshopAdvance
         .mode
         .map(|raw| raw.trim().to_string())
         .filter(|raw| raw == "redteam");
+    let permission_preset = value
+        .permission_preset
+        .map(|raw| raw.trim().to_string())
+        .filter(|raw| raw == "allow_edits" || raw == "allow_all");
     if mcp.is_empty()
         && skills.is_empty()
         && plugins.is_empty()
         && bundles.is_empty()
         && memory_projects.is_empty()
         && mode.is_none()
+        && permission_preset.is_none()
     {
         None
     } else {
@@ -68,6 +75,7 @@ fn normalize_advanced(input: Option<WorkshopAdvanced>) -> Option<WorkshopAdvance
             bundles,
             mode,
             memory_projects,
+            permission_preset,
         })
     }
 }
@@ -226,6 +234,7 @@ mod tests {
         conn.execute_batch(SCHEMA_V1).unwrap();
         let dir = std::env::temp_dir().to_string_lossy().to_string();
         let advanced = WorkshopAdvanced {
+            permission_preset: None,
             mcp: vec![" mcp-a ".to_string(), "mcp-a".to_string(), "".to_string()],
             skills: vec!["skill-x".to_string()],
             plugins: vec![],

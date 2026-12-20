@@ -13,6 +13,7 @@ import {
   chatMessages,
   chatModels,
   chatPermissions,
+  chatSearchMessages,
   extensionsBundles,
   isTauri,
   workshopList,
@@ -39,6 +40,7 @@ export function useChatDataEffects(
     setWorkshops,
     setBundles,
     setModels,
+    setMessageHits,
     setLoadingSessions,
     setRecentSessionId,
     setError,
@@ -103,6 +105,29 @@ export function useChatDataEffects(
     }, 250);
     return () => window.clearTimeout(timer);
   }, [search, setError, setLoadingSessions, setRecentSessionId, setSessions]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    const query = search.trim();
+    if (query.length < 2) {
+      setMessageHits([]);
+      return;
+    }
+    let stopped = false;
+    const timer = window.setTimeout(() => {
+      chatSearchMessages(query, 20)
+        .then((hits) => {
+          if (!stopped) setMessageHits(hits);
+        })
+        .catch(() => {
+          if (!stopped) setMessageHits([]);
+        });
+    }, 300);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [search, setMessageHits]);
 
   useEffect(() => {
     if (!isTauri() || !activeId) return;

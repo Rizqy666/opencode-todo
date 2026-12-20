@@ -2,6 +2,7 @@ import { lazy, type ComponentType } from "react";
 import {
   Activity,
   CalendarClock,
+  GitBranch,
   LayoutDashboard,
   ListTodo,
   MessageSquare,
@@ -19,6 +20,7 @@ const CronView = lazy(() => import("./cron/view"));
 const ExtensionsView = lazy(() => import("./extensions/view"));
 const SettingsView = lazy(() => import("./settings/view"));
 const LogsView = lazy(() => import("./logs/view"));
+const GitView = lazy(() => import("./git/view"));
 
 export type ModuleManifest = {
   id: string;
@@ -35,6 +37,7 @@ export const modules: ModuleManifest[] = [
   { id: "monitor", label: "Pemantauan", group: "Pemantauan", icon: Activity, view: MonitorView },
   { id: "cron", label: "Jadwal & Cron", group: "Pemantauan", icon: CalendarClock, view: CronView },
   { id: "extensions", label: "Ekstensi", group: "Sistem", icon: Puzzle, view: ExtensionsView },
+  { id: "git", label: "Git", group: "Sistem", icon: GitBranch, view: GitView },
   { id: "logs", label: "Log", group: "Sistem", icon: ScrollText, view: LogsView },
   { id: "settings", label: "Pengaturan", group: "Sistem", icon: SettingsIcon, view: SettingsView },
 ];

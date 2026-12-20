@@ -10,6 +10,8 @@ import {
   chatPermissionReply,
   chatReorderInbox,
   chatSetInboxDelivery,
+  logsExport,
+  todoAdd,
   type FormInfo,
   type PermissionRequest,
 } from "@/lib/invoke";
@@ -98,6 +100,66 @@ export function useChatMiscActions(state: ChatState, selectSession: (id: string)
     }
   };
 
+  const exportMarkdownFile = async () => {
+    const active = sessions.find((session) => session.id === activeId) ?? null;
+    if (!active) return;
+    try {
+      const markdown = buildChatMarkdown(messages, active.title);
+      const path = await logsExport(`chat-${active.id}.md`, markdown);
+      toast.add({
+        title: "Chat disimpan ke file",
+        description: path,
+        type: "success",
+      });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal menyimpan .md", description: String(err), type: "error" });
+    }
+  };
+
+  const saveAsTodo = async () => {
+    const active = sessions.find((session) => session.id === activeId) ?? null;
+    if (!active?.directory) {
+      toast.add({
+        title: "Sesi tanpa folder workspace",
+        description: "Buat sesi dengan folder dulu agar jawaban bisa dijadikan todo.",
+        type: "error",
+      });
+      return;
+    }
+    let text = "";
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const message = messages[i];
+      if (message.role !== "assistant") continue;
+      const body = (message.parts ?? [])
+        .filter((part) => part.kind === "text" && part.text)
+        .map((part) => part.text)
+        .join("\n")
+        .trim();
+      if (body) {
+        text = body;
+        break;
+      }
+    }
+    if (!text) {
+      toast.add({ title: "Belum ada jawaban assistant", type: "error" });
+      return;
+    }
+    try {
+      const title = text.split("\n").map((line) => line.trim()).find(Boolean)?.slice(0, 80) ?? "Todo dari chat";
+      await todoAdd({
+        title,
+        prompt: text.slice(0, 20000),
+        projectDir: active.directory,
+        model: active.model,
+        agent: active.agent,
+        priority: 1,
+      });
+      toast.add({ title: "Dijadikan todo", description: title, type: "success" });
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal menambah todo", description: String(err), type: "error" });
+    }
+  };
+
   const cancelInboxItem = async (inboxId: string) => {
     if (!activeId) return;
     try {
@@ -166,6 +228,8 @@ export function useChatMiscActions(state: ChatState, selectSession: (id: string)
     submitForm,
     forkSession,
     exportChat,
+    exportMarkdownFile,
+    saveAsTodo,
     cancelInboxItem,
     sendNow,
     moveQueue,

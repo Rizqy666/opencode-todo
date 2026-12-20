@@ -405,11 +405,13 @@ pub async fn app_update_install(app: AppHandle) -> Result<UpdateInstall, AppErro
     })
 }
 
-const RENDERER_SETTING_KEYS: [&str; 4] = [
+const RENDERER_SETTING_KEYS: [&str; 6] = [
     "ui_settings",
     "theme",
     "todo.timeoutMinutes",
     "todo.autoRun",
+    "budget.dailyUsd",
+    "workspace_hooks",
 ];
 
 fn renderer_setting_allowed(key: &str) -> bool {

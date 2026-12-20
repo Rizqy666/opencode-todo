@@ -13,7 +13,9 @@ import {
 import { AgentModeSwitch } from "@/components/AgentModeSwitch";
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatAgent, ContextUsage, ModelOption } from "@/lib/invoke";
+import { ChatToolsMenu } from "./ChatToolsMenu";
 import { formatTokens } from "./format";
+import { ModelSelect } from "./ModelSelect";
 
 type ChatToolbarProps = {
   agents: ChatAgent[];
@@ -35,6 +37,15 @@ type ChatToolbarProps = {
   models?: ModelOption[];
   model?: string;
   onModelChange?: (value: string) => void;
+  variants?: string[];
+  variant?: string;
+  onVariantChange?: (value: string) => void;
+  onOpenCompare?: () => void;
+  onOpenPrompts?: () => void;
+  onOpenTerminal?: () => void;
+  onOpenFiles?: () => void;
+  onOpenMemory?: () => void;
+  onOpenHooks?: () => void;
 };
 
 export function ChatToolbar({
@@ -57,6 +68,15 @@ export function ChatToolbar({
   models,
   model,
   onModelChange,
+  variants,
+  variant,
+  onVariantChange,
+  onOpenCompare,
+  onOpenPrompts,
+  onOpenTerminal,
+  onOpenFiles,
+  onOpenMemory,
+  onOpenHooks,
 }: ChatToolbarProps) {
   const percent =
     usage && usage.limit > 0 ? Math.round((usage.estimatedTotal / usage.limit) * 100) : 0;
@@ -78,36 +98,15 @@ export function ChatToolbar({
         </Badge>
       )}
 
-      {models && models.length > 0 && model && onModelChange && (
-        <Select
-          value={model}
-          onValueChange={(next) => typeof next === "string" && onModelChange(next)}
-        >
-          <SelectTrigger size="sm" className="h-7 max-w-56 font-mono text-[11px]" title={model}>
-            <SelectValue placeholder="Pilih model" />
-          </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false} sideOffset={4} className="max-h-72 overscroll-contain">
-            <SelectGroup>
-              {models.map((item) => {
-                const value = `${item.providerId}/${item.modelId}`;
-                return (
-                  <SelectItem key={value} value={value} title={value}>
-                    <span className="marquee-on-hover max-w-44">
-                      <span>{value}</span>
-                    </span>
-                  </SelectItem>
-                );
-              })}
-              {!models.some((item) => `${item.providerId}/${item.modelId}` === model) && (
-                <SelectItem value={model} title={model}>
-                  <span className="marquee-on-hover max-w-44">
-                    <span>{model}</span>
-                  </span>
-                </SelectItem>
-              )}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+      {models && models.length > 0 && onModelChange && (
+        <ModelSelect
+          models={models}
+          model={model ?? ""}
+          onModelChange={onModelChange}
+          variants={variants}
+          variant={variant}
+          onVariantChange={onVariantChange}
+        />
       )}
 
       <Select
@@ -196,6 +195,14 @@ export function ChatToolbar({
             <GitBranchIcon />
           </Button>
         )}
+        <ChatToolsMenu
+          onOpenCompare={onOpenCompare}
+          onOpenPrompts={onOpenPrompts}
+          onOpenTerminal={onOpenTerminal}
+          onOpenFiles={onOpenFiles}
+          onOpenMemory={onOpenMemory}
+          onOpenHooks={onOpenHooks}
+        />
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+use std::fs;
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -5,6 +6,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::core::error::AppError;
+use crate::core::safe_path::{atomic_write, resolve_existing, resolve_for_write};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,6 +14,28 @@ pub struct MemoryProject {
     pub name: String,
     pub root_path: String,
     pub branch: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryDoc {
+    pub name: String,
+    pub path: String,
+    pub exists: bool,
+    pub content: String,
+    pub size: u64,
+}
+
+const MAX_MEMORY_BYTES: usize = 400 * 1024;
+
+fn known_doc(name: &str) -> Option<&'static str> {
+    match name {
+        "AGENTS.md" => Some("AGENTS.md"),
+        "CLAUDE.md" => Some("CLAUDE.md"),
+        "GEMINI.md" => Some("GEMINI.md"),
+        "memory" | ".opencode/memory.md" => Some(".opencode/memory.md"),
+        _ => None,
+    }
 }
 
 fn executable() -> String {
@@ -92,6 +116,74 @@ pub async fn list_projects() -> Result<Vec<MemoryProject>, AppError> {
     Ok(parse_projects(&text))
 }
 
+pub fn read_docs(directory: &str) -> Result<Vec<MemoryDoc>, AppError> {
+    let names = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".opencode/memory.md"];
+    let mut docs = Vec::new();
+    for name in names {
+        let content = resolve_existing(directory, name)
+            .ok()
+            .filter(|path| path.is_file())
+            .and_then(|path| {
+                let size = fs::metadata(&path).ok()?.len();
+                if size > MAX_MEMORY_BYTES as u64 {
+                    return Some((String::new(), size));
+                }
+                fs::read(&path)
+                    .ok()
+                    .map(|bytes| (String::from_utf8_lossy(&bytes).to_string(), size))
+            });
+        let (content, size) = content.unwrap_or((String::new(), 0));
+        docs.push(MemoryDoc {
+            name: name.to_string(),
+            path: name.to_string(),
+            exists: resolve_existing(directory, name).is_ok(),
+            content,
+            size,
+        });
+    }
+    Ok(docs)
+}
+
+pub fn save_doc(directory: &str, name: &str, content: &str) -> Result<String, AppError> {
+    let target = known_doc(name)
+        .ok_or_else(|| AppError::Invalid("nama dokumen memori tidak dikenal".to_string()))?;
+    if content.len() > MAX_MEMORY_BYTES {
+        return Err(AppError::Invalid("isi memori terlalu besar".to_string()));
+    }
+    let path = resolve_for_write(directory, target)?;
+    atomic_write(&path, content.as_bytes())?;
+    Ok(target.to_string())
+}
+
+pub fn append_doc(directory: &str, name: &str, entry: &str) -> Result<String, AppError> {
+    let target = known_doc(name)
+        .ok_or_else(|| AppError::Invalid("nama dokumen memori tidak dikenal".to_string()))?;
+    let trimmed = entry.trim();
+    if trimmed.is_empty() || trimmed.len() > 8000 {
+        return Err(AppError::Invalid(
+            "ringkasan memori tidak valid".to_string(),
+        ));
+    }
+    let path = resolve_for_write(directory, target)?;
+    let existing = resolve_existing(directory, target)
+        .ok()
+        .and_then(|p| fs::read_to_string(p).ok())
+        .unwrap_or_default();
+    let mut next = existing;
+    if !next.is_empty() && !next.ends_with('\n') {
+        next.push_str("\n\n");
+    }
+    next.push_str(trimmed);
+    next.push('\n');
+    if next.len() > MAX_MEMORY_BYTES {
+        return Err(AppError::Invalid(
+            "dokumen memori sudah mencapai batas ukuran".to_string(),
+        ));
+    }
+    atomic_write(&path, next.as_bytes())?;
+    Ok(target.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,5 +197,24 @@ mod tests {
         assert_eq!(items[0].root_path, "D:/laragon/www/erp");
         assert_eq!(items[0].branch.as_deref(), Some("main"));
         assert!(items[1].branch.is_none());
+    }
+
+    #[test]
+    fn reads_saves_and_appends_memory_docs() {
+        let dir = std::env::temp_dir().join(format!("opencode-todo-mem-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let root = dir.to_string_lossy().to_string();
+        assert!(save_doc(&root, "AGENTS.md", "aturan").unwrap() == "AGENTS.md");
+        append_doc(&root, "memory", "- catatan").unwrap();
+        let docs = read_docs(&root).unwrap();
+        let agents = docs.iter().find(|d| d.name == "AGENTS.md").unwrap();
+        assert_eq!(agents.content, "aturan");
+        let memory = docs
+            .iter()
+            .find(|d| d.name == ".opencode/memory.md")
+            .unwrap();
+        assert!(memory.content.contains("catatan"));
+        assert!(save_doc(&root, "evil.txt", "x").is_err());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

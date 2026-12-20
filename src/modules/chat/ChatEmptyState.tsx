@@ -21,6 +21,9 @@ type ChatEmptyStateProps = {
   currentMode: AgentMode;
   models: ModelOption[];
   model: string;
+  variants: string[];
+  variant: string;
+  hasWorkspace: boolean;
   backgroundCount: number;
   onSend: (text: string) => Promise<void>;
   onStop: () => void;
@@ -31,6 +34,13 @@ type ChatEmptyStateProps = {
   onModeChange: (next: AgentMode) => void;
   onAgentChange: (next: string) => void;
   onModelChange: (next: string) => void;
+  onVariantChange: (next: string) => void;
+  onOpenCompare: () => void;
+  onOpenPrompts: () => void;
+  onOpenTerminal?: () => void;
+  onOpenFiles?: () => void;
+  onOpenMemory?: () => void;
+  onOpenHooks?: () => void;
 };
 
 export function ChatEmptyState({
@@ -42,6 +52,9 @@ export function ChatEmptyState({
   currentMode,
   models,
   model,
+  variants,
+  variant,
+  hasWorkspace,
   backgroundCount,
   onSend,
   onStop,
@@ -52,6 +65,13 @@ export function ChatEmptyState({
   onModeChange,
   onAgentChange,
   onModelChange,
+  onVariantChange,
+  onOpenCompare,
+  onOpenPrompts,
+  onOpenTerminal,
+  onOpenFiles,
+  onOpenMemory,
+  onOpenHooks,
 }: ChatEmptyStateProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-6 py-10">
@@ -111,6 +131,15 @@ export function ChatEmptyState({
               models={models}
               model={model}
               onModelChange={onModelChange}
+              variants={variants}
+              variant={variant}
+              onVariantChange={onVariantChange}
+              onOpenCompare={onOpenCompare}
+              onOpenPrompts={onOpenPrompts}
+              onOpenTerminal={hasWorkspace ? onOpenTerminal : undefined}
+              onOpenFiles={hasWorkspace ? onOpenFiles : undefined}
+              onOpenMemory={hasWorkspace ? onOpenMemory : undefined}
+              onOpenHooks={hasWorkspace ? onOpenHooks : undefined}
             />
           }
         />

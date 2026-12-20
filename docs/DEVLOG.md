@@ -11,6 +11,20 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 ## Belum dirilis (setelah v0.8.0)
 
 - Chat baru: pemilih **model** ditambahkan di toolbar composer (sebelum sesi dibuat); default model di Pengaturan `defaultModel` = `tokenharbor/deepseek-v4.1-flash:free`, diterapkan otomatis ke sesi baru (chat baru maupun lewat dialog ruang kerja) dan bisa diganti sebelum kirim.
+- Multi-model: pemilih **variant / reasoning effort** di picker model (chat baru & header chat, nilai `variants` dari `/api/model`); **fallback chain** (`fallbackModels`, dipisah koma) dipakai berurutan saat `chat_send` gagal karena limit/quota/HTTP 429/5xx/timeout; dialog **Bandingkan model** (2–3 model, prompt sama, jawaban berdampingan, polling status); kartu **Statistik model** di Pengaturan (sesi, token in/out/cache, biaya per model dari DB hop read-only).
+- Budget guard: budget per sesi kini **menghentikan sesi** (interrupt) + notifikasi saat biaya melewati batas; tambah **budget harian** (`budget.dailyUsd`, disinkronkan ke SQLite): kirim chat ditolak + notifikasi + sesi berjalan dihentikan, dan runner todo menjeda antrean + event `todo:budget`.
+- Panel **Git** baru (modul `git`): status working tree per ruang kerja, diff per file (staged/working), stage/unstage (satuan/semua), commit, restore file ke HEAD dengan konfirmasi; path divalidasi relatif di dalam workspace (`core/safe_path.rs`).
+- **Full-text search chat**: cari kata (≥2 karakter) di isi pesan user/assistant lintas sesi dari DB hop read-only; hasil tampil di sidebar chat, klik membuka sesi.
+- **Terminal workspace** (dialog): jalankan program langsung dengan arg array tanpa shell (operator `| & > < ;` ditolak), timeout 120 dtk, output redacted; **Berkas workspace**: file explorer + editor teks (baca/tulis atomik, path dibatasi di dalam workspace, skip folder besar).
+- **Pratinjau artefak**: panel samping merender blok kode `html`/`svg`/`markdown` dari jawaban terakhir (iframe sandbox untuk html/svg, Markdown untuk md) + toggle kode.
+- **Memori workspace**: dialog edit `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.opencode/memory.md`; tombol tambah ringkasan sesi; setting `autoMemory` append ringkasan otomatis setelah balasan agent selesai.
+- **Prompt library** (tabel `prompts` di DB app, ikut backup/restore) + sisip ke composer; tombol **Jadikan todo** dari jawaban assistant terakhir di chat; tombol **Simpan chat .md** ke folder ekspor app.
+- **Hooks workspace** (pre/post ala app-side): simpan perintah per ruang kerja di setting `workspace_hooks`; trigger `turn_end` dijalankan otomatis setelah giliran agent selesai, `manual` lewat dialog; dijalankan dengan `workspace_exec` (tanpa shell).
+- **Split view** dua sesi berdampingan (pilih sesi kedua, composer sendiri).
+- **Tangkap layar + OCR** (PowerShell `System.Windows.Forms`/`Windows.Media.Ocr`) dan **input suara** (Windows Speech Recognition) di composer; hasil OCR/voice masuk ke teks/lampiran.
+- **Split view, tray & shortcut**: menu tray ditambah "Tambah todo cepat", "Buka chat", submenu **Sesi terbaru** (5 sesi terakhir dari DB hop); hotkey global Ctrl+Alt+T (todo cepat) dan Ctrl+Alt+Space (chat) via `user32 RegisterHotKey` (tanpa dependency baru).
+- **Auto-title** sesi generik ("New session"/"Chat baru"/"Lampiran") dari pesan user pertama; **preset izin tool** per ruang kerja (`WorkshopAdvanced.permissionPreset`: tanya / izin edit file otomatis / izin semua) dengan auto-reply permission di chat.
+- Refactor: `chat/view.tsx` → `ChatActivePanel.tsx`, `useChatAutomation.ts`, `useChatModelActions` (`chatModelRouting.ts`), `ChatWorkspaceDialogs.tsx`, komponen dialog terpisah; settings → `BehaviorSettingsCard.tsx`, `ModelStatsCard.tsx`; git → `GitChangesCard.tsx`, `GitCommitDiffCard.tsx`; `lib.rs` → `core/hotkeys.rs`, `core/recent.rs`; runner budget → `core/cost.rs`.
 
 ## v0.8.0 - 20 Des 2026
 

@@ -48,7 +48,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import type { ChatSession, Workshop } from "@/lib/invoke";
+import type { ChatSession, SearchHit, Workshop } from "@/lib/invoke";
+import { ChatMessageHits } from "./ChatMessageHits";
 import { formatSessionTime, groupSessionsByDay } from "./format";
 
 type SessionListProps = {
@@ -56,6 +57,7 @@ type SessionListProps = {
   activeId: string | null;
   loading: boolean;
   search: string;
+  messageHits: SearchHit[];
   onSearchChange: (value: string) => void;
   onSelect: (id: string) => void;
   onNew: () => void;
@@ -81,6 +83,7 @@ export function SessionList({
   activeId,
   loading,
   search,
+  messageHits,
   onSearchChange,
   onSelect,
   onNew,
@@ -115,10 +118,11 @@ export function SessionList({
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Cari sesi..."
+          placeholder="Cari sesi atau isi pesan..."
           className="pl-8"
         />
       </div>
+      <ChatMessageHits hits={messageHits} onSelect={onSelect} />
       <div className="flex items-center gap-1">
         <Select
           value={workshopId ?? "all"}

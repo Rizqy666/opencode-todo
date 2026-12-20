@@ -7,6 +7,7 @@ export type WorkshopAdvanced = {
   bundles: string[];
   mode?: "redteam" | null;
   memoryProjects: string[];
+  permissionPreset?: "ask" | "allow_edits" | "allow_all" | null;
 };
 
 export type Workshop = {

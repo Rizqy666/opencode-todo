@@ -122,12 +122,28 @@ export default function TodoView() {
     const unlistenProgress = listen<{ id: string; line: string }>("todo:progress", (event) => {
       setProgress((prev) => [...prev.slice(-(MAX_PROGRESS_LINES - 1)), event.payload.line]);
     });
+    const unlistenBudget = listen<number>("todo:budget", (event) => {
+      void notify(
+        "Budget harian tercapai",
+        `Antrean dijeda. Biaya hari ini $${Number(event.payload).toFixed(4)}`,
+      );
+    });
     return () => {
       window.clearTimeout(initial);
       void unlistenChanged.then((fn) => fn());
       void unlistenProgress.then((fn) => fn());
+      void unlistenBudget.then((fn) => fn());
     };
   }, [load]);
+
+  useEffect(() => {
+    const onQuick = () => {
+      setFormDir("");
+      setFormOpen(true);
+    };
+    window.addEventListener("opencode-todo.quick-todo", onQuick);
+    return () => window.removeEventListener("opencode-todo.quick-todo", onQuick);
+  }, []);
 
   const run = async (fn: () => Promise<unknown>) => {
     try {

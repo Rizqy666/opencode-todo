@@ -52,9 +52,9 @@ Aturan:
 | name       | TEXT NOT NULL    | nama ruang kerja                                                           |
 | path       | TEXT NOT NULL    | folder kerja (unik)                                                        |
 | created_at | TEXT NOT NULL    | ISO-8601 UTC                                                               |
-| advanced   | TEXT NULL        | JSON `WorkshopAdvanced` (mcp, skills, plugins, bundles, mode, memoryProjects) |
+| advanced   | TEXT NULL        | JSON `WorkshopAdvanced` (mcp, skills, plugins, bundles, mode, memoryProjects, permissionPreset) |
 
-`advanced.mode` bernilai `"redteam"` untuk mode Brutal; kosong/calm untuk mode Kalem.
+`advanced.mode` bernilai `"redteam"` untuk mode Brutal; kosong/calm untuk mode Kalem. `advanced.permissionPreset` bernilai `"allow_edits"` atau `"allow_all"`; kosong = tanya.
 
 ### tabel `settings`
 
@@ -65,12 +65,25 @@ Aturan:
 
 Key yang dipakai app:
 
-- `ui_settings` — JSON `AppSettings` (font, tema, bahasa, default ruang kerja termasuk `defaultMode`, `todoTimeoutMinutes`, dll).
+- `ui_settings` — JSON `AppSettings` (font, tema, bahasa, default ruang kerja termasuk `defaultMode`, `defaultModel`, `defaultModelVariant`, `fallbackModels`, `budgetUsd`, `dailyBudgetUsd`, `autoMemory`, `todoTimeoutMinutes`, dll).
 - `todo.autoRun`, `todo.timeoutMinutes` (default 30).
+- `budget.dailyUsd` — batas biaya harian (0 = nonaktif), dipakai runner todo untuk menjeda antrean.
+- `workspace_hooks` — JSON map `workspaceId -> [{ id, name, command, trigger }]` (trigger `turn_end` | `manual`), ikut backup/restore.
 - `skill_bundles` — array `SkillBundle` custom (paket bawaan ada di kode).
 - `workspace_project_config` — peta MCP/plugin yang ditulis app ke `opencode.json` project per workspace.
 - `github_token` — token GitHub (tidak pernah dikirim balik ke renderer; UI hanya menerima status + mask).
 - `disabled_plugins` (entri plugin yang dinonaktifkan), `disabledSkills` (legacy), `workspace_project_config`.
+
+### tabel `prompts`
+
+| Kolom      | Tipe             | Keterangan                    |
+| ---------- | ---------------- | ----------------------------- |
+| id         | TEXT PRIMARY KEY | UUID v4                       |
+| title      | TEXT NOT NULL    | judul prompt (maks 120)       |
+| body       | TEXT NOT NULL    | isi prompt (maks 20.000)      |
+| created_at | TEXT NOT NULL    | ISO-8601 UTC                  |
+
+Dipakai fitur Prompt library di chat; ikut backup/restore (versi 2+).
 
 ### tabel lain
 

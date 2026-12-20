@@ -5,24 +5,36 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import type { AgentMode } from "@/lib/agent-mode";
-import type { ChatSession, Workshop } from "@/lib/invoke";
+import type { ChatMessage, ChatSession, Workshop } from "@/lib/invoke";
 import { setSetting, useAppSettings } from "@/lib/settings";
+import { ArtifactPanel } from "./ArtifactPanel";
+import { ChatActivePanel } from "./ChatActivePanel";
 import { ChatDialogs } from "./ChatDialogs";
 import { ChatEmptyState } from "./ChatEmptyState";
-import { ChatHeader } from "./ChatHeader";
-import { ChatPermissions } from "./ChatPermissions";
-import { ChatToolbar } from "./ChatToolbar";
-import { Composer } from "./Composer";
-import { FormCard } from "./FormCard";
-import { MessageThread } from "./MessageThread";
+import { ChatWorkspaceDialogs } from "./ChatWorkspaceDialogs";
 import { SessionList } from "./SessionList";
+import { SplitPane } from "./SplitPane";
 import { resolveChatMode } from "./chatUtils";
+import { useChatAutomation } from "./useChatAutomation";
 import { useChatDataEffects } from "./useChatDataEffects";
 import { useChatLiveEffects } from "./useChatLiveEffects";
 import { useChatMiscActions } from "./useChatMiscActions";
 import { useChatSendActions } from "./useChatSendActions";
 import { useChatState } from "./useChatState";
 import { useChatWorkspaceActions } from "./useChatWorkspaceActions";
+
+function lastAssistantSummary(messages: ChatMessage[]): string {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].role !== "assistant") continue;
+    const text = (messages[i].parts ?? [])
+      .filter((part) => part.kind === "text" && part.text)
+      .map((part) => part.text)
+      .join("\n")
+      .trim();
+    if (text) return text;
+  }
+  return "";
+}
 
 export default function ChatView() {
   const settings = useAppSettings();
@@ -51,7 +63,7 @@ export default function ChatView() {
   const backgroundCount = state.activeId ? backgroundSessions.length : state.activeIds.length;
 
   useChatDataEffects(state, active, running);
-  useChatLiveEffects(state, settings, chatRootRef);
+  useChatLiveEffects(state, chatRootRef);
 
   const sendActions = useChatSendActions(state, settings);
   const misc = useChatMiscActions(state, sendActions.selectSession);
@@ -67,6 +79,18 @@ export default function ChatView() {
     : "Chat baru";
   const showEmpty = state.activeId === null;
   const recentSession = state.sessions.find((session) => session.id === state.recentSessionId) ?? null;
+  const workspacePath = active?.directory ?? selectedWorkshop?.path ?? "";
+  const hookWorkshop = activeWorkshop ?? selectedWorkshop ?? null;
+  const activeModel = state.models.find(
+    (item) => `${item.providerId}/${item.modelId}` === active?.model,
+  );
+  const defaultModelVariants =
+    state.models.find(
+      (item) => `${item.providerId}/${item.modelId}` === settings.defaultModel,
+    )?.variants ?? [];
+  const summaryText = lastAssistantSummary(state.messages);
+
+  useChatAutomation(state, settings, active, activeWorkshop);
 
   const handleModeChange = (next: AgentMode) => {
     if (next === "redteam") state.setModeConfirmOpen(true);
@@ -78,6 +102,7 @@ export default function ChatView() {
     activeId: state.activeId,
     loading: state.loadingSessions,
     search: state.search,
+    messageHits: state.messageHits,
     onSearchChange: state.setSearch,
     onRename: state.setRenameTarget,
     onDelete: state.setDeleteTarget,
@@ -136,108 +161,98 @@ export default function ChatView() {
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{activeTitle}</span>
       </div>
 
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10">
-        {state.error && (
-          <div className="p-3 pb-0">
-            <Alert variant="destructive">
-              <AlertTitle>Kesalahan</AlertTitle>
-              <AlertDescription>{state.error}</AlertDescription>
-            </Alert>
-          </div>
-        )}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-4">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-card ring-1 ring-foreground/10">
+          {state.error && (
+            <div className="p-3 pb-0">
+              <Alert variant="destructive">
+                <AlertTitle>Kesalahan</AlertTitle>
+                <AlertDescription>{state.error}</AlertDescription>
+              </Alert>
+            </div>
+          )}
 
-        {showEmpty && (
-          <ChatEmptyState
-            recentSession={recentSession}
-            showShortcutHints={settings.showShortcutHints}
-            commands={state.commands}
-            agents={state.agents}
-            currentAgent={currentAgent}
-            currentMode={currentMode}
-            models={state.models}
-            model={settings.defaultModel}
-            backgroundCount={backgroundCount}
-            onSend={sendActions.send}
-            onStop={() => void sendActions.stop()}
-            onSelectSession={sendActions.selectSession}
-            onOpenQueue={() => state.setQueueOpen(true)}
-            onOpenAdvanced={() => state.setAdvancedOpen(true)}
-            onOpenBackground={() => state.setBackgroundOpen(true)}
-            onModeChange={handleModeChange}
-            onAgentChange={(next) => void sendActions.changeAgent(next)}
-            onModelChange={(next) => setSetting("defaultModel", next)}
+          {showEmpty && (
+            <ChatEmptyState
+              recentSession={recentSession}
+              showShortcutHints={settings.showShortcutHints}
+              commands={state.commands}
+              agents={state.agents}
+              currentAgent={currentAgent}
+              currentMode={currentMode}
+              models={state.models}
+              model={settings.defaultModel}
+              variants={defaultModelVariants}
+              variant={settings.defaultModelVariant}
+              hasWorkspace={Boolean(selectedWorkshop?.path)}
+              backgroundCount={backgroundCount}
+              onSend={sendActions.send}
+              onStop={() => void sendActions.stop()}
+              onSelectSession={sendActions.selectSession}
+              onOpenQueue={() => state.setQueueOpen(true)}
+              onOpenAdvanced={() => state.setAdvancedOpen(true)}
+              onOpenBackground={() => state.setBackgroundOpen(true)}
+              onModeChange={handleModeChange}
+              onAgentChange={(next) => void sendActions.changeAgent(next)}
+              onModelChange={(next) => {
+                const variants =
+                  state.models.find(
+                    (item) => `${item.providerId}/${item.modelId}` === next,
+                  )?.variants ?? [];
+                if (!variants.includes(settings.defaultModelVariant)) {
+                  setSetting("defaultModelVariant", "");
+                }
+                setSetting("defaultModel", next);
+              }}
+              onVariantChange={(next) => setSetting("defaultModelVariant", next)}
+              onOpenCompare={() => state.setCompareOpen(true)}
+              onOpenPrompts={() => state.setPromptsOpen(true)}
+              onOpenTerminal={() => state.setTerminalOpen(true)}
+              onOpenFiles={() => state.setFilesOpen(true)}
+              onOpenMemory={() => state.setMemoryOpen(true)}
+              onOpenHooks={() => state.setHooksOpen(true)}
+            />
+          )}
+
+          {!showEmpty && active && (
+            <ChatActivePanel
+              state={state}
+              active={active}
+              activeWorkshop={activeWorkshop}
+              activeTitle={activeTitle}
+              currentAgent={currentAgent}
+              currentMode={currentMode}
+              running={running}
+              waiting={waiting}
+              runningTools={runningTools}
+              backgroundCount={backgroundCount}
+              workspacePath={workspacePath}
+              hookWorkshop={hookWorkshop}
+              activeModel={activeModel}
+              handleModeChange={handleModeChange}
+              sendActions={sendActions}
+              misc={misc}
+              workspaceActions={workspaceActions}
+            />
+          )}
+        </section>
+
+        {!showEmpty && state.artifactOpen && (
+          <ArtifactPanel
+            messages={state.messages}
+            onClose={() => state.setArtifactOpen(false)}
           />
         )}
 
-        {!showEmpty && (
-          <>
-            {active && (
-              <ChatHeader
-                active={active}
-                activeTitle={activeTitle}
-                activeWorkshop={activeWorkshop}
-                bundles={state.bundles}
-                currentMode={currentMode}
-                models={state.models}
-                running={running}
-                onChangeModel={(value) => void sendActions.changeModel(value)}
-                onOpenTrash={() => void workspaceActions.openTrash()}
-                onExportChat={() => void misc.exportChat()}
-                onExportJson={() => void misc.exportJson()}
-              />
-            )}
-            <ChatPermissions
-              requests={state.permissions}
-              onReply={(request, decision) => void misc.replyPermission(request, decision)}
-            />
-            <MessageThread
-              messages={state.messages}
-              waiting={waiting}
-              loading={state.messagesLoading}
-              diff={state.diff}
-              hasOlder={Boolean(state.olderCursor)}
-              loadingOlder={state.loadingOlder}
-              onLoadOlder={() => void misc.loadOlder()}
-            />
-            {state.forms.map((form) => (
-              <FormCard
-                key={form.id}
-                form={form}
-                onSubmit={(answer) => misc.submitForm(form, answer)}
-              />
-            ))}
-            <Composer
-              key={state.activeId ?? "new"}
-              disabled={false}
-              running={running}
-              onSend={sendActions.send}
-              onStop={() => void sendActions.stop()}
-              commands={state.commands}
-              draftKey={state.activeId ?? "new"}
-              toolbar={
-                <ChatToolbar
-                  agents={state.agents}
-                  agent={currentAgent}
-                  onAgentChange={(next) => void sendActions.changeAgent(next)}
-                  usage={state.usage}
-                  onOpenDiff={() => state.setDiffOpen(true)}
-                  showDiff={state.activeId !== null}
-                  branch={state.branch}
-                  queueCount={state.inbox.length}
-                  onOpenQueue={() => state.setQueueOpen(true)}
-                  onOpenAdvanced={() => state.setAdvancedOpen(true)}
-                  running={running}
-                  runningTools={runningTools}
-                  backgroundCount={backgroundCount}
-                  onOpenBackground={() => state.setBackgroundOpen(true)}
-                  mode={currentMode}
-                  onModeChange={handleModeChange}
-                />
-              }
-            />
-          </>
+        {state.splitId && (
+          <SplitPane
+            sessions={state.sessions}
+            sessionId={state.splitId}
+            onPick={state.setSplitId}
+            onClose={() => state.setSplitId(null)}
+          />
         )}
-      </section>
+      </div>
 
       <ChatDialogs
         state={state}
@@ -260,6 +275,18 @@ export default function ChatView() {
         onSendNow={misc.sendNow}
         onMoveQueue={misc.moveQueue}
         onApplyMode={workspaceActions.applyMode}
+      />
+
+      <ChatWorkspaceDialogs
+        state={state}
+        settings={settings}
+        activeDirectory={active?.directory ?? ""}
+        workspacePath={workspacePath}
+        hookWorkshop={hookWorkshop}
+        models={state.models}
+        summaryText={summaryText}
+        onOpenSession={sendActions.selectSession}
+        onRefreshSessions={sendActions.refreshSessions}
       />
     </div>
   );

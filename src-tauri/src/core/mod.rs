@@ -1,10 +1,14 @@
 pub mod backup;
 pub mod commands;
+pub mod cost;
 pub mod db;
 pub mod error;
+pub mod hotkeys;
 pub mod http;
 pub mod paths;
+pub mod recent;
 pub mod redact;
+pub mod safe_path;
 pub mod service_info;
 pub mod state;
 pub mod stream;

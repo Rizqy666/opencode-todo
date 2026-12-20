@@ -16,7 +16,7 @@ use crate::core::state::AppState;
 
 const HOP_TABLES: [&str; 4] = ["project", "session_v2", "session_message", "session_part"];
 const MAX_DAILY_BACKUPS: usize = 7;
-const RESTORABLE_SETTING_KEYS: [&str; 8] = [
+const RESTORABLE_SETTING_KEYS: [&str; 10] = [
     "ui_settings",
     "theme",
     "todo.autoRun",
@@ -25,6 +25,8 @@ const RESTORABLE_SETTING_KEYS: [&str; 8] = [
     "disabled_plugins",
     "workspace_project_config",
     "disabledSkills",
+    "budget.dailyUsd",
+    "workspace_hooks",
 ];
 
 fn restorable_setting_key(key: &str) -> bool {
@@ -173,6 +175,7 @@ fn build_export(app: &AppHandle, include_chat: bool) -> Result<String, AppError>
         &conn,
         "SELECT session_id, created_at FROM detached_sessions",
     )?;
+    let prompts = dump_query(&conn, "SELECT id, title, body, created_at FROM prompts")?;
     drop(conn);
     let mut payload = json!({
         "version": 2,
@@ -185,6 +188,7 @@ fn build_export(app: &AppHandle, include_chat: bool) -> Result<String, AppError>
         "todos": todos,
         "trashed": trashed,
         "detached": detached,
+        "prompts": prompts,
     });
     if include_chat {
         if let Some(object) = payload.as_object_mut() {
@@ -380,6 +384,39 @@ fn restore_app_data(conn: &mut Connection, value: &Value) -> Result<(), AppError
                     params![id, at],
                 );
             }
+        }
+    }
+    if let Some(prompts) = value.get("prompts").and_then(|p| p.as_array()) {
+        tx.execute("DELETE FROM prompts", []).map_err(io_err)?;
+        for item in prompts {
+            let id = item.get("id").and_then(|v| v.as_str()).unwrap_or("").trim();
+            let title = item
+                .get("title")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim();
+            let body = item
+                .get("body")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim();
+            let created = item
+                .get("created_at")
+                .and_then(|v| v.as_str())
+                .unwrap_or(&now);
+            if id.is_empty()
+                || id.len() > 80
+                || title.is_empty()
+                || title.chars().count() > 120
+                || body.is_empty()
+                || body.chars().count() > 20_000
+            {
+                continue;
+            }
+            let _ = tx.execute(
+                "INSERT OR REPLACE INTO prompts (id, title, body, created_at) VALUES (?1, ?2, ?3, ?4)",
+                params![id, title, body, created],
+            );
         }
     }
     tx.commit().map_err(io_err)

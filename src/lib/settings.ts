@@ -26,6 +26,10 @@ export type AppSettings = {
   activeDevPreset: string;
   defaultMode: "calm" | "redteam";
   defaultModel: string;
+  defaultModelVariant: string;
+  fallbackModels: string;
+  dailyBudgetUsd: number;
+  autoMemory: boolean;
   todoTimeoutMinutes: number;
   language: "id" | "en";
 };
@@ -53,6 +57,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   activeDevPreset: "",
   defaultMode: "calm",
   defaultModel: "tokenharbor/deepseek-v4.1-flash:free",
+  defaultModelVariant: "",
+  fallbackModels: "",
+  dailyBudgetUsd: 0,
+  autoMemory: false,
   todoTimeoutMinutes: 30,
   language: "id",
 };

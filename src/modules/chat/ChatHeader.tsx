@@ -1,24 +1,23 @@
 import {
   ArchiveRestoreIcon,
+  BrainIcon,
+  Columns2Icon,
   DownloadIcon,
+  FileDownIcon,
   FileJsonIcon,
+  ListPlusIcon,
+  PanelRightIcon,
   PinIcon,
   ShieldAlertIcon,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { effectiveMcp, effectivePlugins, effectiveSkills } from "@/lib/advanced";
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatSession, ModelOption, SkillBundle, Workshop } from "@/lib/invoke";
+import { ModelSelect } from "./ModelSelect";
 
 type ChatHeaderProps = {
   active: ChatSession;
@@ -27,10 +26,19 @@ type ChatHeaderProps = {
   bundles: SkillBundle[];
   currentMode: AgentMode;
   models: ModelOption[];
+  variant?: string;
   running: boolean;
+  artifactOpen?: boolean;
+  splitOpen?: boolean;
   onChangeModel: (value: string) => void;
+  onVariantChange?: (value: string) => void;
+  onOpenArtifact?: () => void;
+  onOpenMemory?: () => void;
+  onSaveTodo?: () => void;
+  onToggleSplit?: () => void;
   onOpenTrash: () => void;
   onExportChat: () => void;
+  onExportMarkdownFile?: () => void;
   onExportJson: () => void;
 };
 
@@ -41,12 +49,24 @@ export function ChatHeader({
   bundles,
   currentMode,
   models,
+  variant,
   running,
+  artifactOpen,
+  splitOpen,
   onChangeModel,
+  onVariantChange,
+  onOpenArtifact,
+  onOpenMemory,
+  onSaveTodo,
+  onToggleSplit,
   onOpenTrash,
   onExportChat,
+  onExportMarkdownFile,
   onExportJson,
 }: ChatHeaderProps) {
+  const activeModel = models.find(
+    (item) => `${item.providerId}/${item.modelId}` === active.model,
+  );
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5">
       {active.pinned && <PinIcon className="size-3.5 text-primary" />}
@@ -77,53 +97,63 @@ export function ChatHeader({
           })()}
         </Badge>
       )}
-      {models.length > 0 ? (
-        <Select
-          value={active.model ?? ""}
-          onValueChange={(next) => typeof next === "string" && onChangeModel(next)}
+      <ModelSelect
+        models={models}
+        model={active.model ?? ""}
+        onModelChange={onChangeModel}
+        variants={activeModel?.variants ?? []}
+        variant={variant}
+        onVariantChange={onVariantChange}
+      />
+      {running && (
+        <Badge variant="outline" className="gap-1.5">
+          <Spinner className="size-3" />
+          running
+        </Badge>
+      )}
+      {onOpenArtifact && (
+        <Button
+          variant={artifactOpen ? "secondary" : "ghost"}
+          size="icon-sm"
+          onClick={onOpenArtifact}
+          aria-label="Pratinjau artefak"
+          title="Pratinjau artefak HTML/Markdown"
         >
-          <SelectTrigger
-            size="sm"
-            className="h-7 max-w-56 font-mono text-[11px]"
-            title={active.model ?? "Pilih model"}
-          >
-            <span className="marquee-on-hover max-w-44">
-              <span>{active.model ?? "Pilih model"}</span>
-            </span>
-          </SelectTrigger>
-          <SelectContent
-            alignItemWithTrigger={false}
-            sideOffset={4}
-            className="max-h-72 overscroll-contain"
-          >
-            <SelectGroup>
-              {models.map((model) => {
-                const value = `${model.providerId}/${model.modelId}`;
-                return (
-                  <SelectItem key={value} value={value} title={value}>
-                    <span className="marquee-on-hover">
-                      <span>{value}</span>
-                    </span>
-                  </SelectItem>
-                );
-              })}
-              {active.model &&
-                !models.some((model) => `${model.providerId}/${model.modelId}` === active.model) && (
-                  <SelectItem value={active.model} title={active.model}>
-                    <span className="marquee-on-hover">
-                      <span>{active.model}</span>
-                    </span>
-                  </SelectItem>
-                )}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      ) : (
-        active.model && (
-          <Badge variant="secondary" className="font-mono">
-            {active.model}
-          </Badge>
-        )
+          <PanelRightIcon />
+        </Button>
+      )}
+      {onOpenMemory && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onOpenMemory}
+          aria-label="Memori workspace"
+          title="Memori workspace"
+        >
+          <BrainIcon />
+        </Button>
+      )}
+      {onSaveTodo && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onSaveTodo}
+          aria-label="Jadikan todo"
+          title="Simpan jawaban terakhir sebagai todo"
+        >
+          <ListPlusIcon />
+        </Button>
+      )}
+      {onToggleSplit && (
+        <Button
+          variant={splitOpen ? "secondary" : "ghost"}
+          size="icon-sm"
+          onClick={onToggleSplit}
+          aria-label="Mode belah dua"
+          title="Split view dua sesi"
+        >
+          <Columns2Icon />
+        </Button>
       )}
       <Button
         variant="ghost"
@@ -134,12 +164,6 @@ export function ChatHeader({
       >
         <ArchiveRestoreIcon />
       </Button>
-      {running && (
-        <Badge variant="outline" className="gap-1.5">
-          <Spinner className="size-3" />
-          running
-        </Badge>
-      )}
       <Button
         variant="ghost"
         size="icon-sm"
@@ -149,6 +173,17 @@ export function ChatHeader({
       >
         <DownloadIcon />
       </Button>
+      {onExportMarkdownFile && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onExportMarkdownFile}
+          aria-label="Simpan chat .md"
+          title="Simpan chat sebagai file .md di folder ekspor app"
+        >
+          <FileDownIcon />
+        </Button>
+      )}
       <Button
         variant="ghost"
         size="icon-sm"

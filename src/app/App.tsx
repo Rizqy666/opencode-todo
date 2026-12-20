@@ -8,6 +8,7 @@ import {
   SunIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import { listen } from "@tauri-apps/api/event";
 import { relaunch } from "@tauri-apps/plugin-process";
 
 import { AboutDialog } from "@/components/AboutDialog";
@@ -90,6 +91,14 @@ export default function App() {
   }, [settings.todoTimeoutMinutes]);
 
   useEffect(() => {
+    if (!isTauri()) return undefined;
+    const timer = window.setTimeout(() => {
+      settingsSet("budget.dailyUsd", String(settings.dailyBudgetUsd)).catch(() => {});
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [settings.dailyBudgetUsd]);
+
+  useEffect(() => {
     if (!isTauri() || !settings.autoRestartFarm) return undefined;
     let cancelled = false;
     const check = async () => {
@@ -116,6 +125,29 @@ export default function App() {
       window.clearInterval(timer);
     };
   }, [settings.autoRestartFarm]);
+
+  useEffect(() => {
+    if (!isTauri()) return undefined;
+    const openQuickTodo = () => {
+      setActiveId("todo");
+      window.setTimeout(() => window.dispatchEvent(new Event("opencode-todo.quick-todo")), 60);
+    };
+    const openChat = () => setActiveId("chat");
+    const unlisten = [
+      listen("tray:quick-todo", openQuickTodo),
+      listen("shortcut:quick-todo", openQuickTodo),
+      listen("tray:open-chat", openChat),
+      listen("shortcut:chat", openChat),
+      listen<string>("tray:open-session", (event) => {
+        setActiveId("chat");
+        localStorage.setItem("opencode-todo.chat.pendingSession", event.payload);
+        window.setTimeout(() => window.dispatchEvent(new Event("opencode-todo.open-session")), 80);
+      }),
+    ];
+    return () => {
+      for (const item of unlisten) void item.then((fn) => fn());
+    };
+  }, []);
 
   useEffect(() => {
     const onNavigate = (event: Event) => {

@@ -11,6 +11,7 @@ import type {
   InboxItem,
   ModelOption,
   PermissionRequest,
+  SearchHit,
   SkillBundle,
   Workshop,
 } from "@/lib/invoke";
@@ -19,6 +20,7 @@ export function useChatState() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(() => isTauri());
   const [search, setSearch] = useState("");
+  const [messageHits, setMessageHits] = useState<SearchHit[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [agents, setAgents] = useState<ChatAgent[]>([]);
@@ -58,6 +60,15 @@ export function useChatState() {
   const [modeConfirmOpen, setModeConfirmOpen] = useState(false);
   const [, refreshMode] = useReducer((value: number) => value + 1, 0);
   const [recentSessionId, setRecentSessionId] = useState<string | null>(null);
+  const [artifactOpen, setArtifactOpen] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const [promptsOpen, setPromptsOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [hooksOpen, setHooksOpen] = useState(false);
+  const [splitId, setSplitId] = useState<string | null>(null);
+  const [variant, setVariant] = useState("");
 
   return {
     sessions,
@@ -66,6 +77,8 @@ export function useChatState() {
     setLoadingSessions,
     search,
     setSearch,
+    messageHits,
+    setMessageHits,
     activeId,
     setActiveId,
     messages,
@@ -143,6 +156,24 @@ export function useChatState() {
     refreshMode,
     recentSessionId,
     setRecentSessionId,
+    artifactOpen,
+    setArtifactOpen,
+    terminalOpen,
+    setTerminalOpen,
+    filesOpen,
+    setFilesOpen,
+    memoryOpen,
+    setMemoryOpen,
+    promptsOpen,
+    setPromptsOpen,
+    compareOpen,
+    setCompareOpen,
+    hooksOpen,
+    setHooksOpen,
+    splitId,
+    setSplitId,
+    variant,
+    setVariant,
   };
 }
 

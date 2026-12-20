@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChatCommand, ChatFileInput } from "@/lib/invoke";
+import { ComposerTools } from "./ComposerTools";
 
 type ComposerProps = {
   disabled: boolean;
@@ -92,6 +93,23 @@ export function Composer({
       // abaikan quota
     }
   };
+
+  useEffect(() => {
+    const onInsert = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (typeof detail !== "string" || detail.trim() === "") return;
+      setText(detail);
+      if (draftStorageKey) {
+        try {
+          localStorage.setItem(draftStorageKey, detail);
+        } catch {
+          // abaikan quota
+        }
+      }
+    };
+    window.addEventListener("opencode-todo.composer.insert", onInsert);
+    return () => window.removeEventListener("opencode-todo.composer.insert", onInsert);
+  }, [draftStorageKey]);
 
   const processFiles = async (picked: File[]) => {
     if (picked.length === 0) return;
@@ -280,6 +298,21 @@ export function Composer({
           >
             <PaperclipIcon />
           </Button>
+          <ComposerTools
+            disabled={disabled || busy}
+            onImage={(name, uri) => {
+              if (files.length >= MAX_FILES) {
+                setFileError(`Maksimal ${MAX_FILES} lampiran.`);
+                return;
+              }
+              setFileError(null);
+              setFiles((prev) => [
+                ...prev,
+                { name, uri, size: Math.round(uri.length * 0.75) },
+              ]);
+            }}
+            onText={(value) => updateText(text.trim() ? `${text.trim()} ${value}` : value)}
+          />
           <Textarea
             value={text}
             onChange={(e) => updateText(e.target.value)}

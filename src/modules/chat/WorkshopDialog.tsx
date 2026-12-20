@@ -55,6 +55,7 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
         bundles: [...(current.bundles ?? [])],
         mode: current.mode === "redteam" ? "redteam" : undefined,
         memoryProjects: [...(current.memoryProjects ?? [])],
+        permissionPreset: current.permissionPreset ?? undefined,
       });
       setPreset(null);
       setShowAdvanced(false);
@@ -78,13 +79,18 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
       const memory = advanced.memoryProjects ?? [];
       const bundles = advanced.bundles ?? [];
       const mode = advanced.mode === "redteam" ? ("redteam" as const) : undefined;
+      const preset =
+        advanced.permissionPreset === "allow_edits" || advanced.permissionPreset === "allow_all"
+          ? advanced.permissionPreset
+          : undefined;
       const hasAdvanced =
         advanced.mcp.length > 0 ||
         advanced.skills.length > 0 ||
         advanced.plugins.length > 0 ||
         bundles.length > 0 ||
         mode === "redteam" ||
-        memory.length > 0;
+        memory.length > 0 ||
+        preset !== undefined;
       const cleaned: WorkshopAdvanced | null = hasAdvanced
         ? {
             mcp: advanced.mcp.map((item) => item.trim()).filter(Boolean),
@@ -93,6 +99,7 @@ export function WorkshopDialog({ open, onClose, defaults, onCreate }: WorkshopDi
             bundles: bundles.map((item) => item.trim()).filter(Boolean),
             mode,
             memoryProjects: memory.map((item) => item.trim()).filter(Boolean),
+            permissionPreset: preset ?? null,
           }
         : null;
       await onCreate(name.trim(), path.trim(), cleaned);

@@ -11,6 +11,7 @@ import {
   chatCommand,
   chatCompact,
   chatCreateSession,
+  chatDailyCost,
   chatDelete,
   chatFork,
   chatInbox,
@@ -20,9 +21,7 @@ import {
   chatPin,
   chatRename,
   chatRevert,
-  chatSend,
   chatSetAgent,
-  chatSetModel,
   chatSynthetic,
   extensionsApplyBundle,
   isTauri,
@@ -31,6 +30,7 @@ import {
 } from "@/lib/invoke";
 import type { AppSettings } from "@/lib/settings";
 import { LAST_SESSION_KEY, mergeLatest, resolveChatMode } from "./chatUtils";
+import { useChatModelActions } from "./chatModelRouting";
 import type { ChatState } from "./useChatState";
 
 export function useChatSendActions(state: ChatState, settings: AppSettings) {
@@ -57,6 +57,7 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
     setDeleteTarget,
     deleteTarget,
   } = state;
+  const modelActions = useChatModelActions(state, settings);
 
   const refreshSessions = async () => {
     const list = await chatListSessions(search);
@@ -89,20 +90,6 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
     setError(null);
   };
 
-  const applyDefaultModel = async (sessionId: string): Promise<string | null> => {
-    const value = settings.defaultModel.trim();
-    const slash = value.indexOf("/");
-    if (slash <= 0 || slash === value.length - 1) return null;
-    const providerId = value.slice(0, slash);
-    const modelId = value.slice(slash + 1);
-    try {
-      await chatSetModel(sessionId, providerId, modelId);
-      return value;
-    } catch {
-      return null;
-    }
-  };
-
   const changeAgent = async (next: string) => {
     setAgent(next);
     if (!activeId) return;
@@ -116,6 +103,17 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
 
   const send = async (text: string, files: ChatFileInput[] = []) => {
     try {
+      if (settings.dailyBudgetUsd > 0) {
+        const spent = await chatDailyCost().catch(() => 0);
+        if (spent >= settings.dailyBudgetUsd) {
+          toast.add({
+            title: "Budget harian tercapai",
+            description: `Biaya hari ini $${spent.toFixed(4)} ≥ $${settings.dailyBudgetUsd}`,
+            type: "error",
+          });
+          return;
+        }
+      }
       const active = sessions.find((session) => session.id === activeId) ?? null;
       const activeWorkshop = active?.detached
         ? undefined
@@ -125,18 +123,22 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
       const running = (activeId !== null && runningIds.includes(activeId)) || waiting;
       let sessionId = activeId;
       if (!sessionId) {
-        const created = await chatCreateSession(
-          text.slice(0, 60) || files[0]?.name || "Lampiran",
-          null,
-          agent || null,
-        );
+        const autoTitle =
+          text
+            .split("\n")
+            .map((line) => line.trim())
+            .find(Boolean)
+            ?.slice(0, 60) ??
+          files[0]?.name ??
+          "Lampiran";
+        const created = await chatCreateSession(autoTitle, null, agent || null);
         sessionId = created.id;
         const pendingNewMode = localStorage.getItem(NEW_SESSION_MODE_KEY);
         if (pendingNewMode) {
           localStorage.setItem(sessionModeKey(created.id), pendingNewMode);
           localStorage.removeItem(NEW_SESSION_MODE_KEY);
         }
-        const model = await applyDefaultModel(created.id);
+        const model = await modelActions.applyDefaultModel(created.id);
         const nextSession = model ? { ...created, model } : created;
         setSessions((prev) => [nextSession, ...prev]);
         setActiveId(created.id);
@@ -202,7 +204,8 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
             localStorage.setItem(memoKey, signature);
           }
         }
-        await chatSend(sessionId, text, files, delivery, skills);
+        const currentModel = active?.model ?? settings.defaultModel;
+        await modelActions.sendWithFallback(sessionId, text, files, delivery, skills, currentModel);
       }
       if (delivery === "queue") {
         const [items] = await Promise.all([chatInbox(sessionId), refreshSessions()]);
@@ -236,21 +239,6 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
     }
   };
 
-  const changeModel = async (value: string) => {
-    if (!activeId || !value) return;
-    const [providerId, ...rest] = value.split("/");
-    const modelId = rest.join("/");
-    try {
-      await chatSetModel(activeId, providerId, modelId);
-      setSessions((prev) =>
-        prev.map((item) => (item.id === activeId ? { ...item, model: value } : item)),
-      );
-      toast.add({ title: "Model diganti", description: value, type: "success" });
-    } catch (err: unknown) {
-      toast.add({ title: "Gagal ganti model", description: String(err), type: "error" });
-    }
-  };
-
   const rename = async (title: string) => {
     if (!renameTarget) return;
     await chatRename(renameTarget.id, title);
@@ -278,7 +266,7 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
 
   const create = async (title: string | null, directory: string | null, agentId: string | null) => {
     const session = await chatCreateSession(title, directory, agentId);
-    const model = await applyDefaultModel(session.id);
+    const model = await modelActions.applyDefaultModel(session.id);
     const nextSession = model ? { ...session, model } : session;
     setSessions((prev) => [nextSession, ...prev]);
     setActiveId(session.id);
@@ -296,7 +284,8 @@ export function useChatSendActions(state: ChatState, settings: AppSettings) {
     send,
     stop,
     pin,
-    changeModel,
+    changeModel: modelActions.changeModel,
+    changeVariant: modelActions.changeVariant,
     rename,
     remove,
     create,

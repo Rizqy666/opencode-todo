@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS detached_sessions (
     session_id TEXT PRIMARY KEY,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS prompts (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 "#;
 
 pub fn open(db_path: &Path) -> Result<Connection, AppError> {
