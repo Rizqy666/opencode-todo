@@ -12,6 +12,7 @@ import {
   chatSetInboxDelivery,
   logsExport,
   todoAdd,
+  todoQueueStart,
   type FormInfo,
   type PermissionRequest,
 } from "@/lib/invoke";
@@ -154,7 +155,13 @@ export function useChatMiscActions(state: ChatState, selectSession: (id: string)
         agent: active.agent,
         priority: 1,
       });
-      toast.add({ title: "Dijadikan todo", description: title, type: "success" });
+      localStorage.setItem("opencode-todo.todo.queueActive", "1");
+      await todoQueueStart().catch(() => null);
+      toast.add({
+        title: "Dijadikan todo & antrean dijalankan",
+        description: title,
+        type: "success",
+      });
     } catch (err: unknown) {
       toast.add({ title: "Gagal menambah todo", description: String(err), type: "error" });
     }

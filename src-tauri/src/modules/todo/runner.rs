@@ -127,6 +127,7 @@ fn take_next(app: &AppHandle) -> Result<Option<Todo>, ()> {
         .lock()
         .unwrap_or_else(|poison| poison.into_inner());
     q.current = Some(todo.id.clone());
+    let _ = app.emit("todo:changed", ());
     Ok(Some(Todo {
         status: "running".to_string(),
         started_at: Some(now),
@@ -244,12 +245,19 @@ async fn collect_output(
     let mut tail_lines: Vec<String> = Vec::new();
     let mut stdout_open = true;
     let mut stderr_open = true;
+    let mut linked_session: Option<String> = None;
 
     while stdout_open || stderr_open {
         tokio::select! {
             line = out_reader.next_line(), if stdout_open => match line {
                 Ok(Some(text)) => {
                     let redacted = redact_text(&text);
+                    if linked_session.is_none() {
+                        if let Some(session_id) = extract_session_id(&text) {
+                            linked_session = Some(session_id.clone());
+                            link_session(app, todo_id, &session_id);
+                        }
+                    }
                     let _ = app.emit("todo:progress", ProgressEvent { id: todo_id.to_string(), line: redacted.clone() });
                     lines.push(redacted);
                 }
@@ -286,6 +294,21 @@ fn extract_session_id(text: &str) -> Option<String> {
         }
     }
     None
+}
+
+fn link_session(app: &AppHandle, todo_id: &str, session_id: &str) {
+    let state = app.state::<AppState>();
+    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
+    let changed = conn
+        .execute(
+            "UPDATE todos SET session_id = ?1 WHERE id = ?2 AND (session_id IS NULL OR session_id <> ?1)",
+            params![session_id, todo_id],
+        )
+        .unwrap_or(0);
+    drop(conn);
+    if changed > 0 {
+        let _ = app.emit("todo:changed", ());
+    }
 }
 
 fn finalize(

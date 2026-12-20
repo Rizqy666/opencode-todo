@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { listen } from "@tauri-apps/api/event";
 
 import {
   chatActive,
@@ -245,9 +246,36 @@ export function useChatDataEffects(
       setMessages([]);
       setUsage(null);
       setError(null);
+      chatListSessions(search)
+        .then(setSessions)
+        .catch(() => {});
     };
     apply();
     window.addEventListener("opencode-todo.open-session", apply);
     return () => window.removeEventListener("opencode-todo.open-session", apply);
-  }, [setActiveId, setError, setMessages, setUsage]);
+  }, [search, setActiveId, setError, setMessages, setSessions, setUsage]);
+
+  useEffect(() => {
+    if (!isTauri()) return undefined;
+    let stopped = false;
+    const refresh = () => {
+      chatListSessions(search)
+        .then((list) => {
+          if (!stopped) setSessions(list);
+        })
+        .catch(() => {});
+      chatActive()
+        .then((ids) => {
+          if (!stopped) setActiveIds(ids);
+        })
+        .catch(() => {});
+    };
+    const unlisten = listen("todo:changed", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      stopped = true;
+      void unlisten.then((fn) => fn());
+      window.removeEventListener("focus", refresh);
+    };
+  }, [search, setActiveIds, setSessions]);
 }
