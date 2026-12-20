@@ -188,7 +188,6 @@ export default function ChatView() {
               onReply={(request, decision) => void misc.replyPermission(request, decision)}
             />
             <MessageThread
-              key={state.activeId ?? "none"}
               messages={state.messages}
               waiting={waiting}
               loading={state.messagesLoading}
