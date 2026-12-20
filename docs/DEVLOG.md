@@ -6,10 +6,15 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 
 - Perubahan kecil / bugfix minor: catat di sini. **Jangan bump versi** dan **jangan** tambah entri ke `CHANGELOG.md` / `src/data/changelog.ts`.
 - Saat rilis batch (fitur besar, fix kritikal, atau kumpulan perubahan yang layak dirilis): bump versi, tulis satu entri changelog yang rapi (user-facing, dikelompokkan Added / Changed / Fixed), lalu pindahkan ringkasan catatan yang sudah dirilis ke arsip di bawah.
-- Versi terakhir yang dirilis publik: **v0.9.0** (20 Des 2026).
+- Versi terakhir yang dirilis publik: **v0.9.1** (20 Des 2026).
 
-## Belum dirilis (setelah v0.9.0)
+## Belum dirilis (setelah v0.9.1)
 
+- (kosong)
+
+## v0.9.1 - 20 Des 2026
+
+- Auto-ringkas konteks: setting `autoCompactPercent` (default 70, 0 = nonaktif) + helper `autoCompact.ts` dan tesnya; `useChatLiveEffects` memanggil `chatCompact` otomatis saat sesi aktif idle dan konteks melewati ambang, jeda minimal 10 poin per sesi; input di Pengaturan → Perilaku.
 - Responsive fixes layar kecil: scroll horizontal chat dihilangkan (TraceDescription kini shrink/truncate, Composer/textarea min-w-0), PageHeader action wrap & boleh shrink (fix halaman Tugas & Log), App shell padding p-3 di mobile + overflow-x-hidden + judul modul truncate, DefaultPicker min-w-0/input flex-1, tabel Statistik model sembunyikan kolom token/cache di mobile, dan Split view/pane artefak di layar <lg tampil penuh (panel utama disembunyikan, tutup pane untuk kembali); lebar modal sesi dibatasi 88vw; dialog Berkas workspace stack vertikal (daftar file di atas, editor di bawah) dan form Hooks wrap di mobile.
 
 ## v0.9.0 - 20 Des 2026

@@ -2,6 +2,14 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.9.1",
+    date: "20 Des 2026",
+    changes: [
+      "Auto-ringkas konteks: pengaturan Auto-ringkas konteks (%) default 70 (0 = nonaktif) — sesi aktif dipadatkan otomatis saat konteks melewati ambang ketika idle, tidak diulang sebelum naik 10 poin, plus notifikasi.",
+      "Fix layout layar kecil: scroll horizontal chat hilang, header/aksi wrap di Tugas & Log, padding mobile, statistik model tanpa kolom token di mobile, split view/artefak penuh di layar <lg, modal sesi 88vw, dialog Berkas workspace & form Hooks rapi di mobile.",
+    ],
+  },
+  {
     version: "0.9.0",
     date: "20 Des 2026",
     changes: [

@@ -20,7 +20,7 @@
 | Modul | Backend | Fungsi |
 | --- | --- | --- |
 | overview | core + chat/todo/farm/service | Dashboard status, token, biaya, aktivitas 7 hari |
-| chat | modules/chat | Sesi, SSE, pesan + pagination, inbox, permission (+ preset izin per workspace), model + variant + fallback chain + banding model, statistik model, fork, undo, compaction, trash, lampiran, antrean, mode Kalem/Brutal (injeksi instruksi + skill red-team), draft tersimpan per sesi, pencarian full-text pesan, pratinjau artefak, split view, prompt library, jadikan todo, simpan .md, tangkap layar + OCR, input suara, auto-title, memori workspace, hooks workspace |
+| chat | modules/chat | Sesi, SSE, pesan + pagination, inbox, permission (+ preset izin per workspace), model + variant + fallback chain + banding model, statistik model, fork, undo, compaction, trash, lampiran, antrean, mode Kalem/Brutal (injeksi instruksi + skill red-team), draft tersimpan per sesi, pencarian full-text pesan, pratinjau artefak, split view, prompt library, jadikan todo, simpan .md, tangkap layar + OCR, input suara, auto-title, memori workspace, hooks workspace, auto-ringkas konteks (compaction otomatis saat ambang terlewati) |
 | search | modules/search | Cari isi pesan lintas sesi (DB hop read-only), statistik biaya/token per model, biaya harian |
 | git | modules/git | Status/diff/stage/unstage/commit/restore per ruang kerja (arg array, path relatif aman) |
 | files | modules/files | File explorer + baca/tulis teks di dalam workspace (atomic write, batas ukuran) |

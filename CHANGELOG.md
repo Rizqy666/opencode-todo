@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.9.1 - 20 Des 2026
+
+### Added
+
+- **Auto-ringkas konteks**: pengaturan baru **Auto-ringkas konteks (%)** (default 70, 0 = nonaktif). Saat pemakaian konteks sesi aktif melewati ambang, sesi dipadatkan otomatis ketika tidak ada balasan berjalan (tidak diulang sebelum naik 10 poin lagi) + notifikasi. Mencegah sesi besar menghabiskan free allowance satu akun dalam sekali kirim.
+
+### Fixed
+
+- Fix layout layar kecil: scroll horizontal chat dihilangkan (deskripsi trace shrink/truncate, composer min-w-0), aksi header boleh wrap (halaman Tugas & Log), padding shell p-3 di mobile + overflow-x-hidden, pemilih default fleksibel, tabel statistik model menyembunyikan kolom token/cache di mobile, split view/pane artefak tampil penuh di layar <lg, lebar modal sesi dibatasi 88vw, dialog Berkas workspace stack vertikal dan form Hooks wrap di mobile.
+
 ## v0.9.0 - 20 Des 2026
 
 ### Added
