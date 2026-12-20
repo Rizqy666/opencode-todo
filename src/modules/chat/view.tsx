@@ -66,7 +66,7 @@ export default function ChatView() {
   const backgroundActivityCount = backgroundCount + backgroundProcessCount;
 
   useChatDataEffects(state, active, running);
-  useChatLiveEffects(state, chatRootRef);
+  useChatLiveEffects(state, chatRootRef, settings, running);
 
   const sendActions = useChatSendActions(state, settings);
   const misc = useChatMiscActions(state, sendActions.selectSession);

@@ -31,6 +31,7 @@ export type AppSettings = {
   dailyBudgetUsd: number;
   autoMemory: boolean;
   todoTimeoutMinutes: number;
+  autoCompactPercent: number;
   language: "id" | "en";
 };
 
@@ -62,6 +63,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   dailyBudgetUsd: 0,
   autoMemory: false,
   todoTimeoutMinutes: 30,
+  autoCompactPercent: 70,
   language: "id",
 };
 

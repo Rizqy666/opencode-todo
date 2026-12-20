@@ -81,6 +81,26 @@ export function BehaviorSettingsCard() {
             />
           </div>
           <div className="flex flex-col gap-1.5 py-2.5">
+            <span className="text-sm font-medium">Auto-ringkas konteks (%)</span>
+            <span className="text-xs text-muted-foreground">
+              0 = nonaktif. Saat pemakaian konteks sesi aktif melewati ambang ini (maks 95), sesi
+              dipadatkan otomatis ketika tidak ada balasan berjalan.
+            </span>
+            <Input
+              type="number"
+              min={0}
+              max={95}
+              value={settings.autoCompactPercent}
+              onChange={(event) =>
+                setSetting(
+                  "autoCompactPercent",
+                  Math.min(95, Math.max(0, Number(event.target.value) || 0)),
+                )
+              }
+              className="max-w-32"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 py-2.5">
             <span className="text-sm font-medium">Timeout tugas (menit)</span>
             <span className="text-xs text-muted-foreground">
               Batas waktu satu tugas antrean sebelum dihentikan (1–600, default 30).

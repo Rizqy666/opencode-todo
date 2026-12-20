@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 
 import {
   chatActive,
+  chatCompact,
   chatContextUsage,
   chatForms,
   chatInbox,
@@ -12,14 +13,24 @@ import {
   isTauri,
 } from "@/lib/invoke";
 import { notify } from "@/lib/notify";
+import type { AppSettings } from "@/lib/settings";
+import {
+  contextPercent,
+  normalizeThreshold,
+  shouldAutoCompact,
+  type AutoCompactMark,
+} from "./autoCompact";
 import { mergeLatest } from "./chatUtils";
 import type { ChatState } from "./useChatState";
 
 export function useChatLiveEffects(
   state: ChatState,
   chatRootRef: RefObject<HTMLDivElement | null>,
+  settings: AppSettings,
+  running: boolean,
 ) {
   const warnedContext = useRef<Set<string>>(new Set());
+  const autoCompactMark = useRef<AutoCompactMark>(null);
   const {
     activeId,
     search,
@@ -116,6 +127,32 @@ export function useChatLiveEffects(
     warnedContext.current.add(key);
     void notify(`Konteks ${Math.round(percent * 100)}%`, "Sesi mendekati batas konteks.");
   }, [activeId, state.usage]);
+
+  useEffect(() => {
+    if (!isTauri() || !activeId) return;
+    const percent = contextPercent(state.usage);
+    if (
+      !shouldAutoCompact({
+        sessionId: activeId,
+        running,
+        percent,
+        threshold: settings.autoCompactPercent,
+        last: autoCompactMark.current,
+      })
+    ) {
+      return;
+    }
+    autoCompactMark.current = { sessionId: activeId, percent };
+    const threshold = normalizeThreshold(settings.autoCompactPercent);
+    void chatCompact(activeId)
+      .then(() => {
+        void notify(
+          "Konteks diringkas otomatis",
+          `Konteks ${percent}% melewati ambang ${threshold}%.`,
+        );
+      })
+      .catch(() => {});
+  }, [activeId, running, settings.autoCompactPercent, state.usage]);
 
   useEffect(() => {
     const rootElement = chatRootRef.current;
