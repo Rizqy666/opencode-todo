@@ -29,7 +29,9 @@
 | hooks | modules/hooks | Hook per workspace (`turn_end` / manual) di setting `workspace_hooks` |
 | capture | modules/capture | Tangkap layar, OCR (Windows.Media.Ocr), input suara (System.Speech) |
 | todo | modules/todo | Kanban per workspace, runner hop CLI berurutan, progress event, timeout dari Pengaturan |
-| monitor | gabungan pool + farm + service | Layanan hop, pool akun (+ rotasi key otomatis via tugas terjadwal guard, rotasi manual), farm runner (+ jeda/lanjutkan farm via tugas terjadwal) |
+| monitor | gabungan pool + farm + service | Layanan hop, pool akun (+ rotasi key otomatis via tugas terjadwal guard, rotasi manual) |
+| gretong | modules/gretong | Gateway model free-tier lokal (OpenAI-compatible, `127.0.0.1:20218/v1`, model `@grt/*`): status/doctor, mulai/stop farm Gretong, mutual exclusion dengan Farm TH |
+| farm | modules/farm | Halaman Farm TH: runner TokenHarbor, jeda/lanjutkan via tugas terjadwal, log tail |
 | extensions | modules/extensions | Skill on/off, MCP connect/add, plugin toggle, agent & command markdown on/off, katalog skills.sh + audit, paket skill (bawaan + custom, termasuk Red Team) |
 | logs | modules/logs | Tail log hop/farm/app (redacted), parsing level/pesan, salin + ekspor file |
 | settings | frontend + settings SQLite | Preferensi UI, default ruang kerja (mode default, paket), timeout tugas |
