@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { farmLogTail, farmRestartRunner, getFarmStatus, type FarmStatus } from "@/lib/invoke";
+import { FarmPauseButton } from "./FarmPauseButton";
 import { claimFarmAutoRestart, isFarmStalled } from "@/lib/farm";
 import { notify } from "@/lib/notify";
 import { useAppSettings } from "@/lib/settings";
@@ -66,7 +67,7 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
       try {
         const next = await getFarmStatus();
         setStatus(next);
-        const isStalled = isFarmStalled(next);
+        const isStalled = !next.paused && isFarmStalled(next);
         if (isStalled && !stalledRef.current) {
           void notify(
             "Farm stagnan",
@@ -216,7 +217,7 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
             />
             <Stat
               label="Runner"
-              value={status.runner?.running ? "Aktif" : "Berhenti"}
+              value={status.paused ? "Dijeda" : status.runner?.running ? "Aktif" : "Berhenti"}
               hint={
                 status.runner
                   ? `+${status.runner.added} akun · ${formatAge(status.runnerAgeSeconds)}`
@@ -230,8 +231,16 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
               <CardTitle className="flex items-center gap-2">
                 <SproutIcon className="size-4 text-muted-foreground" />
                 Runner farm
-                <Badge variant={status.runner?.running ? "default" : "secondary"}>
-                  {status.runner?.running ? "berjalan" : "siaga"}
+                <Badge
+                  variant={
+                    status.paused
+                      ? "destructive"
+                      : status.runner?.running
+                        ? "default"
+                        : "secondary"
+                  }
+                >
+                  {status.paused ? "dijeda" : status.runner?.running ? "berjalan" : "siaga"}
                 </Badge>
               </CardTitle>
               <CardDescription>Status proses harvest TokenHarbor (slot 1).</CardDescription>
@@ -264,6 +273,14 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
               <div className="flex justify-between gap-2 border-b py-1.5 sm:col-span-2">
                 <span className="text-muted-foreground">Berkas harvest</span>
                 <span className="min-w-0 truncate font-mono text-xs">{status.harvestFile}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-2 sm:col-span-2">
+                <FarmPauseButton paused={status.paused} onChanged={() => void load(true)} />
+                <span className="text-xs text-muted-foreground">
+                  {status.paused
+                    ? "Watchdog dinonaktifkan; farm tidak mencoba sampai dilanjutkan."
+                    : "Jeda menghentikan runner + watchdog tanpa menghapus pool."}
+                </span>
               </div>
             </CardContent>
           </Card>

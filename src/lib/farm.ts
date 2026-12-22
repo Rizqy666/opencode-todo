@@ -17,6 +17,7 @@ export function claimFarmAutoRestart(now = Date.now()): boolean {
 }
 
 export function isFarmStalled(status: FarmStatus): boolean {
+  if (status.paused) return false;
   if (!status.runner?.running) return true;
   if (status.runnerAgeSeconds === null || status.runnerAgeSeconds > RUNNER_STALE_SECONDS)
     return true;

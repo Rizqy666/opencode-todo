@@ -29,6 +29,7 @@ pub struct FarmStatus {
     pub runner: Option<RunnerInfo>,
     pub runner_age_seconds: Option<i64>,
     pub last_ingest_age_seconds: Option<i64>,
+    pub paused: bool,
     pub pool_file: String,
     pub harvest_file: String,
 }
@@ -144,6 +145,7 @@ pub fn status(app: &tauri::AppHandle) -> Result<FarmStatus, AppError> {
         runner,
         runner_age_seconds,
         last_ingest_age_seconds: last_ingest_age(app),
+        paused: crate::modules::farm::control::task_paused(),
         pool_file: paths.pool_file.to_string_lossy().to_string(),
         harvest_file: paths.harvest_file.to_string_lossy().to_string(),
     })

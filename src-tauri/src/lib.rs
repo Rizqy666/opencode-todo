@@ -249,6 +249,7 @@ pub fn run() {
             modules::processes::commands::background_processes,
             modules::farm::commands::farm_log_tail,
             modules::farm::commands::farm_restart_runner,
+            modules::farm::commands::farm_set_paused,
             modules::extensions::commands::extensions_status,
             modules::extensions::commands::extensions_toggle_skill,
             modules::extensions::commands::extensions_toggle_agent,

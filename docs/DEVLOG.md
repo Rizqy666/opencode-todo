@@ -10,7 +10,7 @@ Catatan perubahan kecil / bugfix minor yang **belum dirilis**. Tidak tampil di c
 
 ## Belum dirilis (setelah v0.9.1)
 
-- (kosong)
+- Farm pause: status `FarmStatus.paused` dari tugas terjadwal `opencode-hop-farm-runner` (disabled = dijeda); command `farm_set_paused` (modul Rust `farm/control.rs`) menonaktifkan/mengaktifkan task + menghentikan runner/worker (taskkill tree) atau menjalankan task lagi; tombol **Jeda farm / Lanjutkan farm** di kartu Runner (dengan konfirmasi) + badge `dijeda`; auto-restart & notifikasi stagnan di-skip saat dijeda; `isFarmStalled` mengembalikan false saat paused + tes. Farm di mesin ini dijeda 22 Des 2026 karena TokenHarbor menolak email throwaway.
 
 ## v0.9.1 - 20 Des 2026
 

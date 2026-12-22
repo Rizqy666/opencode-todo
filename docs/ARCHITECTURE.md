@@ -29,7 +29,7 @@
 | hooks | modules/hooks | Hook per workspace (`turn_end` / manual) di setting `workspace_hooks` |
 | capture | modules/capture | Tangkap layar, OCR (Windows.Media.Ocr), input suara (System.Speech) |
 | todo | modules/todo | Kanban per workspace, runner hop CLI berurutan, progress event, timeout dari Pengaturan |
-| monitor | gabungan pool + farm + service | Layanan hop, pool akun (+ rotasi key otomatis via tugas terjadwal guard, rotasi manual), farm runner |
+| monitor | gabungan pool + farm + service | Layanan hop, pool akun (+ rotasi key otomatis via tugas terjadwal guard, rotasi manual), farm runner (+ jeda/lanjutkan farm via tugas terjadwal) |
 | extensions | modules/extensions | Skill on/off, MCP connect/add, plugin toggle, agent & command markdown on/off, katalog skills.sh + audit, paket skill (bawaan + custom, termasuk Red Team) |
 | logs | modules/logs | Tail log hop/farm/app (redacted), parsing level/pesan, salin + ekspor file |
 | settings | frontend + settings SQLite | Preferensi UI, default ruang kerja (mode default, paket), timeout tugas |

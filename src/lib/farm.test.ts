@@ -21,6 +21,7 @@ function status(overrides: Partial<FarmStatus> = {}): FarmStatus {
     },
     runnerAgeSeconds: 3,
     lastIngestAgeSeconds: 40,
+    paused: false,
     poolFile: "pool.txt",
     harvestFile: "harvest.txt",
     ...overrides,
@@ -43,6 +44,10 @@ describe("isFarmStalled", () => {
   it("treats stopped or frozen runner as stalled", () => {
     expect(isFarmStalled(status({ runner: null }))).toBe(true);
     expect(isFarmStalled(status({ runnerAgeSeconds: 120 }))).toBe(true);
+  });
+
+  it("is not stalled while paused", () => {
+    expect(isFarmStalled(status({ paused: true, runner: null }))).toBe(false);
   });
 });
 

@@ -18,6 +18,7 @@ export type FarmStatus = {
   runner: FarmRunnerInfo | null;
   runnerAgeSeconds: number | null;
   lastIngestAgeSeconds: number | null;
+  paused: boolean;
   poolFile: string;
   harvestFile: string;
 };
@@ -36,4 +37,8 @@ export type FarmRestartResult = { ok: boolean; message: string };
 
 export function farmRestartRunner(): Promise<FarmRestartResult> {
   return invoke<FarmRestartResult>("farm_restart_runner");
+}
+
+export function farmSetPaused(paused: boolean): Promise<FarmRestartResult> {
+  return invoke<FarmRestartResult>("farm_set_paused", { paused });
 }
