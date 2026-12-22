@@ -57,7 +57,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultBundles: [],
   activeDevPreset: "",
   defaultMode: "calm",
-  defaultModel: "tokenharbor/deepseek-v4.1-flash:free",
+  defaultModel: "",
   defaultModelVariant: "",
   fallbackModels: "",
   dailyBudgetUsd: 0,
@@ -68,6 +68,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 const STORAGE_KEY = "opencode-todo.settings.v1";
+const LEGACY_DEFAULT_MODEL = "tokenharbor/deepseek-v4.1-flash:free";
 const listeners = new Set<() => void>();
 
 function read(): AppSettings {
@@ -75,6 +76,9 @@ function read(): AppSettings {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    if (parsed.defaultModel === LEGACY_DEFAULT_MODEL) {
+      parsed.defaultModel = "";
+    }
     return { ...DEFAULT_SETTINGS, ...parsed };
   } catch {
     return DEFAULT_SETTINGS;
@@ -145,6 +149,9 @@ export function hydrateSettings(raw: string | null) {
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    if (parsed.defaultModel === LEGACY_DEFAULT_MODEL) {
+      parsed.defaultModel = "";
+    }
     current = { ...DEFAULT_SETTINGS, ...current, ...parsed };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     emit();

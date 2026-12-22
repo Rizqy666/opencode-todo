@@ -144,7 +144,7 @@ export function SettingsPreview() {
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-1.5 text-[11px] text-muted-foreground">
             <span>
-              TJK · TH-DeepSeek V4.1 Flash (Free) · {seconds}s
+              {settings.defaultModel.trim() || "Model belum dipilih"} · {seconds}s
               {settings.showTokenThroughput ? ` · ${(120 + step * 5).toFixed(1)} tok/s` : ""}
             </span>
           </div>

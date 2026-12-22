@@ -1,5 +1,5 @@
 import { toast } from "@/components/ui/toast";
-import { chatSend, chatSetModel, type ChatFileInput } from "@/lib/invoke";
+import { chatContextUsage, chatSend, chatSetModel, type ChatFileInput } from "@/lib/invoke";
 import { fallbackCandidates, isFallbackError, parseModelValue } from "@/lib/modelRouting";
 import type { AppSettings } from "@/lib/settings";
 import type { ChatState } from "./useChatState";
@@ -9,7 +9,7 @@ function variantKey(sessionId: string) {
 }
 
 export function useChatModelActions(state: ChatState, settings: AppSettings) {
-  const { activeId, sessions, setSessions, setVariant } = state;
+  const { activeId, sessions, setSessions, setUsage, setVariant } = state;
 
   const applyDefaultModel = async (sessionId: string): Promise<string | null> => {
     const value = settings.defaultModel.trim();
@@ -51,6 +51,9 @@ export function useChatModelActions(state: ChatState, settings: AppSettings) {
           if (parsed.variant) localStorage.setItem(variantKey(sessionId), parsed.variant);
           else localStorage.removeItem(variantKey(sessionId));
           await attempt();
+          chatContextUsage(sessionId)
+            .then(setUsage)
+            .catch(() => {});
           const label = `${parsed.providerId}/${parsed.modelId}`;
           setSessions((prev) =>
             prev.map((item) => (item.id === sessionId ? { ...item, model: label } : item)),
@@ -82,6 +85,9 @@ export function useChatModelActions(state: ChatState, settings: AppSettings) {
       setSessions((prev) =>
         prev.map((item) => (item.id === activeId ? { ...item, model: value } : item)),
       );
+      chatContextUsage(activeId)
+        .then(setUsage)
+        .catch(() => {});
       toast.add({ title: "Model diganti", description: value, type: "success" });
     } catch (err: unknown) {
       toast.add({ title: "Gagal ganti model", description: String(err), type: "error" });

@@ -72,9 +72,19 @@ export function ChatToolbar({
   onOpenMemory,
   onOpenHooks,
 }: ChatToolbarProps) {
+  const selected = models?.find((item) => `${item.providerId}/${item.modelId}` === (model ?? ""));
+  const selectedLimit = selected?.contextLimit ?? 0;
+  const limit = selectedLimit > 0 ? selectedLimit : (usage?.limit ?? 0);
+  const displayUsage = usage
+    ? { ...usage, limit }
+    : selectedLimit > 0
+      ? { estimatedTotal: 0, measured: 0, limit: selectedLimit, model: model ?? null }
+      : null;
   const percent =
-    usage && usage.limit > 0 ? Math.round((usage.estimatedTotal / usage.limit) * 100) : 0;
-  const contextLabel = formatContextUsage(usage);
+    displayUsage && displayUsage.limit > 0
+      ? Math.round((displayUsage.estimatedTotal / displayUsage.limit) * 100)
+      : 0;
+  const contextLabel = formatContextUsage(displayUsage);
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -116,7 +126,7 @@ export function ChatToolbar({
       )}
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {(branch || usage) && (
+        {(branch || displayUsage) && (
           <div className="hidden items-center gap-2 font-mono text-[10px] text-muted-foreground sm:flex">
             {branch && (
               <span className="flex max-w-28 items-center gap-1" title={`Branch: ${branch}`}>
@@ -124,10 +134,10 @@ export function ChatToolbar({
                 <span className="truncate">{branch}</span>
               </span>
             )}
-            {usage && usage.limit > 0 && (
+            {displayUsage && displayUsage.limit > 0 && (
               <span
                 className="flex items-center gap-1"
-                title={`Konteks: ${usage.estimatedTotal} / ${usage.limit} token`}
+                title={`Konteks: ${displayUsage.estimatedTotal} / ${displayUsage.limit} token · max model ${selectedLimit || displayUsage.limit}`}
               >
                 <span
                   className={

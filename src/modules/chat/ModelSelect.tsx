@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { ModelOption } from "@/lib/invoke";
 import { cn } from "@/lib/utils";
+import { formatTokenCount } from "./contextFormat";
 
 type ModelSelectProps = {
   models: ModelOption[];
@@ -40,7 +41,9 @@ export function ModelSelect({
 }: ModelSelectProps) {
   const options = variants ?? [];
   const { provider, name } = splitModel(model);
-  const known = models.some((item) => `${item.providerId}/${item.modelId}` === model);
+  const current = models.find((item) => `${item.providerId}/${item.modelId}` === model);
+  const known = Boolean(current);
+  const contextLabel = current && current.contextLimit > 0 ? formatTokenCount(current.contextLimit) : "";
 
   if (models.length === 0) {
     return model ? (
@@ -59,7 +62,11 @@ export function ModelSelect({
             variant="outline"
             size="sm"
             className="h-7 max-w-[min(16rem,68vw)] gap-1 rounded-full border-border/60 bg-muted/30 px-2.5 text-[11px] font-normal shadow-none hover:bg-muted/60"
-            title={model || "Pilih model"}
+            title={
+              model
+                ? `${model}${contextLabel ? ` · ${contextLabel} token context` : ""}`
+                : "Pilih model dan effort"
+            }
             aria-label="Pilih model dan effort"
           />
         }
@@ -71,6 +78,11 @@ export function ModelSelect({
             </span>
           )}
           <span className="max-w-32 truncate font-mono text-foreground">{name || "Pilih model"}</span>
+          {contextLabel && (
+            <span className="hidden rounded-full bg-muted px-1.5 py-px text-[9px] text-muted-foreground sm:inline">
+              {contextLabel}
+            </span>
+          )}
           {variant && (
             <span className="rounded-full bg-primary/15 px-1.5 py-px text-[9px] font-medium text-primary">
               {variant}
@@ -99,6 +111,7 @@ export function ModelSelect({
                     <span className="truncate font-mono text-[11px]">{item.modelId}</span>
                     <span className="truncate font-mono text-[10px] text-muted-foreground">
                       {item.providerId}
+                      {item.contextLimit > 0 ? ` · ${formatTokenCount(item.contextLimit)} context` : ""}
                     </span>
                   </span>
                 </DropdownMenuItem>
