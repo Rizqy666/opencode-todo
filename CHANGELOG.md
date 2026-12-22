@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.10.0 - 22 Des 2026
+
+### Added
+
+- **Modul Gretong**: halaman **Gretong** (status/doctor, mulai/stop farm, model `@grt/*`, port & API dari `~/.gretong/store/config.json`, fallback daftar model dari `catalog.json`), **Ringkasan akun** (total/aktif/nonaktif slot + ukuran/umur `pool.enc`), **Log realtime** (tail `serve.out` + `diag-*.log`, poll 2 dtk, redaksi email/token), dan mutual exclusion dengan Farm TH.
+- **Farm TH**: modul sidebar sendiri + tombol **Jeda / Lanjutkan farm** (tugas terjadwal `opencode-hop-farm-runner`, konfirmasi, auto-restart & notifikasi stagnan di-skip saat dijeda).
+- **Chat edit & ulangi**: tombol **Edit** di pesan user (edit inline lalu kirim ulang setelah revert) dan **Ulangi** di jawaban agent (revert ke pertanyaan user lalu kirim ulang), disabled saat sesi berjalan.
+- **Konteks per model**: picker model menampilkan token context per model dari `/api/model`, toolbar mengikuti limit model yang dipilih, usage di-refresh setelah ganti model/fallback.
+- **Estimasi biaya DeepSeek**: `src/lib/pricing.ts` menghitung cache hit/miss + output dengan tarif peak/off-peak (00:30–08:30 UTC+8); ditampilkan di toolbar chat, Ringkasan, dan Statistik model.
+
+### Changed
+
+- **Diff per baris**: `DiffView` + `lib/diff.ts` menampilkan nomor baris lama/baru, warna `+`/`-`, hunk, header file, dan ringkasan `+N -M`; dipakai di kartu Git, dialog Perubahan chat, dan trace Perubahan.
+- Model default tidak lagi di-hardcode ke TH (default kosong; nilai lama `tokenharbor/deepseek-v4.1-flash:free` dimigrasikan ke kosong); preview Pengaturan mengikuti model default yang dipilih.
+
+### Fixed
+
+- Model id chat menerima karakter `@` (model Gretong `@grt/*`), fallback daftar model Gretong saat CLI `gretong models` kosong.
+
 ## v0.9.1 - 20 Des 2026
 
 ### Added

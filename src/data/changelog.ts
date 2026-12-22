@@ -2,6 +2,19 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.10.0",
+    date: "22 Des 2026",
+    changes: [
+      "Modul Gretong: halaman Gretong (status/doctor, mulai/stop, model @grt/*, port dinamis), Ringkasan akun (total/aktif/nonaktif slot + pool.enc), Log realtime (serve.out + diag, redaksi), dan mutual exclusion dengan Farm TH.",
+      "Farm TH: modul sidebar sendiri + tombol Jeda/Lanjutkan farm lewat tugas terjadwal (konfirmasi, auto-restart & notifikasi stagnan di-skip saat dijeda).",
+      "Chat: edit pesan user inline lalu kirim ulang, dan Ulangi jawaban agent (revert ke pertanyaan user) supaya konteks tetap lurus.",
+      "Model: picker menampilkan max context per model dari /api/model, toolbar ikut model terpilih, default model tidak hardcode TH (dimigrasikan), preview Pengaturan dinamis.",
+      "Estimasi biaya DeepSeek: cache hit/miss + output dengan tarif peak/off-peak (00:30-08:30 UTC+8) di toolbar chat, Ringkasan, dan Statistik model.",
+      "Diff per baris: nomor baris lama/baru, warna +/-, hunk, header file, ringkasan +N -M di Git, dialog Perubahan, dan trace Perubahan.",
+      "Fix: model id chat menerima @ (model Gretong), fallback daftar model Gretong dari catalog.json saat CLI kosong.",
+    ],
+  },
+  {
     version: "0.9.1",
     date: "20 Des 2026",
     changes: [
