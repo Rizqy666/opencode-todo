@@ -122,15 +122,19 @@ pub async fn set_paused(app: &AppHandle, paused: bool) -> RestartResult {
             ok: true,
             message: "Farm dijeda: runner dihentikan dan watchdog dinonaktifkan.".to_string(),
         }
-    } else if let Err(err) = run_schtasks(&["/Run", "/TN", TASK_NAME]).await {
-        RestartResult {
-            ok: false,
-            message: format!("tugas diaktifkan, tapi gagal dijalankan: {err}"),
-        }
     } else {
+        crate::modules::gretong::service::stop_quiet(app).await;
+        if let Err(err) = run_schtasks(&["/Run", "/TN", TASK_NAME]).await {
+            return RestartResult {
+                ok: false,
+                message: format!("tugas diaktifkan, tapi gagal dijalankan: {err}"),
+            };
+        }
         RestartResult {
             ok: true,
-            message: "Farm dilanjutkan: watchdog aktif dan runner dijalankan.".to_string(),
+            message:
+                "Farm TH dilanjutkan (Gretong dihentikan): watchdog aktif dan runner dijalankan."
+                    .to_string(),
         }
     }
 }

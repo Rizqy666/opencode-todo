@@ -60,7 +60,7 @@ export function FarmPauseButton({ paused, onChanged }: FarmPauseButtonProps) {
       <ConfirmDialog
         open={confirmOpen}
         title="Jeda farm sekarang?"
-        message="Runner farm dan watchdog terjadwal akan dihentikan sementara supaya tidak terus mencoba saat provider menolak. Pool tetap aman; lanjutkan kapan saja lewat tombol Lanjutkan farm."
+        message="Runner farm dan watchdog terjadwal akan dihentikan sementara supaya tidak terus mencoba saat provider menolak. Pool tetap aman; melanjutkan Farm TH nanti otomatis menghentikan Gretong."
         confirmLabel="Jeda"
         danger
         onConfirm={() => void apply(true)}

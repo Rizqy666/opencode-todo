@@ -5,7 +5,6 @@ import { PageHeader } from "@/components/PageHeader";
 import { useI18n } from "@/lib/i18n";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import FarmView from "@/modules/farm/view";
 import PoolView from "@/modules/pool/view";
 import ServiceView from "@/modules/service/view";
 
@@ -34,7 +33,6 @@ export default function MonitorView() {
             {t("monitor.service")}
           </TabsTrigger>
           <TabsTrigger value="pool">{t("monitor.pool")}</TabsTrigger>
-          <TabsTrigger value="farm">{t("monitor.farm")}</TabsTrigger>
         </TabsList>
         <TabsContent value="service">
           <ServiceView key={`service-${refreshKey}`} embedded />
@@ -42,9 +40,7 @@ export default function MonitorView() {
         <TabsContent value="pool">
           <PoolView key={`pool-${refreshKey}`} embedded />
         </TabsContent>
-        <TabsContent value="farm">
-          <FarmView key={`farm-${refreshKey}`} embedded />
-        </TabsContent>
+
       </Tabs>
     </div>
   );
