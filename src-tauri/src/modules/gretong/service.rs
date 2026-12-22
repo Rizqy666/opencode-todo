@@ -176,17 +176,41 @@ pub async fn doctor(app: &AppHandle) -> Result<String, AppError> {
     Ok(text)
 }
 
+fn catalog_models(app: &AppHandle) -> Vec<String> {
+    let Ok(paths) = AppPaths::resolve(app) else {
+        return Vec::new();
+    };
+    let path = paths
+        .home
+        .join(".gretong")
+        .join("store")
+        .join("catalog.json");
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = map.keys().map(|key| format!("@grt/{key}")).collect();
+    names.sort();
+    names
+}
+
 pub async fn models(app: &AppHandle) -> Result<Vec<String>, AppError> {
     let Some(exe) = exe_path(app) else {
         return Ok(Vec::new());
     };
     let (ok, text) = run_gretong(&exe, &["models"], 20).await?;
-    if !ok {
-        return Ok(Vec::new());
+    let from_cli: Vec<String> = if ok {
+        text.lines()
+            .map(|line| line.trim().to_string())
+            .filter(|line| !line.is_empty())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    if !from_cli.is_empty() {
+        return Ok(from_cli);
     }
-    Ok(text
-        .lines()
-        .map(|line| line.trim().to_string())
-        .filter(|line| !line.is_empty())
-        .collect())
+    Ok(catalog_models(app))
 }
