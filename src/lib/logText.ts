@@ -172,6 +172,18 @@ const RULES: Rule[] = [
     hint: "Farm akan memutar jaringan lalu mencoba lagi",
   },
   {
+    re: /model=(\S+)\s+raw=\S+\s+status=(\d+)\s+OK\s+latency_ms=(\d+)/i,
+    tone: "ok",
+    title: (m) => `Model ${m[1]} berhasil (${m[2]} OK)`,
+    hint: (m) => `respon ${m[3]} ms`,
+  },
+  {
+    re: /model=(\S+)\s+raw=\S+\s+status=(\d+)\s+ERROR\s+latency_ms=(\d+)\s+error="(.*)"/i,
+    tone: "error",
+    title: (m) => `Model ${m[1]} gagal (${m[2]})`,
+    hint: (m) => `${m[3]} ms - ${m[4]}`,
+  },
+  {
     re: /rate_limit_exceeded|Rate limit reached/i,
     tone: "warn",
     title: "Kena batas permintaan (rate limit)",

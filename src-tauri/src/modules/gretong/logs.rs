@@ -117,6 +117,12 @@ pub fn collect(app: &AppHandle, lines: usize) -> GretongLogs {
             ));
         };
     append(
+        "model-calls.log",
+        &dir.join("model-calls.log"),
+        &mut sections,
+        &mut updated,
+    );
+    append(
         "serve.out",
         &dir.join("serve.out"),
         &mut sections,

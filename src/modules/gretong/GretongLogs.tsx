@@ -50,8 +50,8 @@ export function GretongLogsCard({ running }: GretongLogsCardProps) {
           </Badge>
         </CardTitle>
         <CardDescription>
-          Tail <code>~/.gretong/logs/serve.out</code> + diag terbaru, 240 baris terakhir.
-          Email/token diredaksi.
+          Tail <code>~/.gretong/logs/model-calls.log</code> + <code>serve.out</code> + diag
+          terbaru, 240 baris terakhir. Email/token diredaksi.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
