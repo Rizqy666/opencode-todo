@@ -1,5 +1,6 @@
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatSession, ModelOption, Workshop } from "@/lib/invoke";
+import { estimateCost } from "@/lib/pricing";
 import { ChatHeader } from "./ChatHeader";
 import { ChatPermissions } from "./ChatPermissions";
 import type { BackgroundBreakdown } from "./backgroundTools";
@@ -54,6 +55,11 @@ export function ChatActivePanel({
   misc,
   workspaceActions,
 }: ChatActivePanelProps) {
+  const cost = estimateCost(active.model, {
+    input: active.tokensInput,
+    output: active.tokensOutput,
+    cacheRead: active.tokensCacheRead,
+  });
   return (
     <>
       <ChatHeader
@@ -114,6 +120,7 @@ export function ChatActivePanel({
             agent={currentAgent}
             onAgentChange={(next) => void sendActions.changeAgent(next)}
             usage={state.usage}
+            cost={cost}
             onOpenDiff={() => state.setDiffOpen(true)}
             showDiff={state.activeId !== null}
             branch={state.branch}

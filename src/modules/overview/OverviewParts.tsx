@@ -1,6 +1,7 @@
 import { FolderOpenIcon, type LucideIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { formatUsd } from "@/lib/pricing";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -170,7 +171,7 @@ export function WorkspaceRank({
               </Badge>
             </span>
             <span className="shrink-0 font-mono text-xs text-muted-foreground">
-              {formatTokens(row.tokens)} tok · ${row.cost.toFixed(3)}
+              {formatTokens(row.tokens)} tok · {formatUsd(row.cost)}
             </span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">

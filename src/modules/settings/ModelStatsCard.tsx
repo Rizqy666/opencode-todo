@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chatModelStats, type ModelStat } from "@/lib/invoke";
+import { estimateCost, formatUsd } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 function compact(value: number): string {
@@ -39,7 +40,7 @@ export function ModelStatsCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between gap-2">
-          <span>Statistik model</span>
+          <span>Statistik model &amp; estimasi biaya</span>
           <Button variant="outline" size="sm" disabled={loading} onClick={() => void load()}>
             <RefreshCwIcon data-icon="inline-start" className={cn(loading && "animate-spin")} />
             Muat ulang
@@ -69,7 +70,13 @@ export function ModelStatsCard() {
                 </tr>
               </thead>
               <tbody>
-                {stats.map((row) => (
+                {stats.map((row) => {
+                  const cost = estimateCost(row.model, {
+                    input: row.tokensInput,
+                    output: row.tokensOutput,
+                    cacheRead: row.tokensCacheRead,
+                  });
+                  return (
                   <tr key={row.model} className="border-b border-border/50 last:border-0">
                     <td className="max-w-40 truncate py-1.5 pr-2 font-mono sm:max-w-64" title={row.model}>
                       {row.model || "—"}
@@ -84,9 +91,12 @@ export function ModelStatsCard() {
                     <td className="hidden py-1.5 pr-2 text-right font-mono sm:table-cell">
                       {compact(row.tokensCacheRead)}
                     </td>
-                    <td className="py-1.5 text-right font-mono">${row.cost.toFixed(4)}</td>
+                    <td className="py-1.5 text-right font-mono" title={cost.known ? `${cost.model} · ${cost.peak ? "peak" : "off-peak"}` : "model belum ada di tabel harga"}>
+                      {cost.known ? formatUsd(cost.total) : "-"}
+                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

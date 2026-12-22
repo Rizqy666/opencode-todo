@@ -11,6 +11,7 @@ import {
 import { AgentModeSwitch } from "@/components/AgentModeSwitch";
 import type { AgentMode } from "@/lib/agent-mode";
 import type { ChatAgent, ContextUsage, ModelOption } from "@/lib/invoke";
+import { costTitle, formatUsd, type CostEstimate } from "@/lib/pricing";
 import { ChatMoreMenu } from "./ChatMoreMenu";
 import { formatContextUsage } from "./contextFormat";
 import { ModelSelect } from "./ModelSelect";
@@ -20,6 +21,7 @@ type ChatToolbarProps = {
   agent: string;
   onAgentChange: (value: string) => void;
   usage: ContextUsage | null;
+  cost?: CostEstimate | null;
   onOpenDiff: () => void;
   showDiff: boolean;
   branch: string;
@@ -49,6 +51,7 @@ export function ChatToolbar({
   agent,
   onAgentChange,
   usage,
+  cost,
   onOpenDiff,
   showDiff,
   branch,
@@ -132,6 +135,11 @@ export function ChatToolbar({
               <span className="flex max-w-28 items-center gap-1" title={`Branch: ${branch}`}>
                 <GitBranchIcon className="size-3 shrink-0" />
                 <span className="truncate">{branch}</span>
+              </span>
+            )}
+            {cost?.known && (
+              <span className="text-foreground/70" title={costTitle(cost)}>
+                {formatUsd(cost.total)}
               </span>
             )}
             {displayUsage && displayUsage.limit > 0 && (

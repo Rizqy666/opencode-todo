@@ -13,6 +13,7 @@ import {
 
 import { PageHeader } from "@/components/PageHeader";
 import { useI18n } from "@/lib/i18n";
+import { estimateCost, formatUsd } from "@/lib/pricing";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -108,7 +109,13 @@ export default function OverviewView() {
   const done = todos?.filter((t) => t.status === "done").length ?? 0;
   const failed = todos?.filter((t) => ["failed", "blocked"].includes(t.status)).length ?? 0;
   const sessionList = sessions ?? [];
-  const totalCost = sessionList.reduce((sum, session) => sum + session.cost, 0);
+  const sessionCost = (session: ChatSession) =>
+    estimateCost(session.model, {
+      input: session.tokensInput,
+      output: session.tokensOutput,
+      cacheRead: session.tokensCacheRead,
+    }).total;
+  const totalCost = sessionList.reduce((sum, session) => sum + sessionCost(session), 0);
   const tokensIn = sessionList.reduce((sum, session) => sum + session.tokensInput, 0);
   const tokensOut = sessionList.reduce((sum, session) => sum + session.tokensOutput, 0);
   const tokensCache = sessionList.reduce((sum, session) => sum + session.tokensCacheRead, 0);
@@ -140,7 +147,7 @@ export default function OverviewView() {
       const key = session.directory ?? "(tanpa workspace)";
       const current = map.get(key) ?? { tokens: 0, cost: 0, sessions: 0 };
       current.tokens += session.tokensInput + session.tokensOutput;
-      current.cost += session.cost;
+      current.cost += sessionCost(session);
       current.sessions += 1;
       map.set(key, current);
       return map;
@@ -249,12 +256,12 @@ export default function OverviewView() {
             <KpiCard
               icon={WalletIcon}
               label={t("overview.cost")}
-              value={`$${totalCost.toFixed(4)}`}
+              value={formatUsd(totalCost)}
               detail="Akumulasi seluruh sesi hop"
             >
               <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
                 <CoinsIcon className="size-3.5" />
-                rata-rata ${(sessionList.length ? totalCost / sessionList.length : 0).toFixed(4)} /
+                rata-rata ${formatUsd(sessionList.length ? totalCost / sessionList.length : 0)} /
                 sesi
               </div>
             </KpiCard>
@@ -365,7 +372,7 @@ export default function OverviewView() {
                 <div className="mt-auto flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-2 text-xs">
                   <span className="text-muted-foreground">Total token (in + out)</span>
                   <span className="font-mono font-semibold">
-                    {formatTokens(totalTokens)} · ${totalCost.toFixed(4)}
+                    {formatTokens(totalTokens)} · {formatUsd(totalCost)}
                   </span>
                 </div>
               </CardContent>
