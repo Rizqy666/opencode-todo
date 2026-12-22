@@ -2,6 +2,20 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.11.0",
+    date: "22 Des 2026",
+    changes: [
+      "Log model Gretong: model-calls.log mencatat alias/raw model @grt/*, status 200 OK/error, latency, dan alasan error; tampil di panel Log Gretong dengan terjemahan berhasil/gagal.",
+      "Pool & Ringkasan gabungan: key TH + slot Gretong dalam satu halaman Pool, kartu Farm TokenHarbor + Farm Gretong dan total pool di Overview.",
+      "Cron: jeda/lanjutkan (cron_set_enabled), stop (cron_stop), panel log cron dengan terjemahan dan filter.",
+      "Log readable: terjemahan baris log hop/farm/gretong/cron dengan badge tone; log Farm/Logs menggabungkan worker terbaru + runner.",
+      "Ekstensi: pencarian + pagination 8 item per halaman di semua tab.",
+      "Git: pemilih ruang kerja pakai nama, preview file untracked, statistik diff, label status jelas; fix SelectValue ID mentah.",
+      "Chat: hapus tombol hapus duplikat di header; deduplikasi helper format Gretong.",
+      "Fix adapter Gretong lokal: body request Unicode/besar diproses sebagai Buffer (tidak lagi 400 Could not parse JSON body) dan logging status model aktif.",
+    ],
+  },
+  {
     version: "0.10.0",
     date: "22 Des 2026",
     changes: [

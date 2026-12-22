@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.11.0 - 22 Des 2026
+
+### Added
+
+- **Log model Gretong**: `model-calls.log` mencatat setiap request model `@grt/*` (alias + raw, status 200 OK / error, latency, alasan error) dan ditampilkan di panel Log Gretong bersama `serve.out` + diag; baris log diterjemahkan jadi "Model ... berhasil (200 OK)" / "gagal (4xx)".
+- **Pool dan Ringkasan gabungan**: halaman Pool menampilkan key TH dan slot Gretong sekaligus; Overview menampilkan kartu Farm TokenHarbor + Farm Gretong dan total pool gabungan.
+- **Cron**: tombol jeda/lanjutkan (`cron_set_enabled`), stop (`cron_stop`), dan panel log cron dengan terjemahan + filter/cari.
+- **Log readable**: `src/lib/logText.ts` + `ReadableLogList` menerjemahkan baris log hop/farm/gretong/cron ke bahasa sehari-hari dengan badge tone; log Farm/Logs menggabungkan worker terbaru + runner.
+- **Ekstensi**: setiap tab (Skills, MCP, Plugins, Agent/Command, Bundles) punya pencarian + pagination 8 item/halaman.
+
+### Changed
+
+- **Git**: pemilih ruang kerja menampilkan nama (bukan ID), preview file untracked, ringkasan statistik diff, dan label status yang lebih jelas.
+- **Chat**: tombol hapus duplikat di header chat dihapus (cukup di daftar sesi); helper format Gretong dideduplikasi.
+- **Farm TH**: ringkasan aktivitas terakhir + panel log gabungan worker/runner dengan penjelasan kalimat.
+
+### Fixed
+
+- Perbaiki beberapa `SelectValue` yang masih menampilkan ID mentah.
+- Perbaiki tampilan log Gretong/Farm/Cron agar error dan aktivitas mudah dibaca.
+- Perbaiki pemrosesan body request di adapter Gretong lokal (Unicode/body besar tidak lagi memicu `400 Could not parse JSON body`) dan logging status model.
+
 ## v0.10.0 - 22 Des 2026
 
 ### Added
