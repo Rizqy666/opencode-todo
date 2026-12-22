@@ -28,7 +28,7 @@ export function GretongAccountsCard({ data }: GretongAccountsCardProps) {
           <KeyRoundIcon className="size-4 text-muted-foreground" />
           Ringkasan akun Gretong
           <Badge variant="outline" className="font-mono text-[10px]">
-            {data.active}/{data.total} aktif
+            {data.total} slot/akun · {data.active} aktif
           </Badge>
         </CardTitle>
         <CardDescription>
@@ -37,7 +37,23 @@ export function GretongAccountsCard({ data }: GretongAccountsCardProps) {
           dipakai model di catalog.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-3">
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-md border border-border/60 p-2">
+            <div className="font-mono text-lg leading-none">{data.total}</div>
+            <div className="text-[10px] text-muted-foreground">total slot/key</div>
+          </div>
+          <div className="rounded-md border border-border/60 p-2">
+            <div className="font-mono text-lg leading-none text-emerald-500">{data.active}</div>
+            <div className="text-[10px] text-muted-foreground">aktif</div>
+          </div>
+          <div className="rounded-md border border-border/60 p-2">
+            <div className="font-mono text-lg leading-none text-muted-foreground">
+              {data.total - data.active}
+            </div>
+            <div className="text-[10px] text-muted-foreground">nonaktif</div>
+          </div>
+        </div>
         {data.accounts.length === 0 ? (
           <p className="text-xs text-muted-foreground">Belum ada slot/akun.</p>
         ) : (
