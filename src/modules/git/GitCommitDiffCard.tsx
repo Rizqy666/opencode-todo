@@ -1,3 +1,4 @@
+import { DiffView } from "@/components/DiffView";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -56,9 +57,7 @@ export function GitCommitDiffCard({
           {diffLoading ? (
             <Skeleton className="h-40" />
           ) : (
-            <pre className="max-h-[520px] overflow-auto rounded-md bg-muted/40 p-3 font-mono text-[11px] leading-relaxed whitespace-pre">
-              {diff || "Tidak ada diff."}
-            </pre>
+            <DiffView text={diff} maxHeightClass="max-h-[520px]" />
           )}
         </CardContent>
       </Card>

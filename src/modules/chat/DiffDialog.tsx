@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
 
-import {
-  CodeBlock,
-  CodeBlockContent,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@/components/ui/code-block";
+import { DiffView } from "@/components/DiffView";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   Dialog,
@@ -98,12 +93,7 @@ export function DiffDialog({ open, sessionId, directory, onClose }: DiffDialogPr
           </Empty>
         )}
         {!loading && !error && !isEmptyArray && text && (
-          <CodeBlock size="sm">
-            <CodeBlockHeader>
-              <CodeBlockTitle>diff</CodeBlockTitle>
-            </CodeBlockHeader>
-            <CodeBlockContent className="max-h-[60vh]">{text}</CodeBlockContent>
-          </CodeBlock>
+          <DiffView text={text} maxHeightClass="max-h-[60vh]" />
         )}
       </DialogContent>
     </Dialog>

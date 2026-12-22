@@ -1,11 +1,6 @@
 import { GitBranchIcon } from "lucide-react";
 
-import {
-  CodeBlock,
-  CodeBlockContent,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@/components/ui/code-block";
+import { DiffView } from "@/components/DiffView";
 import { MessageScrollerItem } from "@/components/ui/message-scroller";
 import {
   Trace,
@@ -35,12 +30,7 @@ export function DiffTraceItem({ diff }: { diff?: unknown }) {
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
-            <CodeBlock size="sm">
-              <CodeBlockHeader>
-                <CodeBlockTitle>diff</CodeBlockTitle>
-              </CodeBlockHeader>
-              <CodeBlockContent className="max-h-64">{diffToText(diff)}</CodeBlockContent>
-            </CodeBlock>
+            <DiffView text={diffToText(diff)} maxHeightClass="max-h-64" />
           </TraceCollapsibleContent>
         </TraceCollapsible>
       </Trace>
