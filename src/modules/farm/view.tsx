@@ -7,17 +7,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { farmLogTail, farmRestartRunner, getFarmStatus, type FarmStatus } from "@/lib/invoke";
+import { FarmLogPanel } from "./FarmLogPanel";
 import { FarmPauseButton } from "./FarmPauseButton";
 import { claimFarmAutoRestart, isFarmStalled } from "@/lib/farm";
 import { notify } from "@/lib/notify";
@@ -54,9 +48,7 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [restarting, setRestarting] = useState(false);
-  const [logOpen, setLogOpen] = useState(false);
-  const [logLines, setLogLines] = useState<string[]>([]);
-  const [logLoading, setLogLoading] = useState(false);
+  const [recentLog, setRecentLog] = useState<string[]>([]);
   const stalledRef = useRef(false);
   const settings = useAppSettings();
   const stalled = Boolean(status && isFarmStalled(status));
@@ -65,8 +57,12 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
     async (quiet = false) => {
       if (quiet) setRefreshing(true);
       try {
-        const next = await getFarmStatus();
+        const [next, tail] = await Promise.all([
+          getFarmStatus(),
+          farmLogTail(16).catch(() => [] as string[]),
+        ]);
         setStatus(next);
+        setRecentLog(tail);
         const isStalled = !next.paused && isFarmStalled(next);
         if (isStalled && !stalledRef.current) {
           void notify(
@@ -123,18 +119,6 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
     }
   };
 
-  const openLog = async () => {
-    setLogOpen(true);
-    setLogLoading(true);
-    try {
-      setLogLines(await farmLogTail(120));
-    } catch (err: unknown) {
-      toast.add({ title: "Gagal memuat log", description: String(err), type: "error" });
-    } finally {
-      setLogLoading(false);
-    }
-  };
-
   if (error) {
     return (
       <Alert variant="destructive">
@@ -182,9 +166,6 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
                 <RefreshCwIcon data-icon="inline-start" />
               )}
               Restart runner
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => void openLog()}>
-              Lihat log
             </Button>
           </div>
         </Alert>
@@ -286,21 +267,7 @@ export default function FarmView({ embedded = false }: { embedded?: boolean } = 
           </Card>
         </>
       )}
-      <Dialog open={logOpen} onOpenChange={(next) => (next ? undefined : setLogOpen(false))}>
-        <DialogContent className="sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Log farm runner</DialogTitle>
-            <DialogDescription>120 baris terakhir (secret dimask).</DialogDescription>
-          </DialogHeader>
-          {logLoading ? (
-            <p className="text-sm text-muted-foreground">Memuat…</p>
-          ) : (
-            <pre className="max-h-[60vh] overflow-auto rounded-lg bg-muted p-3 font-mono text-[11px] whitespace-pre-wrap">
-              {logLines.join("\n") || "(kosong)"}
-            </pre>
-          )}
-        </DialogContent>
-      </Dialog>
+      <FarmLogPanel recentLog={recentLog} />
     </div>
   );
 }

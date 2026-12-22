@@ -238,7 +238,6 @@ export default function ChatView() {
               sendActions={sendActions}
               editActions={editActions}
               misc={misc}
-              workspaceActions={workspaceActions}
             />
           )}
         </section>

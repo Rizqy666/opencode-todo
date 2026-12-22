@@ -200,6 +200,14 @@ export function cronRun(name: string, path: string): Promise<string> {
   return invoke<string>("cron_run", { name, path });
 }
 
+export function cronSetEnabled(name: string, path: string, enabled: boolean): Promise<string> {
+  return invoke<string>("cron_set_enabled", { name, path, enabled });
+}
+
+export function cronStop(name: string, path: string): Promise<string> {
+  return invoke<string>("cron_stop", { name, path });
+}
+
 export function cronLogTail(source = "cron", lines = 150): Promise<string[]> {
   return invoke<string[]>("cron_log_tail", { source, lines });
 }

@@ -122,6 +122,8 @@ export default function GitView() {
   };
 
   const stagedCount = status?.files.filter((file) => file.staged).length ?? 0;
+  const unstagedCount = status?.files.filter((file) => !file.staged && file.status !== "?").length ?? 0;
+  const untrackedCount = status?.files.filter((file) => file.status === "?").length ?? 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -147,7 +149,9 @@ export default function GitView() {
           }}
         >
           <SelectTrigger size="sm" className="w-64">
-            <SelectValue placeholder="Pilih ruang kerja" />
+            <SelectValue placeholder="Pilih ruang kerja">
+              {workshop?.name ?? "Pilih ruang kerja"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
@@ -160,10 +164,20 @@ export default function GitView() {
           </SelectContent>
         </Select>
         {status?.isRepo && (
-          <Badge variant="outline" className="gap-1 font-mono text-[11px]">
-            <GitBranchIcon className="size-3" />
-            {status.branch || "(detached)"}
-          </Badge>
+          <>
+            <Badge variant="outline" className="gap-1 font-mono text-[11px]">
+              <GitBranchIcon className="size-3" />
+              {status.branch || "(detached)"}
+            </Badge>
+            <Badge variant="secondary">{stagedCount} di-stage</Badge>
+            <Badge variant="secondary">{unstagedCount} belum di-stage</Badge>
+            <Badge variant="outline">{untrackedCount} file baru</Badge>
+          </>
+        )}
+        {workshop && (
+          <span className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
+            {workshop.path}
+          </span>
         )}
       </div>
 

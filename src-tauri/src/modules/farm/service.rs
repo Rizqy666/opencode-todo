@@ -151,17 +151,46 @@ pub fn status(app: &tauri::AppHandle) -> Result<FarmStatus, AppError> {
     })
 }
 
+fn latest_worker_log(paths: &AppPaths) -> Option<std::path::PathBuf> {
+    let dir = paths.home.join(".opencode-registrar").join("runs");
+    fs::read_dir(dir)
+        .ok()?
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("log"))
+        .max_by_key(|path| path.metadata().and_then(|meta| meta.modified()).ok())
+}
+
+fn tail_lines(path: &std::path::Path, take: usize) -> Vec<String> {
+    let raw = fs::read_to_string(path).unwrap_or_default();
+    let all: Vec<&str> = raw.lines().collect();
+    let start = all.len().saturating_sub(take);
+    all[start..].iter().map(|line| redact_text(line)).collect()
+}
+
 pub fn log_tail(app: &tauri::AppHandle, lines: Option<usize>) -> Result<Vec<String>, AppError> {
     let paths = AppPaths::resolve(app)?;
-    let log_path = paths
-        .home
-        .join(".opencode-registrar")
-        .join("farm-runner.out.log");
-    let raw = fs::read_to_string(log_path).unwrap_or_default();
-    let all: Vec<&str> = raw.lines().collect();
-    let take = lines.unwrap_or(80).clamp(1, 300);
-    let start = all.len().saturating_sub(take);
-    Ok(all[start..].iter().map(|line| redact_text(line)).collect())
+    let reg = paths.home.join(".opencode-registrar");
+    let runner_log = reg.join("farm-runner.out.log");
+    let total = lines.unwrap_or(120).clamp(2, 300);
+    let worker_take = total.saturating_mul(2) / 3;
+    let runner_take = total.saturating_sub(worker_take);
+    let mut out: Vec<String> = Vec::new();
+    if let Some(worker) = latest_worker_log(&paths) {
+        let name = worker
+            .file_name()
+            .and_then(|value| value.to_str())
+            .unwrap_or("run.log")
+            .to_string();
+        out.push(format!("== Worker farm terakhir ({name}) =="));
+        out.extend(tail_lines(&worker, worker_take));
+    } else {
+        out.push("== Worker farm terakhir (belum ada log run) ==".to_string());
+    }
+    out.push(String::new());
+    out.push("== Log runner ==".to_string());
+    out.extend(tail_lines(&runner_log, runner_take));
+    Ok(out)
 }
 
 #[derive(Debug, Serialize)]

@@ -1,5 +1,4 @@
 import {
-  ArchiveRestoreIcon,
   Columns2Icon,
   DownloadIcon,
   FileDownIcon,
@@ -41,7 +40,6 @@ type ChatHeaderProps = {
   onOpenArtifact?: () => void;
   onSaveTodo?: () => void;
   onToggleSplit?: () => void;
-  onOpenTrash: () => void;
   onExportChat: () => void;
   onExportMarkdownFile?: () => void;
   onExportJson: () => void;
@@ -61,7 +59,6 @@ export function ChatHeader({
   onOpenArtifact,
   onSaveTodo,
   onToggleSplit,
-  onOpenTrash,
   onExportChat,
   onExportMarkdownFile,
   onExportJson,
@@ -139,15 +136,6 @@ export function ChatHeader({
           <Columns2Icon />
         </Button>
       )}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onOpenTrash}
-        aria-label="Sampah chat"
-        title="Sampah chat (pulihkan / hapus permanen)"
-      >
-        <ArchiveRestoreIcon />
-      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={

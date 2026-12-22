@@ -7,6 +7,7 @@ export type GretongStatus = {
   port: number;
   apiUrl: string;
   statusText: string;
+  farmingEnabled: boolean;
 };
 
 export type GretongResult = {

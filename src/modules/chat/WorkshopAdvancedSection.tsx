@@ -74,7 +74,13 @@ export function WorkshopAdvancedSection({
           }
         >
           <SelectTrigger size="sm" className="w-36 shrink-0">
-            <SelectValue />
+            <SelectValue>
+              {advanced.permissionPreset === "allow_edits"
+                ? "Izinkan edit"
+                : advanced.permissionPreset === "allow_all"
+                  ? "Izinkan semua"
+                  : "Tanya"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>

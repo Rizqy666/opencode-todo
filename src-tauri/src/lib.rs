@@ -244,6 +244,8 @@ pub fn run() {
             modules::logs::commands::logs_export,
             modules::cron::commands::cron_list,
             modules::cron::commands::cron_run,
+            modules::cron::commands::cron_set_enabled,
+            modules::cron::commands::cron_stop,
             modules::cron::commands::cron_log_tail,
             modules::memory::commands::memory_projects,
             modules::processes::commands::background_processes,

@@ -1,4 +1,4 @@
-import { PlayIcon, TimerIcon } from "lucide-react";
+import { PauseIcon, PlayIcon, SquareIcon, TimerIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,10 +18,13 @@ type CronTaskCardProps = {
   task: CronTask;
   busy: boolean;
   onRun: (task: CronTask) => void;
+  onSetEnabled: (task: CronTask, enabled: boolean) => void;
+  onStop: (task: CronTask) => void;
 };
 
-export function CronTaskCard({ task, busy, onRun }: CronTaskCardProps) {
+export function CronTaskCard({ task, busy, onRun, onSetEnabled, onStop }: CronTaskCardProps) {
   const running = task.state === "Running";
+  const disabled = task.state === "Disabled";
   const result = resultInfo(task.lastTaskResult);
   const failed = isFailed(task);
   const command = task.actions
@@ -66,15 +69,41 @@ export function CronTaskCard({ task, busy, onRun }: CronTaskCardProps) {
               </span>
             </div>
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy || running}
-            onClick={() => onRun(task)}
-          >
-            <PlayIcon data-icon="inline-start" />
-            {running ? "Berjalan…" : "Jalankan"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || running}
+              onClick={() => onRun(task)}
+            >
+              <PlayIcon data-icon="inline-start" />
+              {running ? "Berjalan…" : "Jalankan"}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => onSetEnabled(task, disabled)}
+            >
+              {disabled ? (
+                <PlayIcon data-icon="inline-start" />
+              ) : (
+                <PauseIcon data-icon="inline-start" />
+              )}
+              {disabled ? "Lanjutkan" : "Jeda"}
+            </Button>
+            {running && (
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={busy}
+                onClick={() => onStop(task)}
+              >
+                <SquareIcon data-icon="inline-start" />
+                Stop
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">

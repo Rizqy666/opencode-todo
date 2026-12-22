@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarClockIcon, ScrollTextIcon } from "lucide-react";
+import { CalendarClockIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { RefreshButton } from "@/components/RefreshButton";
@@ -7,78 +7,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
-import { cronList, cronLogTail, cronRun, type CronTask } from "@/lib/invoke";
-import { cn } from "@/lib/utils";
+import { cronList, cronLogTail, cronRun, cronSetEnabled, cronStop, type CronTask } from "@/lib/invoke";
+import { CronLogPanel } from "./CronLogPanel";
 import { CronTaskCard } from "./CronTaskCard";
 import { isFailed } from "./format";
-
-const LOG_SOURCES = [
-  { value: "cron", label: "cron.log (semua job)" },
-  { value: "night-apply", label: "night-apply.log (OCI)" },
-];
-
-function CronLogRow({ line }: { line: string }) {
-  const parts = line.split(" | ");
-  if (parts.length >= 4) {
-    const [time, source, status, ...rest] = parts;
-    const bad = /fail|error|gagal/i.test(status);
-    const warn = /skip|wait|warn|tunggu/i.test(status) || /rate limited/i.test(rest.join(" "));
-    return (
-      <div className="flex items-start gap-2 rounded-md px-1.5 py-1 hover:bg-background/60">
-        <span className="w-36 shrink-0 font-mono text-[10px] text-muted-foreground">{time}</span>
-        <Badge
-          variant={bad ? "destructive" : "secondary"}
-          className={cn(
-            "h-4 shrink-0 justify-center px-1 text-[9px]",
-            warn && "border-amber-500/40 text-amber-600 dark:text-amber-400",
-          )}
-        >
-          {status}
-        </Badge>
-        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-          {source.trim()}
-        </span>
-        <span className="min-w-0 flex-1 break-words text-foreground/90">{rest.join(" | ")}</span>
-      </div>
-    );
-  }
-  const bracket = line.match(/^\[([^\]]+)\]\s*(.*)$/);
-  if (bracket) {
-    const [, time, message] = bracket;
-    const bad = /gagal|fail|error/i.test(message);
-    const warn = /rate limited|tunggu|attempt/i.test(message);
-    return (
-      <div className="flex items-start gap-2 rounded-md px-1.5 py-1 hover:bg-background/60">
-        <span className="w-36 shrink-0 font-mono text-[10px] text-muted-foreground">{time}</span>
-        <span
-          className={cn(
-            "min-w-0 flex-1 break-words",
-            bad
-              ? "text-destructive"
-              : warn
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-foreground/90",
-          )}
-        >
-          {message}
-        </span>
-      </div>
-    );
-  }
-  return (
-    <p className="px-1.5 py-1 font-mono text-[11px] break-words text-muted-foreground">{line}</p>
-  );
-}
 
 export default function CronView() {
   const [tasks, setTasks] = useState<CronTask[] | null>(null);
@@ -90,6 +24,10 @@ export default function CronView() {
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [runTarget, setRunTarget] = useState<CronTask | null>(null);
+  const [actionTarget, setActionTarget] = useState<{
+    task: CronTask;
+    kind: "pause" | "resume" | "stop";
+  } | null>(null);
 
   const load = useCallback(
     async (manual = false, source = logSource) => {
@@ -154,6 +92,31 @@ export default function CronView() {
       failed: list.filter(isFailed).length,
     };
   }, [tasks]);
+
+
+  const executeAction = async () => {
+    if (!actionTarget) return;
+    const { task, kind } = actionTarget;
+    setActionTarget(null);
+    setBusy(`${task.path}${task.name}`);
+    try {
+      const message =
+        kind === "stop"
+          ? await cronStop(task.name, task.path)
+          : await cronSetEnabled(task.name, task.path, kind === "resume");
+      toast.add({
+        title:
+          kind === "stop" ? "Task dihentikan" : kind === "resume" ? "Task dilanjutkan" : "Task dijeda",
+        description: message,
+        type: "success",
+      });
+      window.setTimeout(() => void load(false), 800);
+    } catch (err: unknown) {
+      toast.add({ title: "Gagal mengubah task", description: String(err), type: "error" });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const executeRun = async () => {
     if (!runTarget) return;
@@ -244,56 +207,17 @@ export default function CronView() {
                     task={task}
                     busy={busy === `${task.path}${task.name}`}
                     onRun={setRunTarget}
+                    onSetEnabled={(target, enabled) =>
+                      setActionTarget({ task: target, kind: enabled ? "resume" : "pause" })
+                    }
+                    onStop={(target) => setActionTarget({ task: target, kind: "stop" })}
                   />
                 ))}
               </div>
             )}
           </div>
 
-          <Card>
-            <CardHeader className="gap-3">
-              <CardTitle className="flex flex-wrap items-center gap-2">
-                <ScrollTextIcon className="size-4 text-muted-foreground" />
-                Log cron
-                <Badge variant="secondary">{logs?.length ?? 0} baris</Badge>
-              </CardTitle>
-              <CardDescription>
-                Sumber log: <code>~/.oci/cron.log</code> (semua job) dan{" "}
-                <code>~/.oci/night-apply.log</code>. Auto-refresh tiap 10 detik.
-              </CardDescription>
-              <Select
-                value={logSource}
-                onValueChange={(next) => typeof next === "string" && setLogSource(next)}
-              >
-                <SelectTrigger size="sm" className="w-56">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {LOG_SOURCES.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </CardHeader>
-            <CardContent>
-              {logs === null ? (
-                <Skeleton className="h-40" />
-              ) : (
-                <div className="log-scroll flex max-h-[50vh] min-h-40 flex-col gap-0.5 overflow-auto rounded-lg border bg-muted/20 p-2 font-mono text-[11px] leading-relaxed">
-                  {logs.length === 0 && (
-                    <p className="p-2 text-muted-foreground">Log masih kosong.</p>
-                  )}
-                  {logs.map((line, index) => (
-                    <CronLogRow key={index} line={line} />
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <CronLogPanel logs={logs} logSource={logSource} onLogSourceChange={setLogSource} />
         </>
       )}
 
@@ -304,6 +228,36 @@ export default function CronView() {
         confirmLabel="Jalankan"
         onConfirm={() => void executeRun()}
         onCancel={() => setRunTarget(null)}
+      />
+      <ConfirmDialog
+        open={actionTarget !== null}
+        title={
+          actionTarget?.kind === "stop"
+            ? "Stop task yang sedang berjalan"
+            : actionTarget?.kind === "resume"
+              ? "Lanjutkan jadwal task"
+              : "Jeda jadwal task"
+        }
+        message={
+          actionTarget
+            ? `${actionTarget.kind === "stop" ? "Hentikan" : actionTarget.kind === "resume" ? "Aktifkan lagi" : "Nonaktifkan"} task "${actionTarget.task.name}"? ` +
+              (actionTarget.kind === "pause"
+                ? "Task tidak akan berjalan otomatis sampai dilanjutkan."
+                : actionTarget.kind === "stop"
+                  ? "Proses yang sedang berjalan akan dihentikan."
+                  : "Task akan kembali mengikuti jadwalnya.")
+            : ""
+        }
+        confirmLabel={
+          actionTarget?.kind === "stop"
+            ? "Stop"
+            : actionTarget?.kind === "resume"
+              ? "Lanjutkan"
+              : "Jeda"
+        }
+        danger={actionTarget?.kind === "stop" || actionTarget?.kind === "pause"}
+        onConfirm={() => void executeAction()}
+        onCancel={() => setActionTarget(null)}
       />
     </div>
   );

@@ -16,6 +16,23 @@ type GitCommitDiffCardProps = {
   onCommit: () => void;
 };
 
+function statusLabel(file: GitFile): string {
+  if (file.status === "?") return "file baru (belum di-stage)";
+  if (file.staged) return "staged";
+  return "working tree";
+}
+
+function diffStats(diff: string) {
+  let added = 0;
+  let removed = 0;
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("+++") || line.startsWith("---")) continue;
+    if (line.startsWith("+")) added += 1;
+    else if (line.startsWith("-")) removed += 1;
+  }
+  return { added, removed };
+}
+
 export function GitCommitDiffCard({
   selected,
   diff,
@@ -26,6 +43,7 @@ export function GitCommitDiffCard({
   onMessageChange,
   onCommit,
 }: GitCommitDiffCardProps) {
+  const stats = diffStats(diff);
   return (
     <>
       <Card>
@@ -49,13 +67,27 @@ export function GitCommitDiffCard({
           <CardTitle className="truncate font-mono text-sm">
             {selected ? selected.path : "Diff"}
           </CardTitle>
-          <CardDescription>
-            {selected ? (selected.staged ? "staged" : "working tree") : "Pilih file di kiri"}
+          <CardDescription className="flex flex-wrap items-center gap-2">
+            <span>{selected ? statusLabel(selected) : "Pilih file di kiri"}</span>
+            {selected && diff.trim() !== "" && (
+              <>
+                <span className="text-emerald-600 dark:text-emerald-400">+{stats.added} baris</span>
+                <span className="text-destructive">-{stats.removed} baris</span>
+              </>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {diffLoading ? (
             <Skeleton className="h-40" />
+          ) : !selected ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              Pilih file di daftar kiri untuk melihat perubahannya.
+            </p>
+          ) : diff.trim() === "" ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              Tidak ada perubahan teks untuk file ini.
+            </p>
           ) : (
             <DiffView text={diff} maxHeightClass="max-h-[520px]" />
           )}

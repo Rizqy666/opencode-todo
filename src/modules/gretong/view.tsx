@@ -124,6 +124,54 @@ export default function GretongView() {
             </AlertDescription>
           </Alert>
 
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <Card size="sm">
+              <CardHeader>
+                <CardDescription>Layanan Gretong</CardDescription>
+                <CardTitle className="text-2xl font-semibold">
+                  {status.running ? "Berjalan" : "Berhenti"}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-[11px] text-muted-foreground">
+                  {status.running
+                    ? `API aktif di 127.0.0.1:${status.port}`
+                    : "Tidak ada proses gretong yang melayani API saat ini."}
+                </p>
+              </CardContent>
+            </Card>
+            <Card size="sm">
+              <CardHeader>
+                <CardDescription>Farm di config</CardDescription>
+                <CardTitle className="text-2xl font-semibold">
+                  {status.farmingEnabled ? "Aktif" : "Nonaktif"}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-[11px] text-muted-foreground">
+                  {status.farmingEnabled
+                    ? "Farm akan berjalan saat layanan dinyalakan."
+                    : "farming_enabled=false di config Gretong."}
+                </p>
+              </CardContent>
+            </Card>
+            <Card size="sm">
+              <CardHeader>
+                <CardDescription>Akun di pool Gretong</CardDescription>
+                <CardTitle className="text-2xl font-semibold">
+                  {accounts ? `${accounts.total} slot` : "—"}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-[11px] text-muted-foreground">
+                  {accounts
+                    ? `${accounts.active} aktif · pool.enc ${accounts.poolBytes} byte`
+                    : "Belum ada data akun."}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2">

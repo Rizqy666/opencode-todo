@@ -64,15 +64,54 @@ pub fn export(app: &AppHandle, file_name: &str, content: &str) -> Result<String,
     Ok(target.to_string_lossy().to_string())
 }
 
+fn tail_file(path: &std::path::Path, take: usize) -> Vec<String> {
+    let raw = fs::read_to_string(path).unwrap_or_default();
+    let all: Vec<&str> = raw.lines().collect();
+    let start = all.len().saturating_sub(take);
+    all[start..].iter().map(|line| redact_text(line)).collect()
+}
+
+fn latest_worker_log(home: &std::path::Path) -> Option<PathBuf> {
+    let dir = home.join(".opencode-registrar").join("runs");
+    fs::read_dir(dir)
+        .ok()?
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("log"))
+        .max_by_key(|path| path.metadata().and_then(|meta| meta.modified()).ok())
+}
+
 pub fn tail(
     app: &tauri::AppHandle,
     source: &str,
     lines: Option<usize>,
 ) -> Result<Vec<String>, AppError> {
-    let path = log_path(app, source)?;
-    let raw = fs::read_to_string(path).unwrap_or_default();
-    let all: Vec<&str> = raw.lines().collect();
     let take = lines.unwrap_or(120).clamp(1, 500);
-    let start = all.len().saturating_sub(take);
-    Ok(all[start..].iter().map(|line| redact_text(line)).collect())
+    if source == "farm" {
+        let paths = AppPaths::resolve(app)?;
+        let home = &paths.home;
+        let worker_take = take.saturating_mul(2) / 3;
+        let runner_take = take.saturating_sub(worker_take);
+        let mut out = Vec::new();
+        if let Some(worker) = latest_worker_log(home) {
+            let name = worker
+                .file_name()
+                .and_then(|value| value.to_str())
+                .unwrap_or("run.log")
+                .to_string();
+            out.push(format!("== Worker farm terakhir ({name}) =="));
+            out.extend(tail_file(&worker, worker_take));
+        } else {
+            out.push("== Worker farm terakhir (belum ada log run) ==".to_string());
+        }
+        out.push(String::new());
+        out.push("== Log runner ==".to_string());
+        out.extend(tail_file(
+            &home.join(".opencode-registrar").join("farm-runner.out.log"),
+            runner_take,
+        ));
+        return Ok(out);
+    }
+    let path = log_path(app, source)?;
+    Ok(tail_file(&path, take))
 }

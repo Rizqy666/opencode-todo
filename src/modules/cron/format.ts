@@ -83,6 +83,46 @@ export function isFailed(task: CronTask): boolean {
   return task.state !== "Running" && !info.ok && !info.warning;
 }
 
+export function humanStatus(status: string): string {
+  const key = status.trim().toLowerCase();
+  if (["ok", "success", "done", "selesai"].includes(key)) return "Berhasil";
+  if (["fail", "failed", "error", "gagal"].includes(key)) return "Gagal";
+  if (["skip", "skipped", "lewati"].includes(key)) return "Dilewati";
+  if (["wait", "waiting", "tunggu"].includes(key)) return "Menunggu";
+  if (["start", "started", "run", "running"].includes(key)) return "Berjalan";
+  if (["warn", "warning"].includes(key)) return "Peringatan";
+  return status || "Info";
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  cron: "Cron",
+  "night-apply": "OCI night-apply",
+  "oci-night-apply": "OCI night-apply",
+  "opencode-hop-guard": "Guard hop",
+  "opencode-hop-farm-runner": "Farm runner",
+  "opencode-hop-keykeeper": "Keykeeper",
+  "farm-runner": "Farm runner",
+};
+
+export function humanSource(source: string): string {
+  const key = source.trim().toLowerCase();
+  return SOURCE_LABELS[key] ?? source.trim();
+}
+
+export function humanizeCronMessage(message: string): string {
+  const text = message.trim();
+  const ingest = text.match(/INGEST \+(\d+) -> pool total thk=(\d+)/i);
+  if (ingest) return `${ingest[1]} key baru masuk pool (total ${ingest[2]})`;
+  const restarted = text.match(/restarted runner/i);
+  if (restarted) return "Runner farm dijalankan ulang";
+  if (/apply|stack/i.test(text) && /fail|error|gagal/i.test(text)) return `Apply OCI gagal: ${text}`;
+  if (/out of host capacity/i.test(text)) return "VM belum dapat kapasitas (out of host capacity) — akan coba lagi";
+  if (/instance .*running/i.test(text)) return "Instance OCI sudah berjalan";
+  if (/rate limit/i.test(text)) return `Kena rate limit: ${text}`;
+  if (/skip/i.test(text)) return `Dilewati: ${text}`;
+  return text;
+}
+
 export function stateLabel(state: string): string {
   switch (state) {
     case "Running":

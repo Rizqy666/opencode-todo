@@ -12,7 +12,6 @@ import type { ChatState } from "./useChatState";
 import type { useChatMiscActions } from "./useChatMiscActions";
 import type { useChatEditActions } from "./useChatEditActions";
 import type { useChatSendActions } from "./useChatSendActions";
-import type { useChatWorkspaceActions } from "./useChatWorkspaceActions";
 
 type ChatActivePanelProps = {
   state: ChatState;
@@ -32,7 +31,6 @@ type ChatActivePanelProps = {
   sendActions: ReturnType<typeof useChatSendActions>;
   editActions: ReturnType<typeof useChatEditActions>;
   misc: ReturnType<typeof useChatMiscActions>;
-  workspaceActions: ReturnType<typeof useChatWorkspaceActions>;
 };
 
 export function ChatActivePanel({
@@ -53,7 +51,6 @@ export function ChatActivePanel({
   sendActions,
   editActions,
   misc,
-  workspaceActions,
 }: ChatActivePanelProps) {
   const cost = estimateCost(active.model, {
     input: active.tokensInput,
@@ -83,7 +80,6 @@ export function ChatActivePanel({
                   state.activeId),
           )
         }
-        onOpenTrash={() => void workspaceActions.openTrash()}
         onExportChat={() => void misc.exportChat()}
         onExportMarkdownFile={() => void misc.exportMarkdownFile()}
         onExportJson={() => void misc.exportJson()}

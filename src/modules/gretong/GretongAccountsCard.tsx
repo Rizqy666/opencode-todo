@@ -3,21 +3,11 @@ import { KeyRoundIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { GretongAccounts } from "@/lib/invoke";
+import { formatBytes, formatStamp } from "./format";
 
 type GretongAccountsCardProps = {
   data: GretongAccounts | null;
 };
-
-function formatBytes(value: number): string {
-  if (value <= 0) return "-";
-  if (value >= 1024) return `${(value / 1024).toFixed(1)} KB`;
-  return `${value} B`;
-}
-
-function formatStamp(value: number | null): string {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("id-ID");
-}
 
 export function GretongAccountsCard({ data }: GretongAccountsCardProps) {
   if (!data) return null;

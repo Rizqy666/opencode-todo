@@ -108,7 +108,9 @@ export function NewSessionDialog({
                 onValueChange={(next) => typeof next === "string" && setAgent(next)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih agen" />
+                  <SelectValue placeholder="Pilih agen">
+                    {agents.find((item) => item.id === agent)?.name ?? "Pilih agen"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>

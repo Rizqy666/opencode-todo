@@ -168,7 +168,7 @@ export function HooksDialog({ open, workshop, onClose }: HooksDialogProps) {
                 />
                 <Select value={trigger} onValueChange={(next) => typeof next === "string" && setTrigger(next)}>
                   <SelectTrigger size="sm" className="w-full sm:w-28">
-                    <SelectValue />
+                    <SelectValue>{trigger === "turn_end" ? "turn end" : "manual"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>

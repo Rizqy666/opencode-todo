@@ -1,19 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIcon,
-  CoinsIcon,
-  DatabaseIcon,
-  LandmarkIcon,
-  ListTodoIcon,
-  MessageSquareIcon,
-  ServerIcon,
-  SproutIcon,
-  WalletIcon,
-} from "lucide-react";
-
 import { PageHeader } from "@/components/PageHeader";
 import { useI18n } from "@/lib/i18n";
-import { estimateCost, formatUsd } from "@/lib/pricing";
+import { estimateCost } from "@/lib/pricing";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,26 +10,23 @@ import {
   getAppInfo,
   getFarmStatus,
   getServiceStatus,
+  gretongAccounts,
+  gretongStatus,
   isTauri,
   revealPath,
   todoList,
   type AppInfo,
   type ChatSession,
   type FarmStatus,
+  type GretongAccounts,
+  type GretongStatus,
   type ServiceStatus,
   type Todo,
 } from "@/lib/invoke";
-import {
-  Card as OverviewCard,
-  DailyBars,
-  formatTokens,
-  KpiCard,
-  MiniStat,
-  OverviewSkeleton,
-  SegmentBar,
-  StatusTile,
-  WorkspaceRank,
-} from "./OverviewParts";
+import { DailyBars, OverviewSkeleton, WorkspaceRank } from "./OverviewParts";
+import { OverviewDetails } from "./OverviewDetails";
+import { OverviewKpis } from "./OverviewKpis";
+import { OverviewStatus } from "./OverviewStatus";
 
 function pathLabel(path: string) {
   return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
@@ -53,6 +38,8 @@ export default function OverviewView() {
   const [status, setStatus] = useState<ServiceStatus | null>(null);
   const [todos, setTodos] = useState<Todo[] | null>(null);
   const [farm, setFarm] = useState<FarmStatus | null>(null);
+  const [gretong, setGretong] = useState<GretongStatus | null>(null);
+  const [gretongPool, setGretongPool] = useState<GretongAccounts | null>(null);
   const [sessions, setSessions] = useState<ChatSession[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,18 +51,30 @@ export default function OverviewView() {
     }
     if (manual) setLoading(true);
     try {
-      const [appInfo, serviceStatus, todoItems, farmStatus, chatSessions] = await Promise.all([
+      const [
+        appInfo,
+        serviceStatus,
+        todoItems,
+        farmStatus,
+        chatSessions,
+        gretongInfo,
+        gretongAccountsData,
+      ] = await Promise.all([
         getAppInfo(),
         getServiceStatus(),
         todoList(),
         getFarmStatus(),
         chatListSessions().catch(() => [] as ChatSession[]),
+        gretongStatus().catch(() => null),
+        gretongAccounts().catch(() => null),
       ]);
       setInfo(appInfo);
       setStatus(serviceStatus);
       setTodos(todoItems);
       setFarm(farmStatus);
       setSessions(chatSessions);
+      setGretong(gretongInfo);
+      setGretongPool(gretongAccountsData);
       setError(null);
     } catch (err: unknown) {
       setError(String(err));
@@ -157,11 +156,7 @@ export default function OverviewView() {
     .sort((a, b) => b.tokens - a.tokens)
     .slice(0, 6);
 
-  const farmStalled = Boolean(
-    farm && (!farm.runner?.running || (farm.lastIngestAgeSeconds ?? 0) > 600),
-  );
   const todoTotal = pending + running + done + failed;
-  const serviceOnline = Boolean(status?.online);
   const missingSetup = [
     !info?.hopBinExists ? `binary hop tidak ada di ${info?.paths.hopBin}` : "",
     !info?.serviceFileExists ? `config service tidak ada di ${info?.paths.serviceFile}` : "",
@@ -194,99 +189,21 @@ export default function OverviewView() {
               </AlertDescription>
             </Alert>
           )}
-          <Card className="overflow-hidden">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <LandmarkIcon className="size-4 text-muted-foreground" />
-                {t("overview.status")}
-              </CardTitle>
-              <CardDescription>{t("overview.statusDesc")}</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatusTile
-                icon={ServerIcon}
-                label="Layanan hop"
-                value={serviceOnline ? "Aktif" : "Mati"}
-                detail={serviceOnline ? status.url : (status.error ?? "service tidak merespons")}
-                tone={serviceOnline ? "ok" : "bad"}
-              />
-              <StatusTile
-                icon={SproutIcon}
-                label="Farm runner"
-                value={farm.runner?.running ? (farmStalled ? "Stagnan" : "Berjalan") : "Berhenti"}
-                detail={
-                  farm.runner
-                    ? `+${farm.runner.added} akun · guard ${farm.guardBad}`
-                    : "farm-runner.json belum ada"
-                }
-                tone={farmStalled ? "warn" : "ok"}
-              />
-              <StatusTile
-                icon={DatabaseIcon}
-                label="Pool akun"
-                value={`${farm.poolTotal} key`}
-                detail={`${farm.poolThk} thk · harvest ${farm.harvestTotal}`}
-                tone={farm.poolTotal > 0 ? "ok" : "muted"}
-              />
-              <StatusTile
-                icon={ActivityIcon}
-                label="Provider"
-                value={`${status.providers.length} aktif`}
-                detail={status.providers.map((p) => p.name).join(", ") || "belum ada provider"}
-                tone={status.providers.length > 0 ? "ok" : "warn"}
-              />
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard
-              icon={MessageSquareIcon}
-              label={t("overview.tokens")}
-              value={formatTokens(totalTokens)}
-              detail={`${sessionList.length} sesi · cache ${formatTokens(tokensCache)}`}
-            >
-              <SegmentBar
-                segments={[
-                  { label: "Masuk", value: tokensIn, className: "bg-sky-500" },
-                  { label: "Keluar", value: tokensOut, className: "bg-primary" },
-                  { label: "Cache", value: tokensCache, className: "bg-emerald-500" },
-                ]}
-              />
-            </KpiCard>
-            <KpiCard
-              icon={WalletIcon}
-              label={t("overview.cost")}
-              value={formatUsd(totalCost)}
-              detail="Akumulasi seluruh sesi hop"
-            >
-              <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                <CoinsIcon className="size-3.5" />
-                rata-rata ${formatUsd(sessionList.length ? totalCost / sessionList.length : 0)} /
-                sesi
-              </div>
-            </KpiCard>
-            <KpiCard
-              icon={ListTodoIcon}
-              label={t("overview.tasks")}
-              value={String(todoTotal)}
-              detail={`${pending} antre · ${running} jalan · ${done} selesai`}
-            >
-              <SegmentBar
-                segments={[
-                  { label: "Antre", value: pending, className: "bg-amber-500" },
-                  { label: "Jalan", value: running, className: "bg-primary" },
-                  { label: "Selesai", value: done, className: "bg-emerald-500" },
-                  { label: "Gagal", value: failed, className: "bg-destructive" },
-                ]}
-              />
-            </KpiCard>
-            <KpiCard
-              icon={ActivityIcon}
-              label={t("overview.activeToday")}
-              value={String(daily[6]?.sessions ?? 0)}
-              detail={`${daily.reduce((sum, d) => sum + d.sessions, 0)} sesi dalam 7 hari`}
-            />
-          </div>
+          <OverviewStatus status={status} farm={farm} gretong={gretong} gretongPool={gretongPool} />
+          <OverviewKpis
+            totalTokens={totalTokens}
+            sessionCount={sessionList.length}
+            tokensCache={tokensCache}
+            tokensIn={tokensIn}
+            tokensOut={tokensOut}
+            totalCost={totalCost}
+            todoTotal={todoTotal}
+            pending={pending}
+            running={running}
+            done={done}
+            failed={failed}
+            daily={daily}
+          />
 
           <div className="grid gap-4 lg:grid-cols-5">
             <Card className="flex flex-col lg:col-span-2">
@@ -309,114 +226,15 @@ export default function OverviewView() {
             </Card>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="flex flex-col">
-              <CardHeader>
-                <CardTitle className="text-sm">{t("overview.tokenDetail")}</CardTitle>
-                <CardDescription>{t("overview.tokenDetailDesc")}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col gap-4">
-                <div className="flex flex-col gap-3">
-                  {[
-                    {
-                      label: "Masuk (in)",
-                      value: tokensIn,
-                      className: "bg-sky-500",
-                      hint: "prompt + konteks terkirim",
-                    },
-                    {
-                      label: "Keluar (out)",
-                      value: tokensOut,
-                      className: "bg-primary",
-                      hint: "balasan agen",
-                    },
-                    {
-                      label: "Cache read",
-                      value: tokensCache,
-                      className: "bg-emerald-500",
-                      hint: "konteks dari cache",
-                    },
-                  ].map((row) => {
-                    const totalAll = tokensIn + tokensOut + tokensCache;
-                    const percent = totalAll > 0 ? Math.round((row.value / totalAll) * 100) : 0;
-                    return (
-                      <div key={row.label} className="flex flex-col gap-1.5">
-                        <div className="flex items-baseline justify-between gap-3">
-                          <span className="flex items-center gap-2 text-sm">
-                            <span className={`size-2 shrink-0 rounded-full ${row.className}`} />
-                            <span className="font-medium">{row.label}</span>
-                            <span className="text-[11px] text-muted-foreground">{row.hint}</span>
-                          </span>
-                          <span className="flex shrink-0 items-baseline gap-2">
-                            <span className="font-mono text-sm font-semibold">
-                              {formatTokens(row.value)}
-                            </span>
-                            <span className="font-mono text-[11px] text-muted-foreground">
-                              {percent}%
-                            </span>
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                          <div
-                            className={`h-full rounded-full ${row.className}`}
-                            style={{ width: `${Math.max(2, percent)}%` }}
-                          />
-                        </div>
-                        <span className="font-mono text-[10px] text-muted-foreground">
-                          {row.value.toLocaleString("id-ID")} token
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="mt-auto flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-2 text-xs">
-                  <span className="text-muted-foreground">Total token (in + out)</span>
-                  <span className="font-mono font-semibold">
-                    {formatTokens(totalTokens)} · {formatUsd(totalCost)}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <OverviewCard>
-              <CardHeader>
-                <CardTitle className="text-sm">{t("overview.hopPaths")}</CardTitle>
-                <CardDescription>{t("overview.hopPathsDesc")}</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-2 sm:grid-cols-2">
-                <MiniStat
-                  label="Hop binary"
-                  value={info.paths.hopBin}
-                  onReveal={() => void revealPath("hopBin")}
-                />
-                <MiniStat
-                  label="Config"
-                  value={info.paths.configDir}
-                  onReveal={() => void revealPath("configDir")}
-                />
-                <MiniStat
-                  label="Data"
-                  value={info.paths.dataDir}
-                  onReveal={() => void revealPath("dataDir")}
-                />
-                <MiniStat
-                  label="DB hop"
-                  value={info.paths.hopDb}
-                  onReveal={() => void revealPath("hopDb")}
-                />
-                <MiniStat
-                  label="Service config"
-                  value={info.paths.serviceFile}
-                  onReveal={() => void revealPath("serviceFile")}
-                />
-                <MiniStat
-                  label="App data"
-                  value={info.paths.appDataDir}
-                  onReveal={() => void revealPath("appDataDir")}
-                />
-              </CardContent>
-            </OverviewCard>
-          </div>
+          <OverviewDetails
+            tokensIn={tokensIn}
+            tokensOut={tokensOut}
+            tokensCache={tokensCache}
+            totalTokens={totalTokens}
+            totalCost={totalCost}
+            info={info}
+            onRevealPath={(kind: string) => void revealPath(kind)}
+          />
         </>
       )}
     </div>

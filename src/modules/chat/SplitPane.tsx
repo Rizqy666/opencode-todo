@@ -86,7 +86,9 @@ export function SplitPane({ sessions, sessionId, onPick, onClose }: SplitPanePro
           onValueChange={(next) => typeof next === "string" && onPick(next)}
         >
           <SelectTrigger size="sm" className="h-7 min-w-0 flex-1 text-xs">
-            <SelectValue placeholder="Pilih sesi" />
+            <SelectValue placeholder="Pilih sesi">
+              {sessions.find((session) => session.id === sessionId)?.title ?? "Pilih sesi"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false} sideOffset={4} className="max-h-72">
             <SelectGroup>

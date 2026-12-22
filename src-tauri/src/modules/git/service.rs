@@ -113,19 +113,52 @@ fn safe_paths(paths: &[String]) -> Result<Vec<String>, AppError> {
     Ok(clean)
 }
 
+async fn untracked_diff(directory: &str, clean: &str) -> Option<String> {
+    let (tracked, _, _) = run_git(directory, &["ls-files", "--error-unmatch", "--", clean])
+        .await
+        .ok()?;
+    if tracked {
+        return None;
+    }
+    let full = root_dir(directory).ok()?.join(clean);
+    if !full.is_file() {
+        return None;
+    }
+    let raw = std::fs::read_to_string(full).ok()?;
+    let lines: Vec<&str> = raw.lines().collect();
+    let body = lines
+        .iter()
+        .map(|line| format!("+{line}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    Some(format!(
+        "diff --git a/{clean} b/{clean}\nnew file (belum di-stage)\n--- /dev/null\n+++ b/{clean}\n@@ -0,0 +1,{} @@\n{body}",
+        lines.len()
+    ))
+}
+
 pub async fn diff(directory: &str, path: &str, staged: bool) -> Result<String, AppError> {
     let mut args: Vec<String> = vec!["diff".to_string()];
     if staged {
         args.push("--cached".to_string());
     }
-    if !path.trim().is_empty() {
-        let clean = clean_relative(path)?.to_string_lossy().replace('\\', "/");
+    let clean_path = if path.trim().is_empty() {
+        String::new()
+    } else {
+        clean_relative(path)?.to_string_lossy().replace('\\', "/")
+    };
+    if !clean_path.is_empty() {
         args.push("--".to_string());
-        args.push(clean);
+        args.push(clean_path.clone());
     }
     let refs: Vec<&str> = args.iter().map(|value| value.as_str()).collect();
     let (_, stdout, stderr) = run_git(directory, &refs).await?;
     let text = if stdout.is_empty() { stderr } else { stdout };
+    if text.trim().is_empty() && !staged && !clean_path.is_empty() {
+        if let Some(preview) = untracked_diff(directory, &clean_path).await {
+            return Ok(preview.chars().take(MAX_DIFF_CHARS).collect());
+        }
+    }
     Ok(text.chars().take(MAX_DIFF_CHARS).collect())
 }
 

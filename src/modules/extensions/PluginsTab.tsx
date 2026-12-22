@@ -7,7 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { togglePlugin, type PluginConfigEntry, type PluginInfo } from "@/lib/invoke";
+import { ListToolbar } from "./ListToolbar";
 import { statusLabel } from "./labels";
+import { useListPager } from "./useListPager";
 
 type PluginsTabProps = {
   plugins: PluginInfo[];
@@ -16,8 +18,14 @@ type PluginsTabProps = {
   onRestart: () => void;
 };
 
+const configSearch = (entry: PluginConfigEntry) =>
+  `${entry.package} ${entry.enabled ? "aktif" : "nonaktif"}`;
+const pluginSearch = (plugin: PluginInfo) => `${plugin.id} ${plugin.source} ${plugin.status}`;
+
 export function PluginsTab({ plugins, pluginConfig, onChanged, onRestart }: PluginsTabProps) {
   const [busy, setBusy] = useState<string | null>(null);
+  const configPager = useListPager(pluginConfig, configSearch);
+  const pluginPager = useListPager(plugins, pluginSearch);
 
   const onToggle = async (pkg: string, enabled: boolean) => {
     setBusy(pkg);
@@ -49,28 +57,44 @@ export function PluginsTab({ plugins, pluginConfig, onChanged, onRestart }: Plug
           {pluginConfig.length === 0 ? (
             <p className="text-xs text-muted-foreground">Belum ada plugin di config global.</p>
           ) : (
-            pluginConfig.map((entry) => (
-              <div
-                key={entry.package}
-                className="flex items-center justify-between gap-3 border-b py-1.5 last:border-b-0"
-              >
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate font-mono text-xs">{entry.package}</span>
-                  <Badge variant={entry.enabled ? "default" : "secondary"} className="w-fit">
-                    {entry.enabled ? "aktif" : "nonaktif"}
-                  </Badge>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy === entry.package}
-                  onClick={() => void onToggle(entry.package, !entry.enabled)}
-                >
-                  {busy === entry.package && <Spinner data-icon="inline-start" />}
-                  {entry.enabled ? "Nonaktifkan" : "Aktifkan"}
-                </Button>
-              </div>
-            ))
+            <>
+              <ListToolbar
+                query={configPager.query}
+                onQueryChange={configPager.setQuery}
+                placeholder="Cari plugin di config…"
+                page={configPager.page}
+                pageCount={configPager.pageCount}
+                filteredCount={configPager.filteredCount}
+                total={configPager.total}
+                onPageChange={configPager.setPage}
+              />
+              {configPager.filteredCount === 0 ? (
+                <p className="text-xs text-muted-foreground">Tidak ada plugin yang cocok.</p>
+              ) : (
+                configPager.paged.map((entry) => (
+                  <div
+                    key={entry.package}
+                    className="flex items-center justify-between gap-3 border-b py-1.5 last:border-b-0"
+                  >
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate font-mono text-xs">{entry.package}</span>
+                      <Badge variant={entry.enabled ? "default" : "secondary"} className="w-fit">
+                        {entry.enabled ? "aktif" : "nonaktif"}
+                      </Badge>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy === entry.package}
+                      onClick={() => void onToggle(entry.package, !entry.enabled)}
+                    >
+                      {busy === entry.package && <Spinner data-icon="inline-start" />}
+                      {entry.enabled ? "Nonaktifkan" : "Aktifkan"}
+                    </Button>
+                  </div>
+                ))
+              )}
+            </>
           )}
         </CardContent>
       </Card>
@@ -82,21 +106,38 @@ export function PluginsTab({ plugins, pluginConfig, onChanged, onRestart }: Plug
             {plugins.length} plugin dimuat service hop saat ini (termasuk builtin).
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex max-h-[40vh] flex-col gap-1 overflow-y-auto">
-          {plugins.map((plugin) => (
-            <div
-              key={plugin.id}
-              className="flex items-center justify-between gap-2 border-b py-1.5 last:border-b-0"
-            >
-              <span className="min-w-0 truncate font-mono text-xs">{plugin.id}</span>
-              <span className="flex shrink-0 items-center gap-2 text-[11px] text-muted-foreground">
-                {plugin.source}
-                <Badge variant={plugin.status === "active" ? "default" : "secondary"}>
-                  {statusLabel(plugin.status)}
-                </Badge>
-              </span>
-            </div>
-          ))}
+        <CardContent className="flex flex-col gap-2">
+          {plugins.length > 0 && (
+            <ListToolbar
+              query={pluginPager.query}
+              onQueryChange={pluginPager.setQuery}
+              placeholder="Cari plugin berjalan (id, sumber)…"
+              page={pluginPager.page}
+              pageCount={pluginPager.pageCount}
+              filteredCount={pluginPager.filteredCount}
+              total={pluginPager.total}
+              onPageChange={pluginPager.setPage}
+            />
+          )}
+          <div className="flex flex-col gap-1">
+            {pluginPager.paged.map((plugin) => (
+              <div
+                key={plugin.id}
+                className="flex items-center justify-between gap-2 border-b py-1.5 last:border-b-0"
+              >
+                <span className="min-w-0 truncate font-mono text-xs">{plugin.id}</span>
+                <span className="flex shrink-0 items-center gap-2 text-[11px] text-muted-foreground">
+                  {plugin.source}
+                  <Badge variant={plugin.status === "active" ? "default" : "secondary"}>
+                    {statusLabel(plugin.status)}
+                  </Badge>
+                </span>
+              </div>
+            ))}
+            {pluginPager.filteredCount === 0 && (
+              <p className="text-xs text-muted-foreground">Tidak ada plugin yang cocok.</p>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

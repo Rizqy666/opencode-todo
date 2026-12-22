@@ -6,6 +6,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { GitFile, GitStatus } from "@/lib/invoke";
 import { cn } from "@/lib/utils";
 
+function statusTitle(status: string): string {
+  if (status === "?") return "File baru (belum di-stage)";
+  if (status.includes("A")) return "Ditambahkan";
+  if (status.includes("D")) return "Dihapus";
+  if (status.includes("R")) return "Nama berubah";
+  if (status.includes("M")) return "Diubah";
+  return status;
+}
+
 function statusClass(status: string) {
   if (status.includes("?")) return "border-primary/40 text-primary";
   if (status.includes("D")) return "border-destructive/50 text-destructive";
@@ -62,6 +71,7 @@ export function GitChangesCard({
           >
             <Badge
               variant="outline"
+              title={statusTitle(file.status)}
               className={cn("w-8 justify-center font-mono text-[10px]", statusClass(file.status))}
             >
               {file.status}

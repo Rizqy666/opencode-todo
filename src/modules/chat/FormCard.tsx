@@ -149,7 +149,10 @@ export function FormCard({ form, onSubmit }: FormCardProps) {
                   onValueChange={(next) => typeof next === "string" && setValue(field.key, next)}
                 >
                   <SelectTrigger size="sm" className="w-full max-w-sm">
-                    <SelectValue placeholder="Pilih…" />
+                    <SelectValue placeholder="Pilih…">
+                      {field.options.find((option) => option.value === String(value ?? ""))?.label ??
+                        "Pilih…"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLineIcon, ClipboardIcon, DownloadIcon, ScrollTextIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
+import { ReadableLogList } from "@/components/ReadableLogList";
 import { useI18n } from "@/lib/i18n";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -18,38 +19,26 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { explainLine, sourceDescription, summarizeLogLines } from "@/lib/logText";
 import { logsExport, logsTail } from "@/lib/invoke";
 import { toast } from "@/components/ui/toast";
-import { parseLine } from "./parse";
 
 type LogSource = "hop" | "farm" | "app";
 type LevelFilter = "all" | "error" | "warn" | "info" | "debug";
 
 const SOURCES: { value: LogSource; label: string }[] = [
   { value: "hop", label: "Hop (opencode.log)" },
-  { value: "farm", label: "Farm runner" },
+  { value: "farm", label: "Farm TokenHarbor" },
   { value: "app", label: "Aplikasi" },
 ];
 
 const LEVELS: { value: LevelFilter; label: string }[] = [
   { value: "all", label: "Semua" },
-  { value: "error", label: "Error" },
-  { value: "warn", label: "Warn" },
+  { value: "error", label: "Kesalahan" },
+  { value: "warn", label: "Peringatan" },
   { value: "info", label: "Info" },
   { value: "debug", label: "Debug" },
 ];
-
-const SOURCE_LABELS: Record<LogSource, string> = {
-  hop: "Hop (opencode.log)",
-  farm: "Farm runner",
-  app: "Aplikasi",
-};
-
-function levelTone(level: string) {
-  if (["ERROR", "FATAL"].includes(level)) return "destructive" as const;
-  if (["WARN", "WARNING"].includes(level)) return "outline" as const;
-  return "secondary" as const;
-}
 
 export default function LogsView() {
   const t = useI18n();
@@ -95,20 +84,21 @@ export default function LogsView() {
     };
   }, [load, autoRefresh]);
 
-  const parsed = useMemo(() => (lines ?? []).map(parseLine), [lines]);
+  const parsed = useMemo(() => (lines ?? []).map(explainLine), [lines]);
   const visible = useMemo(() => {
     const needle = filter.trim().toLowerCase();
     return parsed.filter((line) => {
-      if (levelFilter !== "all") {
-        const level = line.level.toLowerCase();
-        if (levelFilter === "warn" ? !["warn", "warning"].includes(level) : level !== levelFilter) {
-          return false;
-        }
+      if (levelFilter === "error" && line.tone !== "error") return false;
+      if (levelFilter === "warn" && line.tone !== "warn") return false;
+      if (levelFilter === "info" && !["info", "ok"].includes(line.tone)) return false;
+      if (levelFilter === "debug" && !["debug", "trace"].includes(line.level.toLowerCase())) {
+        return false;
       }
       if (needle !== "" && !line.raw.toLowerCase().includes(needle)) return false;
       return true;
     });
   }, [parsed, filter, levelFilter]);
+  const summary = useMemo(() => summarizeLogLines(lines ?? []), [lines]);
 
   useEffect(() => {
     if (!follow) return;
@@ -121,7 +111,7 @@ export default function LogsView() {
       await navigator.clipboard.writeText(visible.map((line) => line.raw).join("\n"));
       toast.add({
         title: "Log disalin",
-        description: `${visible.length} baris (${SOURCE_LABELS[source]}).`,
+        description: `${visible.length} baris (${SOURCES.find((s) => s.value === source)?.label ?? source}).`,
         type: "success",
       });
     } catch (err: unknown) {
@@ -161,7 +151,9 @@ export default function LogsView() {
           onValueChange={(next) => typeof next === "string" && setSource(next as LogSource)}
         >
           <SelectTrigger size="sm" className="w-48">
-            <SelectValue />
+            <SelectValue>
+              {SOURCES.find((item) => item.value === source)?.label ?? source}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
@@ -195,8 +187,19 @@ export default function LogsView() {
         <CardHeader className="gap-3">
           <CardTitle className="flex flex-wrap items-center gap-2">
             <ScrollTextIcon className="size-4 text-muted-foreground" />
-            {SOURCE_LABELS[source]}
+            {SOURCES.find((item) => item.value === source)?.label ?? source}
             <Badge variant="secondary">{visible.length} baris</Badge>
+            {summary.error > 0 && <Badge variant="destructive">{summary.error} kesalahan</Badge>}
+            {summary.warn > 0 && (
+              <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400">
+                {summary.warn} peringatan
+              </Badge>
+            )}
+            {summary.ok > 0 && (
+              <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
+                {summary.ok} berhasil
+              </Badge>
+            )}
             {!follow && (
               <Button
                 variant="outline"
@@ -209,15 +212,16 @@ export default function LogsView() {
                 }}
               >
                 <ArrowDownToLineIcon data-icon="inline-start" />
-                Ikuti line terbaru
+                Ikuti baris terbaru
               </Button>
             )}
           </CardTitle>
+          <p className="text-xs text-muted-foreground">{sourceDescription(source)}</p>
           <div className="flex flex-wrap items-center gap-2">
             <input
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
-              placeholder="Filter teks…"
+              placeholder="Cari kata di log…"
               className="h-8 w-full max-w-xs rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring"
             />
             <div className="flex flex-wrap gap-1">
@@ -249,45 +253,17 @@ export default function LogsView() {
               <Skeleton className="h-6 w-2/3" />
             </div>
           ) : (
-            <div
-              ref={scrollRef}
+            <ReadableLogList
+              lines={visible.map((line) => line.raw)}
+              emptyText="(kosong)"
+              maxHeightClass="max-h-[65vh]"
+              scrollRef={scrollRef}
               onScroll={(event) => {
                 const node = event.currentTarget;
                 const atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 48;
                 if (!atBottom && follow) setFollow(false);
               }}
-              className="log-scroll flex max-h-[65vh] min-h-48 flex-col gap-0.5 overflow-auto rounded-lg border bg-muted/20 p-2 font-mono text-[11px] leading-relaxed"
-            >
-              {visible.length === 0 && <p className="p-2 text-muted-foreground">(kosong)</p>}
-              {visible.map((line, index) => (
-                <div
-                  key={index}
-                  className="log-row flex items-start gap-2 rounded-md px-1.5 py-1 hover:bg-background/60"
-                >
-                  <span className="w-14 shrink-0 text-right text-[10px] text-muted-foreground">
-                    {line.time || "—"}
-                  </span>
-                  <Badge
-                    variant={levelTone(line.level)}
-                    className={cn(
-                      "h-4 shrink-0 justify-center px-1 text-[9px] leading-none",
-                      ["WARN", "WARNING"].includes(line.level) &&
-                        "border-amber-500/40 text-amber-600 dark:text-amber-400",
-                    )}
-                  >
-                    {(line.level || "LOG").slice(0, 5)}
-                  </Badge>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="break-words text-foreground/90">{line.message}</span>
-                    {line.details && (
-                      <span className="break-all text-[10px] text-muted-foreground">
-                        {line.details}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+            />
           )}
         </CardContent>
       </Card>

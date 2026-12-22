@@ -12,6 +12,20 @@ pub async fn cron_run(name: String, path: String) -> Result<String, AppError> {
 }
 
 #[tauri::command]
+pub async fn cron_set_enabled(
+    name: String,
+    path: String,
+    enabled: bool,
+) -> Result<String, AppError> {
+    service::set_task_enabled(&name, &path, enabled).await
+}
+
+#[tauri::command]
+pub async fn cron_stop(name: String, path: String) -> Result<String, AppError> {
+    service::stop_task(&name, &path).await
+}
+
+#[tauri::command]
 pub fn cron_log_tail(
     source: Option<String>,
     lines: Option<usize>,

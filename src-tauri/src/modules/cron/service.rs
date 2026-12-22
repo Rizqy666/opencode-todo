@@ -123,7 +123,7 @@ fn valid_task_part(value: &str, max: usize) -> bool {
         })
 }
 
-pub async fn run_task(name: &str, path: &str) -> Result<String, AppError> {
+fn validate_task<'a>(name: &'a str, path: &'a str) -> Result<(&'a str, &'a str), AppError> {
     let name = name.trim();
     let path = path.trim();
     if !valid_task_part(name, 200)
@@ -135,8 +135,13 @@ pub async fn run_task(name: &str, path: &str) -> Result<String, AppError> {
     {
         return Err(AppError::Invalid("nama/path task tidak valid".to_string()));
     }
+    Ok((name, path))
+}
+
+async fn task_verb(name: &str, path: &str, verb: &str, label: &str) -> Result<String, AppError> {
+    let (name, path) = validate_task(name, path)?;
     let script = format!(
-        "Start-ScheduledTask -TaskName '{}' -TaskPath '{}'",
+        "{verb} -TaskName '{}' -TaskPath '{}'",
         name.replace('\'', "''"),
         path.replace('\'', "''")
     );
@@ -155,16 +160,36 @@ pub async fn run_task(name: &str, path: &str) -> Result<String, AppError> {
     .kill_on_drop(true);
     let output = tokio::time::timeout(Duration::from_secs(20), cmd.output())
         .await
-        .map_err(|_| AppError::Http("menjalankan task timeout".to_string()))?
-        .map_err(|e| AppError::Io(format!("gagal menjalankan task: {e}")))?;
+        .map_err(|_| AppError::Http(format!("{label} timeout")))?
+        .map_err(|e| AppError::Io(format!("gagal {label}: {e}")))?;
     if !output.status.success() {
         let err = String::from_utf8_lossy(&output.stderr).trim().to_string();
         return Err(AppError::Invalid(format!(
-            "gagal menjalankan task: {}",
+            "gagal {label}: {}",
             redact_text(&err)
         )));
     }
-    Ok(format!("Task {name} dijalankan"))
+    Ok(format!("Task {name}: {label}"))
+}
+
+pub async fn run_task(name: &str, path: &str) -> Result<String, AppError> {
+    let (name, path) = validate_task(name, path)?;
+    task_verb(name, path, "Start-ScheduledTask", "dijalankan").await
+}
+
+pub async fn set_task_enabled(name: &str, path: &str, enabled: bool) -> Result<String, AppError> {
+    let verb = if enabled {
+        "Enable-ScheduledTask"
+    } else {
+        "Disable-ScheduledTask"
+    };
+    let label = if enabled { "dilanjutkan" } else { "dijeda" };
+    task_verb(name, path, verb, label).await
+}
+
+pub async fn stop_task(name: &str, path: &str) -> Result<String, AppError> {
+    let (name, path) = validate_task(name, path)?;
+    task_verb(name, path, "Stop-ScheduledTask", "dihentikan").await
 }
 
 pub fn log_tail(source: Option<&str>, lines: Option<usize>) -> Result<Vec<String>, AppError> {

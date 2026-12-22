@@ -106,7 +106,10 @@ export function TodoForm({
                   }}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Pilih ruang kerja" />
+                    <SelectValue placeholder="Pilih ruang kerja">
+                      {workspaces.find((workspace) => workspace.id === selectedWorkspace)?.name ??
+                        (selectedWorkspace === "manual" ? "Folder lain…" : "Pilih ruang kerja")}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
@@ -194,7 +197,9 @@ export function TodoForm({
                 onValueChange={(next) => typeof next === "string" && setPriority(next)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Prioritas" />
+                  <SelectValue placeholder="Prioritas">
+                    {priority === "2" ? "Tinggi" : priority === "0" ? "Rendah" : "Normal"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>

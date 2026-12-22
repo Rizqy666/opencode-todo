@@ -111,7 +111,9 @@ export function ChatToolbar({
           size="sm"
           className="h-7 w-auto min-w-20 max-w-32 gap-1 rounded-full border-border/60 bg-muted/30 px-2.5 text-[11px]"
         >
-          <SelectValue placeholder="Agen" />
+          <SelectValue placeholder="Agen">
+            {agents.find((item) => item.id === agent)?.name ?? agent}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false} sideOffset={4}>
           <SelectGroup>

@@ -64,7 +64,9 @@ export function BlockSelectRow({
       </div>
       <Select value={value} onValueChange={(next) => typeof next === "string" && onChange(next)}>
         <SelectTrigger size="sm" className="w-32 shrink-0">
-          <SelectValue />
+          <SelectValue>
+            {options.find((option) => option.value === value)?.label ?? value}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>

@@ -18,6 +18,7 @@ pub struct GretongStatus {
     pub port: u16,
     pub api_url: String,
     pub status_text: String,
+    pub farming_enabled: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -41,15 +42,25 @@ fn exe_path(app: &AppHandle) -> Option<PathBuf> {
     exe.is_file().then_some(exe)
 }
 
-fn read_port(app: &AppHandle) -> u16 {
+fn read_config(app: &AppHandle) -> Option<serde_json::Value> {
     gretong_home(app)
         .map(|home| home.join("store").join("config.json"))
         .and_then(|path| std::fs::read_to_string(path).ok())
         .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+}
+
+fn read_port(app: &AppHandle) -> u16 {
+    read_config(app)
         .and_then(|value| value.get("port").and_then(|port| port.as_u64()))
         .map(|port| port as u16)
         .filter(|port| *port > 0)
         .unwrap_or(GRETONG_PORT)
+}
+
+fn read_farming_enabled(app: &AppHandle) -> bool {
+    read_config(app)
+        .and_then(|value| value.get("farming_enabled").and_then(|flag| flag.as_bool()))
+        .unwrap_or(false)
 }
 
 async fn run_gretong(
@@ -76,6 +87,7 @@ async fn run_gretong(
 
 pub async fn status(app: &AppHandle) -> Result<GretongStatus, AppError> {
     let port = read_port(app);
+    let farming_enabled = read_farming_enabled(app);
     let api_url = format!("http://127.0.0.1:{port}/v1");
     let Some(exe) = exe_path(app) else {
         return Ok(GretongStatus {
@@ -85,6 +97,7 @@ pub async fn status(app: &AppHandle) -> Result<GretongStatus, AppError> {
             port,
             api_url,
             status_text: "gretong belum terpasang".to_string(),
+            farming_enabled,
         });
     };
     let version = run_gretong(&exe, &["--version"], 5)
@@ -105,6 +118,7 @@ pub async fn status(app: &AppHandle) -> Result<GretongStatus, AppError> {
         port,
         api_url,
         status_text,
+        farming_enabled,
     })
 }
 
