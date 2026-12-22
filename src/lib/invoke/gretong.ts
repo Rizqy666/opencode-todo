@@ -19,6 +19,21 @@ export type GretongLogs = {
   text: string;
 };
 
+export type GretongAccount = {
+  slot: string;
+  masked: string;
+  models: string[];
+  active: boolean;
+};
+
+export type GretongAccounts = {
+  total: number;
+  active: number;
+  poolBytes: number;
+  poolUpdatedAt: number | null;
+  accounts: GretongAccount[];
+};
+
 export function gretongStatus(): Promise<GretongStatus> {
   return invoke<GretongStatus>("gretong_status");
 }
@@ -41,4 +56,8 @@ export function gretongModels(): Promise<string[]> {
 
 export function gretongLogs(lines = 200): Promise<GretongLogs> {
   return invoke<GretongLogs>("gretong_logs", { lines });
+}
+
+export function gretongAccounts(): Promise<GretongAccounts> {
+  return invoke<GretongAccounts>("gretong_accounts");
 }

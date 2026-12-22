@@ -30,7 +30,7 @@
 | capture | modules/capture | Tangkap layar, OCR (Windows.Media.Ocr), input suara (System.Speech) |
 | todo | modules/todo | Kanban per workspace, runner hop CLI berurutan, progress event, timeout dari Pengaturan |
 | monitor | gabungan pool + farm + service | Layanan hop, pool akun (+ rotasi key otomatis via tugas terjadwal guard, rotasi manual) |
-| gretong | modules/gretong | Gateway model free-tier lokal (OpenAI-compatible, port/API dari `~/.gretong/store/config.json`, model `@grt/*`): status/doctor, mulai/stop farm Gretong, log realtime (`gretong_logs` tail `serve.out` + diag, redacted), mutual exclusion dengan Farm TH |
+| gretong | modules/gretong | Gateway model free-tier lokal (OpenAI-compatible, port/API dari `~/.gretong/store/config.json`, model `@grt/*`): status/doctor, mulai/stop farm Gretong, ringkasan akun (`gretong_accounts` dari slots+catalog, slot dimask), log realtime (`gretong_logs` tail `serve.out` + diag, redacted), mutual exclusion dengan Farm TH |
 | farm | modules/farm | Halaman Farm TH: runner TokenHarbor, jeda/lanjutkan via tugas terjadwal, log tail |
 | extensions | modules/extensions | Skill on/off, MCP connect/add, plugin toggle, agent & command markdown on/off, katalog skills.sh + audit, paket skill (bawaan + custom, termasuk Red Team) |
 | logs | modules/logs | Tail log hop/farm/app (redacted), parsing level/pesan, salin + ekspor file |

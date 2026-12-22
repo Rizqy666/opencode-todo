@@ -12,18 +12,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import {
+  gretongAccounts,
   gretongDoctor,
   gretongModels,
   gretongStart,
   gretongStatus,
   gretongStop,
+  type GretongAccounts,
   type GretongStatus,
 } from "@/lib/invoke";
+import { GretongAccountsCard } from "./GretongAccountsCard";
 import { GretongLogsCard } from "./GretongLogs";
 
 export default function GretongView() {
   const [status, setStatus] = useState<GretongStatus | null>(null);
   const [models, setModels] = useState<string[]>([]);
+  const [accounts, setAccounts] = useState<GretongAccounts | null>(null);
   const [doctor, setDoctor] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -36,6 +40,7 @@ export default function GretongView() {
       const next = await gretongStatus();
       setStatus(next);
       setModels(next.running ? await gretongModels().catch(() => []) : []);
+      setAccounts(await gretongAccounts().catch(() => null));
     } catch (err: unknown) {
       toast.add({ title: "Gagal memuat Gretong", description: String(err), type: "error" });
     } finally {
@@ -192,6 +197,8 @@ export default function GretongView() {
               )}
             </CardContent>
           </Card>
+
+          <GretongAccountsCard data={accounts} />
 
           <GretongLogsCard running={status.running} />
         </>
