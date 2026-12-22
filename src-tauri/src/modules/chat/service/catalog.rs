@@ -74,9 +74,9 @@ pub async fn set_model(
     let valid = |value: &str| {
         !value.is_empty()
             && value.len() <= 160
-            && value
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '/'))
+            && value.chars().all(|c| {
+                c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '/' | '@')
+            })
     };
     if !valid(provider_id) || !valid(model_id) {
         return Err(AppError::Invalid("provider/model tidak valid".to_string()));
