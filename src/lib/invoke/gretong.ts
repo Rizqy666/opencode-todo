@@ -14,6 +14,11 @@ export type GretongResult = {
   message: string;
 };
 
+export type GretongLogs = {
+  updatedAt: number | null;
+  text: string;
+};
+
 export function gretongStatus(): Promise<GretongStatus> {
   return invoke<GretongStatus>("gretong_status");
 }
@@ -32,4 +37,8 @@ export function gretongDoctor(): Promise<string> {
 
 export function gretongModels(): Promise<string[]> {
   return invoke<string[]>("gretong_models");
+}
+
+export function gretongLogs(lines = 200): Promise<GretongLogs> {
+  return invoke<GretongLogs>("gretong_logs", { lines });
 }

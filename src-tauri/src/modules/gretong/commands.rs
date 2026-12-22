@@ -1,6 +1,7 @@
 use tauri::AppHandle;
 
 use crate::core::error::AppError;
+use crate::modules::gretong::logs::{self, GretongLogs};
 use crate::modules::gretong::service::{self, GretongResult, GretongStatus};
 
 #[tauri::command]
@@ -26,4 +27,9 @@ pub async fn gretong_doctor(app: AppHandle) -> Result<String, AppError> {
 #[tauri::command]
 pub async fn gretong_models(app: AppHandle) -> Result<Vec<String>, AppError> {
     service::models(&app).await
+}
+
+#[tauri::command]
+pub fn gretong_logs(app: AppHandle, lines: Option<usize>) -> GretongLogs {
+    logs::collect(&app, lines.unwrap_or(200))
 }

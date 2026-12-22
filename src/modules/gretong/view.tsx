@@ -19,6 +19,7 @@ import {
   gretongStop,
   type GretongStatus,
 } from "@/lib/invoke";
+import { GretongLogsCard } from "./GretongLogs";
 
 export default function GretongView() {
   const [status, setStatus] = useState<GretongStatus | null>(null);
@@ -191,6 +192,8 @@ export default function GretongView() {
               )}
             </CardContent>
           </Card>
+
+          <GretongLogsCard running={status.running} />
         </>
       )}
 

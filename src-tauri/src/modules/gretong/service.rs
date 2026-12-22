@@ -8,7 +8,6 @@ use crate::core::error::AppError;
 use crate::core::paths::AppPaths;
 
 pub const GRETONG_PORT: u16 = 20218;
-pub const GRETONG_API_URL: &str = "http://127.0.0.1:20218/v1";
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +27,11 @@ pub struct GretongResult {
     pub message: String,
 }
 
+fn gretong_home(app: &AppHandle) -> Option<PathBuf> {
+    let paths = AppPaths::resolve(app).ok()?;
+    Some(paths.home.join(".gretong"))
+}
+
 fn exe_path(app: &AppHandle) -> Option<PathBuf> {
     let paths = AppPaths::resolve(app).ok()?;
     let local = std::env::var_os("LOCALAPPDATA")
@@ -35,6 +39,17 @@ fn exe_path(app: &AppHandle) -> Option<PathBuf> {
         .unwrap_or_else(|| paths.home.join("AppData").join("Local"));
     let exe = local.join("Programs").join("gretong").join("gretong.exe");
     exe.is_file().then_some(exe)
+}
+
+fn read_port(app: &AppHandle) -> u16 {
+    gretong_home(app)
+        .map(|home| home.join("store").join("config.json"))
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+        .and_then(|value| value.get("port").and_then(|port| port.as_u64()))
+        .map(|port| port as u16)
+        .filter(|port| *port > 0)
+        .unwrap_or(GRETONG_PORT)
 }
 
 async fn run_gretong(
@@ -60,13 +75,15 @@ async fn run_gretong(
 }
 
 pub async fn status(app: &AppHandle) -> Result<GretongStatus, AppError> {
+    let port = read_port(app);
+    let api_url = format!("http://127.0.0.1:{port}/v1");
     let Some(exe) = exe_path(app) else {
         return Ok(GretongStatus {
             installed: false,
             running: false,
             version: None,
-            port: GRETONG_PORT,
-            api_url: GRETONG_API_URL.to_string(),
+            port,
+            api_url,
             status_text: "gretong belum terpasang".to_string(),
         });
     };
@@ -85,8 +102,8 @@ pub async fn status(app: &AppHandle) -> Result<GretongStatus, AppError> {
         installed: true,
         running,
         version,
-        port: GRETONG_PORT,
-        api_url: GRETONG_API_URL.to_string(),
+        port,
+        api_url,
         status_text,
     })
 }

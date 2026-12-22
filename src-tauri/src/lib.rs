@@ -255,6 +255,7 @@ pub fn run() {
             modules::gretong::commands::gretong_stop,
             modules::gretong::commands::gretong_doctor,
             modules::gretong::commands::gretong_models,
+            modules::gretong::commands::gretong_logs,
             modules::extensions::commands::extensions_status,
             modules::extensions::commands::extensions_toggle_skill,
             modules::extensions::commands::extensions_toggle_agent,
