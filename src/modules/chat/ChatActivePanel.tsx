@@ -9,6 +9,7 @@ import { FormCard } from "./FormCard";
 import { MessageThread } from "./MessageThread";
 import type { ChatState } from "./useChatState";
 import type { useChatMiscActions } from "./useChatMiscActions";
+import type { useChatEditActions } from "./useChatEditActions";
 import type { useChatSendActions } from "./useChatSendActions";
 import type { useChatWorkspaceActions } from "./useChatWorkspaceActions";
 
@@ -28,6 +29,7 @@ type ChatActivePanelProps = {
   activeModel?: ModelOption;
   handleModeChange: (next: AgentMode) => void;
   sendActions: ReturnType<typeof useChatSendActions>;
+  editActions: ReturnType<typeof useChatEditActions>;
   misc: ReturnType<typeof useChatMiscActions>;
   workspaceActions: ReturnType<typeof useChatWorkspaceActions>;
 };
@@ -48,6 +50,7 @@ export function ChatActivePanel({
   activeModel,
   handleModeChange,
   sendActions,
+  editActions,
   misc,
   workspaceActions,
 }: ChatActivePanelProps) {
@@ -91,6 +94,8 @@ export function ChatActivePanel({
         hasOlder={Boolean(state.olderCursor)}
         loadingOlder={state.loadingOlder}
         onLoadOlder={() => void misc.loadOlder()}
+        onEditMessage={(messageId, text) => void editActions.editMessage(messageId, text)}
+        onReplayMessage={(messageId) => void editActions.replayMessage(messageId)}
       />
       {state.forms.map((form) => (
         <FormCard key={form.id} form={form} onSubmit={(answer) => misc.submitForm(form, answer)} />

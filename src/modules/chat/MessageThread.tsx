@@ -32,6 +32,8 @@ type MessageThreadProps = {
   hasOlder?: boolean;
   loadingOlder?: boolean;
   onLoadOlder?: () => void;
+  onEditMessage?: (messageId: string, text: string) => void;
+  onReplayMessage?: (messageId: string) => void;
 };
 
 export function MessageThread({
@@ -42,6 +44,8 @@ export function MessageThread({
   hasOlder = false,
   loadingOlder = false,
   onLoadOlder,
+  onEditMessage,
+  onReplayMessage,
 }: MessageThreadProps) {
   const [visibleCount, setVisibleCount] = useState(120);
   const hiddenCount = Math.max(0, messages.length - visibleCount);
@@ -134,6 +138,8 @@ export function MessageThread({
                   group={group}
                   isLastGroup={groupIndex === groups.length - 1}
                   waiting={waiting}
+                  onEdit={onEditMessage}
+                  onReplay={onReplayMessage}
                 />
               ))}
               <DiffTraceItem diff={diff} />

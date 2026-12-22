@@ -19,6 +19,14 @@ export function mergeLatest(prev: ChatMessage[], latest: ChatMessage[]): ChatMes
   return [...older, ...latest];
 }
 
+export function messageText(message: ChatMessage): string {
+  return (message.parts ?? [])
+    .map((part) => part.text ?? "")
+    .filter(Boolean)
+    .join("\n\n")
+    .trim();
+}
+
 export function lastAssistantSummary(messages: ChatMessage[]): string {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     if (messages[i].role !== "assistant") continue;

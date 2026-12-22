@@ -23,6 +23,7 @@ import {
 import { useBackgroundProcessCount } from "./useBackgroundProcessCount";
 import { useChatAutomation } from "./useChatAutomation";
 import { useChatDataEffects } from "./useChatDataEffects";
+import { useChatEditActions } from "./useChatEditActions";
 import { useChatLiveEffects } from "./useChatLiveEffects";
 import { useChatMiscActions } from "./useChatMiscActions";
 import { useChatSendActions } from "./useChatSendActions";
@@ -62,14 +63,12 @@ export default function ChatView() {
     sessions: backgroundCount,
   };
   const backgroundActivityCount = backgroundTotal(background);
-
   useChatDataEffects(state, active, running);
   useChatLiveEffects(state, chatRootRef, settings, running);
-
   const sendActions = useChatSendActions(state, settings);
+  const editActions = useChatEditActions(state, sendActions.send);
   const misc = useChatMiscActions(state, sendActions.selectSession);
   const workspaceActions = useChatWorkspaceActions(state, sendActions.refreshSessions);
-
   const activeWorkshop = active?.detached
     ? undefined
     : state.workshops.find((workshop) => workshop.path === active?.directory);
@@ -237,6 +236,7 @@ export default function ChatView() {
               activeModel={activeModel}
               handleModeChange={handleModeChange}
               sendActions={sendActions}
+              editActions={editActions}
               misc={misc}
               workspaceActions={workspaceActions}
             />
