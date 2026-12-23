@@ -8,6 +8,7 @@ use rusqlite::types::Value as SqlValue;
 use rusqlite::{params, Connection, OpenFlags};
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Manager};
+use tauri_plugin_dialog::DialogExt;
 use uuid::Uuid;
 
 use crate::core::error::AppError;
@@ -457,14 +458,10 @@ fn restore_hop(paths: &AppPaths, hop: &Value) -> Result<(usize, usize), AppError
     Ok((sessions, messages))
 }
 
-#[tauri::command]
-pub fn backup_export(app: AppHandle, include_chat: Option<bool>) -> Result<String, AppError> {
-    build_export(&app, include_chat.unwrap_or(true))
-}
+const MAX_BACKUP_FILE_BYTES: u64 = 512 * 1024 * 1024;
 
-#[tauri::command]
-pub fn backup_import(app: AppHandle, json_text: String) -> Result<String, AppError> {
-    let value: Value = serde_json::from_str(&json_text)
+fn import_backup_text(app: &AppHandle, json_text: &str) -> Result<String, AppError> {
+    let value: Value = serde_json::from_str(json_text)
         .map_err(|e| AppError::Invalid(format!("JSON tidak valid: {e}")))?;
     let version = value.get("version").and_then(|v| v.as_i64()).unwrap_or(0);
     if version != 1 && version != 2 {
@@ -478,13 +475,58 @@ pub fn backup_import(app: AppHandle, json_text: String) -> Result<String, AppErr
     drop(conn);
     let mut summary = "Data aplikasi dipulihkan.".to_string();
     if let Some(hop) = value.get("hop") {
-        let paths = AppPaths::resolve(&app)?;
+        let paths = AppPaths::resolve(app)?;
         let (sessions, messages) = restore_hop(&paths, hop)?;
         summary = format!(
             "Data aplikasi dipulihkan. Chat hop: {sessions} sesi, {messages} pesan ditambahkan."
         );
     }
     Ok(summary)
+}
+
+#[tauri::command]
+pub fn backup_export_file(
+    app: AppHandle,
+    include_chat: Option<bool>,
+) -> Result<Option<String>, AppError> {
+    let file_path = app
+        .dialog()
+        .file()
+        .add_filter("Backup JSON", &["json"])
+        .set_file_name(format!(
+            "opencode-todo-backup-{}.json",
+            Utc::now().format("%Y-%m-%d")
+        ))
+        .blocking_save_file();
+    let Some(file_path) = file_path else {
+        return Ok(None);
+    };
+    let path = file_path.into_path().map_err(io_err)?;
+    let payload = build_export(&app, include_chat.unwrap_or(true))?;
+    fs::write(&path, payload).map_err(io_err)?;
+    Ok(Some(path.to_string_lossy().to_string()))
+}
+
+#[tauri::command]
+pub fn backup_import_file(app: AppHandle) -> Result<Option<String>, AppError> {
+    let file_path = app
+        .dialog()
+        .file()
+        .add_filter("Backup JSON", &["json"])
+        .blocking_pick_file();
+    let Some(file_path) = file_path else {
+        return Ok(None);
+    };
+    let path = file_path.into_path().map_err(io_err)?;
+    let metadata = fs::metadata(&path).map_err(io_err)?;
+    if metadata.len() > MAX_BACKUP_FILE_BYTES {
+        return Err(AppError::Invalid(
+            "file backup terlalu besar (maks 512 MB)".to_string(),
+        ));
+    }
+    let json_text = fs::read_to_string(&path).map_err(io_err)?;
+    let summary = import_backup_text(&app, &json_text)?;
+    Ok(Some(summary))
 }
 
 #[tauri::command]

@@ -4,12 +4,14 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import {
   CheckIcon,
   CopyIcon,
+  DownloadIcon,
   GitBranchIcon,
   LayersIcon,
   MessageSquareIcon,
   PuzzleIcon,
   ServerIcon,
   SparklesIcon,
+  UploadIcon,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -24,12 +26,11 @@ import {
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
   appUpdateInstall,
-  backupExport,
-  backupImport,
+  backupExportFile,
+  backupImportFile,
   checkUpdate,
   getAppInfo,
   isTauri,
@@ -70,8 +71,6 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
   const [version, setVersion] = useState("0.8.0");
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [importText, setImportText] = useState("");
   const [importing, setImporting] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -141,13 +140,11 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
   const exportBackup = async () => {
     setExporting(true);
     try {
-      const payload = await backupExport(includeChat);
-      await navigator.clipboard.writeText(payload);
+      const savedPath = await backupExportFile(includeChat);
+      if (!savedPath) return;
       toast.add({
-        title: "Backup disalin",
-        description: `${(payload.length / 1024).toFixed(0)} KB JSON${
-          includeChat ? " (termasuk chat hop)" : " (tanpa chat)"
-        }.`,
+        title: "Backup disimpan",
+        description: savedPath,
         type: "success",
       });
       setExportOpen(false);
@@ -159,13 +156,11 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
   };
 
   const runImport = async () => {
-    if (importText.trim() === "") return;
     setImporting(true);
     try {
-      const summary = await backupImport(importText);
+      const summary = await backupImportFile();
+      if (!summary) return;
       toast.add({ title: "Backup dipulihkan", description: summary, type: "success" });
-      setImportOpen(false);
-      setImportText("");
     } catch (err: unknown) {
       toast.add({ title: "Import gagal", description: String(err), type: "error" });
     } finally {
@@ -241,16 +236,18 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
               className="flex-1"
               onClick={() => setExportOpen(true)}
             >
-              <CopyIcon data-icon="inline-start" />
+              <DownloadIcon data-icon="inline-start" />
               Ekspor backup
             </Button>
             <Button
               variant="outline"
               size="sm"
               className="flex-1"
-              onClick={() => setImportOpen(true)}
+              disabled={importing}
+              onClick={() => setConfirmImport(true)}
             >
-              Impor backup
+              <UploadIcon data-icon="inline-start" />
+              {importing ? "Memulihkan…" : "Impor backup"}
             </Button>
             <Button
               variant="outline"
@@ -308,8 +305,8 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
           <DialogHeader>
             <DialogTitle>Ekspor backup</DialogTitle>
             <DialogDescription>
-              JSON disalin ke clipboard. Berisi workshop, todo, setting, pin, sampah, dan opsional
-              data chat hop.
+              Disimpan sebagai file JSON lewat dialog Simpan. Berisi workshop, todo, setting, pin,
+              sampah, dan opsional data chat hop.
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
@@ -326,7 +323,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
               Batal
             </Button>
             <Button disabled={exporting} onClick={() => void exportBackup()}>
-              {exporting ? "Menyalin…" : "Salin backup"}
+              {exporting ? "Menyimpan…" : "Simpan ke file"}
             </Button>
           </div>
         </DialogContent>
@@ -345,31 +342,6 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
         onCancel={() => setConfirmImport(false)}
       />
 
-      <Dialog open={importOpen} onOpenChange={setImportOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Impor backup</DialogTitle>
-            <DialogDescription>Tempel JSON hasil Ekspor backup, lalu Import.</DialogDescription>
-          </DialogHeader>
-          <Textarea
-            value={importText}
-            onChange={(e) => setImportText(e.target.value)}
-            placeholder='{"version":1,"workshops":[...]}'
-            className="min-h-40 font-mono text-xs"
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setImportOpen(false)}>
-              Batal
-            </Button>
-            <Button
-              disabled={importing || importText.trim() === ""}
-              onClick={() => setConfirmImport(true)}
-            >
-              Import
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

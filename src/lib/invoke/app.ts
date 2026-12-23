@@ -68,12 +68,12 @@ export function runServiceAction(action: ServiceAction): Promise<ActionResult> {
   return invoke<ActionResult>("service_action", { action });
 }
 
-export function backupExport(includeChat = true): Promise<string> {
-  return invoke<string>("backup_export", { includeChat });
+export function backupExportFile(includeChat = true): Promise<string | null> {
+  return invoke<string | null>("backup_export_file", { includeChat });
 }
 
-export function backupImport(jsonText: string): Promise<string> {
-  return invoke<string>("backup_import", { jsonText });
+export function backupImportFile(): Promise<string | null> {
+  return invoke<string | null>("backup_import_file");
 }
 
 export function backupDaily(): Promise<string> {
