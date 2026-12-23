@@ -2,6 +2,15 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.11.1",
+    date: "23 Des 2026",
+    changes: [
+      "opencode-hop sidecar: installer membawa opencode-hop.exe; first-run menyalin binary ke ~/bin, membuat service-hop.json dengan password acak bila belum ada, lalu menyalakan service tanpa menimpa file/config/DB yang sudah ada.",
+      "Mode Todo tanpa opencode-hop: kalau binary/config hop tidak tersedia atau provisioning gagal, splash tidak mencoba menyalakan service dan aplikasi langsung masuk Tugas + Pengaturan; modul yang butuh hop disembunyikan dan antrean todo tidak otomatis jalan.",
+      "Ekspor/Impor backup lewat file: dialog Simpan/Buka di Rust (maks 512 MB), tidak lagi clipboard/textarea JSON besar yang bikin UI not responding.",
+    ],
+  },
+  {
     version: "0.11.0",
     date: "22 Des 2026",
     changes: [

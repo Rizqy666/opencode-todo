@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## v0.11.1 - 23 Des 2026
 
 ### Fixed
 
-- **Mode Todo tanpa opencode-hop**: kalau binary/config/DB hop tidak ada, splash tidak lagi mencoba menyalakan service dan aplikasi langsung masuk mode Todo (hanya Tugas + Pengaturan); modul yang butuh hop disembunyikan, pencarian sesi chat dilewati, dan antrean todo tidak otomatis jalan.
+- **opencode-hop dibundel sebagai sidecar**: installer membawa `opencode-hop.exe`; first-run menyalin binary ke `~/bin`, membuat `service-hop.json` dengan password acak bila belum ada, lalu menyalakan service. File/config/DB yang sudah ada tidak ditimpa.
+- **Mode Todo tanpa opencode-hop**: kalau binary/config hop tidak tersedia atau provisioning gagal, splash tidak mencoba menyalakan service dan aplikasi masuk mode Todo (hanya Tugas + Pengaturan); modul yang butuh hop disembunyikan, pencarian sesi chat dilewati, dan antrean todo tidak otomatis jalan.
+
+### Changed
+
+- **Ekspor/Impor backup lewat file**: Ekspor membuka dialog Simpan dan menulis file JSON langsung dari Rust; Impor membuka dialog buka file dan membacanya di Rust (maks 512 MB). Tidak ada lagi clipboard/textarea JSON besar yang bikin UI not responding.
 
 ## v0.11.0 - 22 Des 2026
 
