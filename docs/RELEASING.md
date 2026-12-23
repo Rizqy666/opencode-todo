@@ -8,7 +8,8 @@
    cd src-tauri; cargo clippy -- -D warnings; cargo test
    ```
 4. Build installer: `npm run tauri build`.
-   - **Fetch sidecar opencode-hop**: workflow Release mengunduh `opencode-hop.exe` dari rilis terbaru `Rizqy666/opencode-hop` ke `src-tauri/resources/opencode-hop.exe` (di-ignore git). Untuk build lokal tanpa workflow, unduh/salin file yang sama ke path itu sebelum build.
+   - **Fetch sidecar opencode-hop**: workflow Release mengunduh `opencode-hop.exe` dari rilis terbaru `Rizqy666/opencode-hop` ke `src-tauri/resources/opencode-hop.exe` (di-ignore git) lewat `scripts/fetch-hop-sidecar.ps1` memakai secret `HOP_TOKEN` (repo sidecar privat). Untuk build lokal tanpa workflow, unduh/salin file yang sama ke path itu sebelum build.
+   - **Catatan rilis**: workflow Release mengambil section `## v<versi>` dari `CHANGELOG.md` lewat `scripts/release-notes.ps1` sebagai body GitHub Release, ditambah link Full Changelog. Tidak memakai catatan otomatis dari commit.
 5. Buat checksum: `pwsh ./scripts/release-checksums.ps1` (menghasilkan `SHA256SUMS.txt`).
 6. Tag dan push: `git tag v<versi> && git push origin main --tags` — workflow `.github/workflows/release.yml` membangun installer, checksum, dan membuat GitHub Release.
 7. Manual (tanpa Actions): upload `*.exe`, `*.msi`, dan `SHA256SUMS.txt` ke release.

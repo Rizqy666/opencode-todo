@@ -37,14 +37,21 @@ jobs:
       - name: Generate updater manifest
         shell: pwsh
         run: ./scripts/make-latest-json.ps1
+      - name: Generate release notes
+        shell: pwsh
+        run: |
+          git fetch --tags --force
+          $tag = "${{ github.ref_name }}"
+          $prev = git tag --list "v*" --sort=-v:refname | Where-Object { $_ -ne $tag } | Select-Object -First 1
+          ./scripts/release-notes.ps1 -Tag $tag -PreviousTag $prev
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release-notes.md
           files: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/nsis/*.sig
             src-tauri/target/release/bundle/msi/*.msi
             SHA256SUMS.txt
             latest.json
-          generate_release_notes: true
           overwrite_files: true
