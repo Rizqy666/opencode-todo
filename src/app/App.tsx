@@ -39,6 +39,7 @@ import {
   chatListSessions,
   farmRestartRunner,
   getAppInfo,
+  hopEnsure,
   getFarmStatus,
   getServiceStatus,
   isTauri,
@@ -193,6 +194,7 @@ export default function App() {
         const savedSettings = await settingsGet("ui_settings").catch(() => null);
         if (savedSettings) hydrateSettings(savedSettings);
         setBootText("memeriksa opencode-hop…");
+        await hopEnsure().catch(() => null);
         const appInfo = await getAppInfo().catch(() => null);
         const ready = isHopAvailable(appInfo);
         setHopAvailable(ready);

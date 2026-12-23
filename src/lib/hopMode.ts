@@ -3,7 +3,7 @@ import type { AppInfo } from "@/lib/invoke";
 const TODO_ONLY_MODULE_IDS = new Set(["todo", "settings"]);
 
 export function isHopAvailable(info: AppInfo | null | undefined): boolean {
-  return Boolean(info?.hopBinExists && info.serviceFileExists && info.hopDbExists);
+  return Boolean(info?.hopBinExists && info.serviceFileExists);
 }
 
 export function visibleModulesFor<T extends { id: string }>(

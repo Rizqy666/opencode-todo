@@ -49,6 +49,17 @@ export function getAppInfo(): Promise<AppInfo> {
   return invoke<AppInfo>("app_info");
 }
 
+export type HopProvision = {
+  installedBinary: boolean;
+  createdServiceConfig: boolean;
+  binaryReady: boolean;
+  serviceFileReady: boolean;
+};
+
+export function hopEnsure(): Promise<HopProvision> {
+  return invoke<HopProvision>("hop_ensure");
+}
+
 export function getServiceStatus(): Promise<ServiceStatus> {
   return invoke<ServiceStatus>("service_status");
 }

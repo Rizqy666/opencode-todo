@@ -2,13 +2,20 @@ import { describe, expect, it } from "vitest";
 import { isHopAvailable, visibleModulesFor } from "./hopMode";
 
 describe("isHopAvailable", () => {
-  it("returns true only when binary, service config, and db exist", () => {
+  it("requires bundled binary and service config; hop db may be created on service start", () => {
     expect(isHopAvailable(null)).toBe(false);
     expect(
       isHopAvailable({
         hopBinExists: true,
         serviceFileExists: true,
         hopDbExists: true,
+      } as never),
+    ).toBe(true);
+    expect(
+      isHopAvailable({
+        hopBinExists: true,
+        serviceFileExists: true,
+        hopDbExists: false,
       } as never),
     ).toBe(true);
     expect(

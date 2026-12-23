@@ -3,6 +3,7 @@ pub mod commands;
 pub mod cost;
 pub mod db;
 pub mod error;
+pub mod hop_provision;
 pub mod hotkeys;
 pub mod http;
 pub mod paths;

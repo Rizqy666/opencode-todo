@@ -24,6 +24,11 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      - name: Fetch opencode-hop sidecar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/resources | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/Rizqy666/opencode-hop/releases/latest/download/opencode-hop.exe" -OutFile "src-tauri/resources/opencode-hop.exe"
       - name: Build installer + updater artifacts
         run: npm run tauri build
       - name: Generate checksums

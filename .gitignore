@@ -11,4 +11,6 @@ latest.json
 opencode.json
 opencode.json.bak-*
 
+src-tauri/resources/opencode-hop.exe
+
 .opencode/
