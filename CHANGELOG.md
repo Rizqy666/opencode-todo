@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Mode Todo tanpa opencode-hop**: kalau binary/config/DB hop tidak ada, splash tidak lagi mencoba menyalakan service dan aplikasi langsung masuk mode Todo (hanya Tugas + Pengaturan); modul yang butuh hop disembunyikan, pencarian sesi chat dilewati, dan antrean todo tidak otomatis jalan.
+
 ## v0.11.0 - 22 Des 2026
 
 ### Added

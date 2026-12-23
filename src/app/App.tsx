@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   InfoIcon,
   KeyboardIcon,
@@ -38,6 +38,7 @@ import {
   backupDaily,
   chatListSessions,
   farmRestartRunner,
+  getAppInfo,
   getFarmStatus,
   getServiceStatus,
   isTauri,
@@ -46,6 +47,7 @@ import {
   settingsSet,
 } from "@/lib/invoke";
 import { hideBootSplash, setBootText } from "@/lib/boot";
+import { isHopAvailable, visibleModulesFor } from "@/lib/hopMode";
 import { claimFarmAutoRestart, isFarmStalled } from "@/lib/farm";
 import { applyDomTranslation, useI18n } from "@/lib/i18n";
 import { hydrateSettings, useAppSettings } from "@/lib/settings";
@@ -54,6 +56,7 @@ import { useTodoAutoRunner } from "./useTodoAutoRunner";
 
 export default function App() {
   const [activeId, setActiveId] = useState(modules[0].id);
+  const [hopAvailable, setHopAvailable] = useState<boolean | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -67,7 +70,8 @@ export default function App() {
   });
   const firstThemeRun = useRef(true);
 
-  useTodoAutoRunner();
+  const visibleModules = useMemo(() => visibleModulesFor(modules, hopAvailable !== false), [hopAvailable]);
+  useTodoAutoRunner(hopAvailable === true);
 
   useEffect(() => {
     document.documentElement.style.fontSize = `${settings.fontSize}px`;
@@ -188,6 +192,15 @@ export default function App() {
         setBootText("memuat pengaturan…");
         const savedSettings = await settingsGet("ui_settings").catch(() => null);
         if (savedSettings) hydrateSettings(savedSettings);
+        setBootText("memeriksa opencode-hop…");
+        const appInfo = await getAppInfo().catch(() => null);
+        const ready = isHopAvailable(appInfo);
+        setHopAvailable(ready);
+        if (!ready) {
+          setActiveId("todo");
+          setBootText("mode Todo (tanpa opencode-hop)");
+          return;
+        }
         setBootText("memeriksa layanan hop…");
         let status = await getServiceStatus();
         if (!status.online) {
@@ -245,15 +258,15 @@ export default function App() {
       }
       if (mod && /^[1-9]$/.test(event.key)) {
         const index = Number(event.key) - 1;
-        if (modules[index]) {
+        if (visibleModules[index]) {
           event.preventDefault();
-          setActiveId(modules[index].id);
+          setActiveId(visibleModules[index].id);
         }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [visibleModules]);
 
   const restartApp = () => {
     if (isTauri()) void relaunch();
@@ -261,7 +274,7 @@ export default function App() {
   };
 
   const actions: PaletteAction[] = [
-    ...modules.map((mod) => ({
+    ...visibleModules.map((mod) => ({
       id: `go-${mod.id}`,
       label: `Buka ${mod.label}`,
       hint: "Modul",
@@ -297,11 +310,11 @@ export default function App() {
       run: () => setAboutOpen(true),
     },
   ];
-  const active = modules.find((m) => m.id === activeId) ?? modules[0];
+  const active = visibleModules.find((m) => m.id === activeId) ?? visibleModules[0];
   const ActiveView = active.view;
   const ActiveIcon = active.icon;
   const ChatView = modules.find((m) => m.id === "chat")?.view;
-  if (activeId === "chat" && !chatMounted) setChatMounted(true);
+  if (active.id === "chat" && !chatMounted) setChatMounted(true);
   const viewFallback = (
     <div className="flex flex-col gap-3">
       <div className="h-8 w-48 animate-pulse rounded-md bg-muted" />
@@ -330,7 +343,7 @@ export default function App() {
           </SidebarHeader>
           <SidebarContent>
             {["Utama", "Pemantauan", "Sistem"].map((group) => {
-              const items = modules.filter((m) => m.group === group);
+              const items = visibleModules.filter((m) => m.group === group);
               if (items.length === 0) return null;
               return (
                 <SidebarGroup key={group}>
@@ -398,6 +411,19 @@ export default function App() {
             </div>
           </header>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {hopAvailable === false && (
+              <div className="p-3 pb-0 sm:px-5">
+                <Alert>
+                  <TriangleAlertIcon />
+                  <AlertTitle>Mode Todo — opencode-hop belum terpasang</AlertTitle>
+                  <AlertDescription>
+                    Tugas dan Pengaturan tetap bisa dipakai secara lokal. Pasang opencode-hop lalu
+                    restart aplikasi untuk membuka Chat, Ringkasan, Pemantauan, Farm, Ekstensi, Git,
+                    dan Log.
+                  </AlertDescription>
+                </Alert>
+              </div>
+            )}
             {!isTauri() && (
               <div className="p-4 pb-0">
                 <Alert>
@@ -435,6 +461,7 @@ export default function App() {
         onOpenChange={setCmdOpen}
         actions={actions}
         searchSessions={async (query) => {
+          if (hopAvailable === false) return [];
           try {
             const sessions = await chatListSessions(query);
             return sessions.slice(0, 8).map((session) => ({

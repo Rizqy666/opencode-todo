@@ -5,9 +5,9 @@ import { isTauri, todoList, todoQueueStart, todoQueueStatus } from "@/lib/invoke
 
 export const TODO_AUTO_PAUSED_KEY = "opencode-todo.todo.autoPaused";
 
-export function useTodoAutoRunner() {
+export function useTodoAutoRunner(enabled = true) {
   useEffect(() => {
-    if (!isTauri()) return undefined;
+    if (!isTauri() || !enabled) return undefined;
     let stopped = false;
     let starting = false;
     const check = async () => {
@@ -35,5 +35,5 @@ export function useTodoAutoRunner() {
       window.clearInterval(timer);
       void unlisten.then((fn) => fn());
     };
-  }, []);
+  }, [enabled]);
 }

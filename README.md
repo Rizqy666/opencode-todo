@@ -27,6 +27,7 @@ Dibangun dengan **Tauri 2** (Rust core + WebView2) dan **React + TypeScript + Vi
 
 - Windows 10/11 x64 dengan WebView2.
 - `opencode-hop.exe` di `~/bin/opencode-hop.exe` (atau `%USERPROFILE%\bin\opencode-hop.exe`) beserta service-nya. **opencode-hop tidak dibundel di installer** — pasang/update terpisah dari repo upstream.
+- Tanpa `opencode-hop.exe`: aplikasi tetap terbuka dalam **mode Todo** — hanya modul Tugas & Pengaturan yang tampil, data tersimpan lokal di app; pasang opencode-hop lalu restart aplikasi untuk membuka Chat, Ringkasan, Pemantauan, Farm, Ekstensi, Git, dan Log.
 - Plugin multi-account opencode-hop (opsional, untuk rotasi akun) di `D:\Software\AI\opencode-multi-account\v2`, terdaftar di `opencode.json`.
 - Untuk build dari source: Node.js 20+ (npm) dan Rust (toolchain `x86_64-pc-windows-msvc` + Visual Studio Build Tools).
 

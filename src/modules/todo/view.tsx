@@ -20,6 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  getAppInfo,
   isTauri,
   todoAdd,
   todoDelete,
@@ -35,6 +36,7 @@ import {
   type Todo,
   type Workshop,
 } from "@/lib/invoke";
+import { isHopAvailable } from "@/lib/hopMode";
 import { openChatSession } from "@/lib/nav";
 import { notify } from "@/lib/notify";
 import { useAppSettings } from "@/lib/settings";
@@ -56,6 +58,7 @@ export default function TodoView() {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [workshops, setWorkshops] = useState<Workshop[]>([]);
   const [queue, setQueue] = useState<QueueSnapshot>(EMPTY_QUEUE);
+  const [hopReady, setHopReady] = useState(true);
   const [progress, setProgress] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -79,7 +82,14 @@ export default function TodoView() {
       }
       if (manual) setLoading(true);
       try {
-        const [list, snap, ws] = await Promise.all([todoList(), todoQueueStatus(), workshopList()]);
+        const [list, snap, ws, appInfo] = await Promise.all([
+          todoList(),
+          todoQueueStatus(),
+          workshopList(),
+          getAppInfo().catch(() => null),
+        ]);
+        const ready = isHopAvailable(appInfo);
+        setHopReady(ready);
         const prev = previousStatus.current;
         for (const todo of list) {
           const before = prev.get(todo.id);
@@ -98,6 +108,7 @@ export default function TodoView() {
         if (!resumedRef.current) {
           resumedRef.current = true;
           if (
+            ready &&
             settings.resumeQueue &&
             !snap.running &&
             hasPending &&
@@ -156,7 +167,7 @@ export default function TodoView() {
 
   const add = async (input: NewTodo) => {
     await todoAdd(input);
-    if (autoRun && !queue.running) {
+    if (autoRun && hopReady && !queue.running) {
       await todoQueueStart();
     }
     await load();
@@ -239,7 +250,7 @@ export default function TodoView() {
         </Button>
         <Button
           size="sm"
-          disabled={queue.running || pendingCount === 0}
+          disabled={!hopReady || queue.running || pendingCount === 0}
           onClick={() => {
             localStorage.setItem(QUEUE_ACTIVE_KEY, "1");
             localStorage.removeItem("opencode-todo.todo.autoPaused");
