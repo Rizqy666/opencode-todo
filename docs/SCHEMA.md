@@ -71,7 +71,7 @@ Key yang dipakai app:
 - `workspace_hooks` — JSON map `workspaceId -> [{ id, name, command, trigger }]` (trigger `turn_end` | `manual`), ikut backup/restore.
 - `skill_bundles` — array `SkillBundle` custom (paket bawaan ada di kode).
 - `workspace_project_config` — peta MCP/plugin yang ditulis app ke `opencode.json` project per workspace.
-- `github_token` — token GitHub (tidak pernah dikirim balik ke renderer; UI hanya menerima status + mask).
+- `github_token` - token GitHub **pengguna** untuk updater repo private (fine-grained PAT Contents: Read-only; tidak pernah dikirim balik ke renderer; UI hanya menerima status + mask; tidak ikut backup). Token admin/rilis tidak disimpan di app.
 - `disabled_plugins` (entri plugin yang dinonaktifkan), `disabledSkills` (legacy), `workspace_project_config`.
 
 ### tabel `prompts`

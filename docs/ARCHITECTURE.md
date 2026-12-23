@@ -71,6 +71,8 @@
 ## Proses, updater, dan farm
 
 - **Single instance**: `lib.rs` membuka listener TCP `127.0.0.1:49517`; instance kedua mengirim `show` lalu keluar, instance pertama menampilkan/memfokuskan window.
+- **Provisioning hop / sidecar**: installer membawa `opencode-hop.exe` (resource Tauri); `hop_ensure` menyalin binary ke `~/bin`, membuat `service-hop.json` berpassword acak bila belum ada, lalu App menyalakan service. Bila binary/config hop belum siap, App masuk mode Todo.
+- **Backup file**: `backup_export_file` / `backup_import_file` memakai dialog Simpan/Buka Rust (maks 512 MB), tanpa textarea JSON besar di renderer.
 - **Updater**: `app_update_install` mengambil release terbaru lewat GitHub API + token (repo private), mengunduh manifest `latest.json` lewat API asset (strip BOM), menukar URL installer ke API asset, lalu verifikasi signature + install.
 - **Restart aplikasi**: tombol di sidebar footer + command palette memanggil `relaunch()` (plugin-process).
 - **Farm**: watchdog app memakai klaim cooldown 5 menit bersama (`claimFarmAutoRestart`); helper eksternal `hop-helpers/farm/runner.mjs` + `watchdog.ps1` membunuh worker macet dan restart runner.
@@ -80,7 +82,7 @@
 
 ## Aturan keamanan
 
-- CSP ketat di `tauri.conf.json`; capability minimal (`core:default`, `dialog:default`, `notification:default`, `updater:default`, `process:default`).
+- CSP ketat di `tauri.conf.json`; capability minimal (`core:default`, `dialog:default` + izin open/save, `notification:default`, `updater:default`, `process:default`).
 - Spawn proses selalu arg array (`tokio::process::Command`), tanpa shell string.
 - Semua path hop diambil dari `core/paths.rs` / `core/paths.ts`.
 - Ekspor log hanya lewat `logs_export` ke `<app_data_dir>/exports/<nama-aman>` (konten redacted, cap 8 MB); renderer tidak bisa memilih path bebas.
