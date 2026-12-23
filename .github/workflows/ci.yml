@@ -31,6 +31,11 @@ jobs:
         run: npm test
       - name: Build frontend
         run: npm run build
+      - name: Fetch opencode-hop sidecar
+        shell: pwsh
+        env:
+          HOP_TOKEN: ${{ secrets.HOP_TOKEN }}
+        run: ./scripts/fetch-hop-sidecar.ps1
       - name: Clippy
         run: cargo clippy -- -D warnings
         working-directory: src-tauri
