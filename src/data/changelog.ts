@@ -2,6 +2,14 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.11.2",
+    date: "24 Des 2026",
+    changes: [
+      "Catatan rilis diambil dari CHANGELOG.md (bisa diedit) + link Full Changelog, bukan daftar commit otomatis.",
+      "CI & Release fetch sidecar opencode-hop.exe lewat scripts/fetch-hop-sidecar.ps1 dengan secret HOP_TOKEN; build lokal v0.11.1 sudah sinkron dengan fitur sidecar, Mode Todo, dan backup lewat file.",
+    ],
+  },
+  {
     version: "0.11.1",
     date: "23 Des 2026",
     changes: [

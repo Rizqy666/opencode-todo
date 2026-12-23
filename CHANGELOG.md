@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.2 - 24 Des 2026
+
+### Changed
+
+- **Catatan rilis dari CHANGELOG (bisa diedit)**: workflow Release mengambil section `## v<versi>` dari `CHANGELOG.md` + link Full Changelog sebagai isi GitHub Release, bukan daftar commit otomatis. Catatan rilis bisa diedit lewat file ini lalu rilis ulang.
+- **CI & rilis sidecar**: workflow CI dan Release mengambil `opencode-hop.exe` lewat `scripts/fetch-hop-sidecar.ps1` dengan secret `HOP_TOKEN` (repo sidecar privat); build lokal v0.11.1 sudah sinkron dengan fitur sidecar, Mode Todo, dan backup lewat file.
+
 ## v0.11.1 - 23 Des 2026
 
 ### Fixed
