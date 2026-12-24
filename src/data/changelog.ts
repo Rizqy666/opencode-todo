@@ -2,6 +2,15 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.11.3",
+    date: "24 Des 2026",
+    changes: [
+      "Isolasi data per user: build release menyimpan data hop/gretong/farm di <app_data>/profile dengan port hop 20673 dan env XDG/OPENCODE sendiri; build dev memakai folder dev + path global operator.",
+      "Updater publik tanpa token GitHub; field token GH di Pengaturan dihapus dan token lama dibersihkan dari SQLite saat start.",
+      "Default username dev Bian dan placeholder D:\\laragon diganti netral.",
+    ],
+  },
+  {
     version: "0.11.2",
     date: "24 Des 2026",
     changes: [

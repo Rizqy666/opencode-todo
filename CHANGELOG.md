@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.3 - 24 Des 2026
+
+### Fixed
+
+- **Isolasi data per user**: build release menyimpan semua data hop/gretong/farm/registrar di `<app_data>/profile` (config, data, state, binary, pool sendiri; service hop port 20673) dan spawn `opencode-hop` membawa env `XDG_*` + `OPENCODE_*`. Build dev memakai folder `dev` dan path global operator, jadi data dev tidak tampil di aplikasi release/fresh install.
+- **Updater tanpa token GitHub**: repo publik, cek/install pembaruan tidak butuh token; field token GitHub di Pengaturan dihapus dan token lama dibersihkan dari SQLite saat app start.
+- **Bersih-bersih default dev**: username default `Bian` dan placeholder path `D:\laragon\...` diganti netral.
+
 ## v0.11.2 - 24 Des 2026
 
 ### Changed
