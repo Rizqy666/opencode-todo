@@ -36,7 +36,7 @@ export type AppSettings = {
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  username: "Bian",
+  username: "",
   fontSize: 13,
   cycleReasoningShiftTab: true,
   showShortcutHints: true,
@@ -79,6 +79,7 @@ function read(): AppSettings {
     if (parsed.defaultModel === LEGACY_DEFAULT_MODEL) {
       parsed.defaultModel = "";
     }
+    if (parsed.username === "Bian") parsed.username = "";
     return { ...DEFAULT_SETTINGS, ...parsed };
   } catch {
     return DEFAULT_SETTINGS;
@@ -152,6 +153,7 @@ export function hydrateSettings(raw: string | null) {
     if (parsed.defaultModel === LEGACY_DEFAULT_MODEL) {
       parsed.defaultModel = "";
     }
+    if (parsed.username === "Bian") parsed.username = "";
     current = { ...DEFAULT_SETTINGS, ...current, ...parsed };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     emit();

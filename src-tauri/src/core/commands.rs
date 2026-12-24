@@ -5,23 +5,8 @@ use tauri::{AppHandle, Manager};
 
 use tauri_plugin_updater::UpdaterExt;
 
-use crate::core::redact::mask_key;
 use crate::core::state::AppState;
 use crate::core::{error::AppError, paths::AppPaths};
-
-const GITHUB_TOKEN_KEY: &str = "github_token";
-
-fn stored_token(conn: &rusqlite::Connection) -> Option<String> {
-    conn.query_row(
-        "SELECT value FROM settings WHERE key = ?1",
-        [GITHUB_TOKEN_KEY],
-        |row| row.get::<_, String>(0),
-    )
-    .optional()
-    .ok()
-    .flatten()
-    .filter(|value| !value.trim().is_empty())
-}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,25 +58,16 @@ fn parse_version(value: &str) -> Vec<u64> {
 }
 
 #[tauri::command]
-pub async fn app_check_update(app: AppHandle) -> Result<UpdateCheck, AppError> {
+pub async fn app_check_update() -> Result<UpdateCheck, AppError> {
     let current = env!("CARGO_PKG_VERSION").to_string();
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(15))
         .build()
         .map_err(|e| AppError::Http(e.to_string()))?;
-    let token = {
-        let state = app.state::<AppState>();
-        let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
-        stored_token(&conn)
-    };
-    let mut request = client
+    let response = client
         .get("https://api.github.com/repos/Rizqy666/opencode-todo/releases/latest")
         .header("User-Agent", "opencode-todo")
-        .header("Accept", "application/vnd.github+json");
-    if let Some(token) = token.as_deref() {
-        request = request.header("Authorization", format!("Bearer {token}"));
-    }
-    let response = request
+        .header("Accept", "application/vnd.github+json")
         .send()
         .await
         .map_err(|e| AppError::Http(format!("tidak bisa menghubungi GitHub: {e}")))?;
@@ -156,71 +132,10 @@ pub async fn app_check_update(app: AppHandle) -> Result<UpdateCheck, AppError> {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GitHubTokenStatus {
-    pub configured: bool,
-    pub masked: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct UpdateInstall {
     pub installed: bool,
     pub version: Option<String>,
     pub message: String,
-}
-
-fn valid_token(token: &str) -> bool {
-    let token = token.trim();
-    token.len() >= 20
-        && token.len() <= 400
-        && token
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
-}
-
-#[tauri::command]
-pub fn github_token_status(app: AppHandle) -> Result<GitHubTokenStatus, AppError> {
-    let state = app.state::<AppState>();
-    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
-    let token = stored_token(&conn);
-    Ok(GitHubTokenStatus {
-        configured: token.is_some(),
-        masked: token.map(|value| mask_key(&value)),
-    })
-}
-
-#[tauri::command]
-pub fn github_token_set(app: AppHandle, token: String) -> Result<GitHubTokenStatus, AppError> {
-    let token = token.trim();
-    if !valid_token(token) {
-        return Err(AppError::Invalid(
-            "format token GitHub tidak valid (PAT classic ghp_... atau fine-grained github_pat_...)"
-                .to_string(),
-        ));
-    }
-    let state = app.state::<AppState>();
-    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
-    conn.execute(
-        "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
-        params![GITHUB_TOKEN_KEY, token],
-    )
-    .map_err(|e| AppError::Io(e.to_string()))?;
-    Ok(GitHubTokenStatus {
-        configured: true,
-        masked: Some(mask_key(token)),
-    })
-}
-
-#[tauri::command]
-pub fn github_token_clear(app: AppHandle) -> Result<GitHubTokenStatus, AppError> {
-    let state = app.state::<AppState>();
-    let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
-    conn.execute("DELETE FROM settings WHERE key = ?1", [GITHUB_TOKEN_KEY])
-        .map_err(|e| AppError::Io(e.to_string()))?;
-    Ok(GitHubTokenStatus {
-        configured: false,
-        masked: None,
-    })
 }
 
 #[tauri::command]
@@ -255,17 +170,6 @@ pub fn app_reveal_path(app: AppHandle, kind: String) -> Result<(), AppError> {
 
 #[tauri::command]
 pub async fn app_update_install(app: AppHandle) -> Result<UpdateInstall, AppError> {
-    let token = {
-        let state = app.state::<AppState>();
-        let conn = state.db.lock().unwrap_or_else(|poison| poison.into_inner());
-        stored_token(&conn)
-    }
-    .ok_or_else(|| {
-        AppError::Invalid(
-            "Token GitHub belum diatur. Buka Pengaturan → Pembaruan & GitHub lalu simpan token."
-                .to_string(),
-        )
-    })?;
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(20))
         .build()
@@ -274,7 +178,6 @@ pub async fn app_update_install(app: AppHandle) -> Result<UpdateInstall, AppErro
         .get("https://api.github.com/repos/Rizqy666/opencode-todo/releases/latest")
         .header("User-Agent", "opencode-todo")
         .header("Accept", "application/vnd.github+json")
-        .header("Authorization", format!("Bearer {token}"))
         .send()
         .await
         .map_err(|e| AppError::Http(format!("tidak bisa menghubungi GitHub: {e}")))?;
@@ -332,7 +235,6 @@ pub async fn app_update_install(app: AppHandle) -> Result<UpdateInstall, AppErro
         .get(&latest_json_url)
         .header("User-Agent", "opencode-todo")
         .header("Accept", "application/octet-stream")
-        .header("Authorization", format!("Bearer {token}"))
         .send()
         .await
         .map_err(|e| AppError::Http(format!("gagal mengunduh latest.json: {e}")))?;
@@ -376,8 +278,6 @@ pub async fn app_update_install(app: AppHandle) -> Result<UpdateInstall, AppErro
     }
     let builder = app
         .updater_builder()
-        .header("Authorization", format!("Bearer {token}"))
-        .map_err(|e| AppError::Invalid(format!("token tidak valid untuk header: {e}")))?
         .header("Accept", "application/octet-stream")
         .map_err(|e| AppError::Invalid(format!("header accept tidak valid: {e}")))?;
     let updater = builder

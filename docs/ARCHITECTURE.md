@@ -40,9 +40,10 @@
 
 ## Data
 
-- **DB app**: `<app_data>/opencode-todo.db` — tabel `todos`, `settings`, `pinned_sessions`, `workshops` (kolom `advanced` JSON: mcp, skills, plugins, bundles, mode, memoryProjects), `trashed_sessions`, `detached_sessions`. Detail di `docs/SCHEMA.md`.
-- **DB hop**: `~/.local/share/opencode/opencode-hop.db` — dibaca read-only untuk statistik/credential aktif; ditulis hanya saat impor backup eksplisit (dengan salinan `opencode-hop.db.bak-<ts>`).
-- **Config hop**: `~/.config/opencode/opencode.json` — toggle plugin menulis lewat temp file + rename setelah `opencode.json.bak-<timestamp>`.
+- **DB app**: `<app_data>/opencode-todo.db` (dev: `<app_data>/dev/opencode-todo.db`) — tabel `todos`, `settings`, `pinned_sessions`, `workshops` (kolom `advanced` JSON: mcp, skills, plugins, bundles, mode, memoryProjects), `trashed_sessions`, `detached_sessions`. Detail di `docs/SCHEMA.md`.
+- **Profil user (release)**: semua data hop/gretong/farm/registrar ada di `<app_data>/profile` — config `profile/.config/opencode`, data `profile/.local/share/opencode`, state `profile/.local/state/opencode`, binary `profile/bin/opencode-hop.exe`, pool `profile/.config/opencode/tjk-pool.txt`. Spawn `opencode-hop` selalu membawa env `XDG_*` + `OPENCODE_CONFIG_DIR`/`OPENCODE_DB`/`OPENCODE_TJK_POOL` sesuai profil. Build dev memakai home global (`~/.config/opencode`, `~/.local/share/opencode`) dan app data `dev`, jadi data dev tidak nyampur dengan aplikasi release.
+- **DB hop**: `profile/.local/share/opencode/opencode-hop.db` (dev: `~/.local/share/opencode/opencode-hop.db`) — dibaca read-only untuk statistik/credential aktif; ditulis hanya saat impor backup eksplisit (dengan salinan `opencode-hop.db.bak-<ts>`).
+- **Config hop**: `profile/.config/opencode/opencode.json` (dev: global) — toggle plugin menulis lewat temp file + rename setelah `opencode.json.bak-<timestamp>`.
 - **Secret**: password service hop hanya dipakai Rust untuk Basic auth; UI menerima data yang sudah dimask. Log di-redact sebelum dikirim ke UI.
 
 ## Chat pipeline
@@ -71,9 +72,9 @@
 ## Proses, updater, dan farm
 
 - **Single instance**: `lib.rs` membuka listener TCP `127.0.0.1:49517`; instance kedua mengirim `show` lalu keluar, instance pertama menampilkan/memfokuskan window.
-- **Provisioning hop / sidecar**: installer membawa `opencode-hop.exe` (resource Tauri); `hop_ensure` menyalin binary ke `~/bin`, membuat `service-hop.json` berpassword acak bila belum ada, lalu App menyalakan service. Bila binary/config hop belum siap, App masuk mode Todo.
+- **Provisioning hop / sidecar**: installer membawa `opencode-hop.exe` (resource Tauri); `hop_ensure` menyalin binary ke `profile/bin`, membuat `service-hop.json` berpassword acak bila belum ada, lalu App menyalakan service dengan env profil. Bila binary/config hop belum siap, App masuk mode Todo.
 - **Backup file**: `backup_export_file` / `backup_import_file` memakai dialog Simpan/Buka Rust (maks 512 MB), tanpa textarea JSON besar di renderer.
-- **Updater**: `app_update_install` mengambil release terbaru lewat GitHub API + token (repo private), mengunduh manifest `latest.json` lewat API asset (strip BOM), menukar URL installer ke API asset, lalu verifikasi signature + install.
+- **Updater**: `app_update_install` mengambil release terbaru dari repo publik tanpa token GitHub, mengunduh manifest `latest.json` lewat API asset (strip BOM), menukar URL installer ke API asset, lalu verifikasi signature + install.
 - **Restart aplikasi**: tombol di sidebar footer + command palette memanggil `relaunch()` (plugin-process).
 - **Farm**: watchdog app memakai klaim cooldown 5 menit bersama (`claimFarmAutoRestart`); helper eksternal `hop-helpers/farm/runner.mjs` + `watchdog.ps1` membunuh worker macet dan restart runner.
 - **Pool/Rotasi**: `pool_status` juga membaca `hop-helpers/guard-last-result.json` (label dimask); `pool_force_rotate` menjalankan `hop-keykeeper/rotate_now.py` (timeout 90 dtk, hanya lewat konfirmasi). Halaman Pool menampilkan pool TH (`tjk-pool.txt`) dan slot Gretong (`gretong_accounts` dari `pool.enc`) dalam satu tampilan.

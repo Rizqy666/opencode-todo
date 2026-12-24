@@ -120,23 +120,6 @@ export function checkUpdate(): Promise<UpdateCheck> {
   return invoke<UpdateCheck>("app_check_update");
 }
 
-export type GitHubTokenStatus = {
-  configured: boolean;
-  masked: string | null;
-};
-
-export function githubTokenStatus(): Promise<GitHubTokenStatus> {
-  return invoke<GitHubTokenStatus>("github_token_status");
-}
-
-export function githubTokenSet(token: string): Promise<GitHubTokenStatus> {
-  return invoke<GitHubTokenStatus>("github_token_set", { token });
-}
-
-export function githubTokenClear(): Promise<GitHubTokenStatus> {
-  return invoke<GitHubTokenStatus>("github_token_clear");
-}
-
 export type UpdateInstallResult = {
   installed: boolean;
   version: string | null;

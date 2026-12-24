@@ -35,7 +35,7 @@ export function WorkshopBasicFields({
             id="workshop-path"
             value={path}
             onChange={(e) => onPathChange(e.target.value)}
-            placeholder="D:\laragon\www\opencode-todo"
+            placeholder="D:\projects\my-app"
           />
           <Button
             type="button"

@@ -14,7 +14,7 @@ Tabel yang relevan (dibaca lewat `modules/pool`, `modules/farm`, `modules/overvi
 
 ## 2. DB state app (read-write)
 
-Path: `<app_data_dir>/opencode-todo.db` (Windows: `%APPDATA%\com.rizqy666.opencode-todo\opencode-todo.db`).
+Path: `<app_data_dir>/opencode-todo.db` (Windows: `%APPDATA%\com.rizqy666.opencode-todo\opencode-todo.db`; build dev: `%APPDATA%\com.rizqy666.opencode-todo\dev\opencode-todo.db`).
 
 ### tabel `todos`
 
@@ -71,7 +71,7 @@ Key yang dipakai app:
 - `workspace_hooks` — JSON map `workspaceId -> [{ id, name, command, trigger }]` (trigger `turn_end` | `manual`), ikut backup/restore.
 - `skill_bundles` — array `SkillBundle` custom (paket bawaan ada di kode).
 - `workspace_project_config` — peta MCP/plugin yang ditulis app ke `opencode.json` project per workspace.
-- `github_token` - token GitHub **pengguna** untuk updater repo private (fine-grained PAT Contents: Read-only; tidak pernah dikirim balik ke renderer; UI hanya menerima status + mask; tidak ikut backup). Token admin/rilis tidak disimpan di app.
+- `github_token` - **warisan** repo private; sekarang dihapus otomatis saat app start dan tidak lagi dipakai updater (repo publik, tokenless). Tidak ikut backup.
 - `disabled_plugins` (entri plugin yang dinonaktifkan), `disabledSkills` (legacy), `workspace_project_config`.
 
 ### tabel `prompts`

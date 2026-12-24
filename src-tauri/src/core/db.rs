@@ -79,6 +79,8 @@ pub fn open(db_path: &Path) -> Result<Connection, AppError> {
         [now],
     )
     .map_err(|e| AppError::Io(e.to_string()))?;
+    conn.execute("DELETE FROM settings WHERE key = 'github_token'", [])
+        .map_err(|e| AppError::Io(e.to_string()))?;
     Ok(conn)
 }
 

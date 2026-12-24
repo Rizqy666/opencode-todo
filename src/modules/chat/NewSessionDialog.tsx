@@ -85,7 +85,7 @@ export function NewSessionDialog({
                   id="session-dir"
                   value={directory}
                   onChange={(e) => setDirectory(e.target.value)}
-                  placeholder="D:\\laragon\\www\\app"
+                  placeholder="D:\\projects\\app"
                 />
                 <Button
                   type="button"

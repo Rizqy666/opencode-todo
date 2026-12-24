@@ -13,7 +13,7 @@ import {
   type ReasoningMode,
 } from "@/lib/settings";
 import { BehaviorSettingsCard } from "./BehaviorSettingsCard";
-import { BlockSelectRow, UpdateSettingsCard } from "./SettingsCards";
+import { BlockSelectRow } from "./SettingsCards";
 import { ModelStatsCard } from "./ModelStatsCard";
 import { WorkspaceDefaultsCard } from "./WorkspaceDefaultsCard";
 import { SettingsPreview } from "./SettingsPreview";
@@ -65,7 +65,7 @@ export default function SettingsView() {
                   <Input
                     value={settings.username}
                     onChange={(event) => setSetting("username", event.target.value)}
-                    placeholder="Bian"
+                    placeholder="Nama kamu"
                     className="max-w-xs"
                   />
                 </div>
@@ -169,8 +169,6 @@ export default function SettingsView() {
           <WorkspaceDefaultsCard />
 
           <ModelStatsCard />
-
-          <UpdateSettingsCard />
 
           <BehaviorSettingsCard />
         </div>

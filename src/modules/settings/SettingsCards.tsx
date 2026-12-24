@@ -1,9 +1,3 @@
-import { useEffect, useState } from "react";
-
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -13,13 +7,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "@/components/ui/toast";
-import {
-  githubTokenClear,
-  githubTokenSet,
-  githubTokenStatus,
-  type GitHubTokenStatus,
-} from "@/lib/invoke";
 
 export function SwitchRow({
   label,
@@ -79,94 +66,5 @@ export function BlockSelectRow({
         </SelectContent>
       </Select>
     </div>
-  );
-}
-
-export function UpdateSettingsCard() {
-  const [token, setToken] = useState("");
-  const [status, setStatus] = useState<GitHubTokenStatus | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    githubTokenStatus()
-      .then((value) => {
-        if (active) setStatus(value);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const save = async () => {
-    if (token.trim() === "" || busy) return;
-    setBusy(true);
-    try {
-      const next = await githubTokenSet(token.trim());
-      setStatus(next);
-      setToken("");
-      toast.add({
-        title: "Token GitHub tersimpan",
-        description: "Auto-update siap dipakai untuk repo private.",
-        type: "success",
-      });
-    } catch (err: unknown) {
-      toast.add({ title: "Token gagal disimpan", description: String(err), type: "error" });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const clear = async () => {
-    setBusy(true);
-    try {
-      setStatus(await githubTokenClear());
-      toast.add({ title: "Token GitHub dihapus", type: "success" });
-    } catch (err: unknown) {
-      toast.add({ title: "Gagal hapus token", description: String(err), type: "error" });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Pembaruan & GitHub</CardTitle>
-        <CardDescription>
-          Token GitHub (fine-grained PAT, izin Contents: Read-only) dipakai untuk mengecek dan
-          mengunduh pembaruan dari repo private. Token disimpan di SQLite lokal, tidak ditampilkan
-          balik ke UI.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Badge variant={status?.configured ? "default" : "secondary"}>
-            {status?.configured
-              ? `Token tersimpan (${status.masked ?? "…"})`
-              : "Token belum diatur"}
-          </Badge>
-          {status?.configured && (
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => void clear()}>
-              Hapus token
-            </Button>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Input
-            type="password"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            placeholder="github_pat_... atau ghp_..."
-            autoComplete="off"
-            className="max-w-md"
-          />
-          <Button size="sm" disabled={busy || token.trim() === ""} onClick={() => void save()}>
-            Simpan token
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
   );
 }

@@ -142,7 +142,7 @@ export function TodoForm({
                     id="todo-dir"
                     value={projectDir}
                     onChange={(e) => setProjectDir(e.target.value)}
-                    placeholder="D:\\laragon\\www\\app"
+                    placeholder="D:\\projects\\app"
                   />
                   <Button
                     type="button"

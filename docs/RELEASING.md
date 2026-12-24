@@ -20,12 +20,12 @@
   - Public key ada di `tauri.conf.json` → `plugins.updater.pubkey`; endpoint `https://github.com/Rizqy666/opencode-todo/releases/latest/download/latest.json`.
   - Private key updater dibuat lokal di `C:\Users\Bian\.config\opencode\opencode-todo-updater.key` (tanpa password, **jangan commit**). Tambahkan isi file itu ke GitHub Secrets `TAURI_SIGNING_PRIVATE_KEY` (secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` boleh kosong).
   - Build lokal: set env `TAURI_SIGNING_PRIVATE_KEY=C:\Users\Bian\.config\opencode\opencode-todo-updater.key` sebelum `npm run tauri build` agar artifact `.sig` + updater dihasilkan. Workflow Release menjalankan `scripts/make-latest-json.ps1` dan mengunggah `latest.json` + `.sig`.
-  - **Repo private**: auto-update memakai token GitHub yang diisi user di **Pengaturan → Pembaruan & GitHub** (fine-grained PAT, izin Contents: Read-only). Token disimpan di SQLite lokal dan hanya dipakai Rust untuk fetch `latest.json` + unduh installer.
+  - **Repo publik**: auto-update berjalan tanpa token GitHub; field token GitHub di Pengaturan sudah dihapus dan token lama dibersihkan dari SQLite saat app start.
 - **Code signing** (belum ada sertifikat): siapkan sertifikat Authenticode (EV/OV), set `bundle.windows.certificateThumbprint` / `timestampUrl` di `tauri.conf.json` agar SmartScreen tidak memperingatkan.
 
 ## Token GitHub: admin vs user
 
-- **Admin / rilis**: pakai `secrets.GITHUB_TOKEN` bawaan GitHub Actions (permission `contents: write`) plus secret `TAURI_SIGNING_PRIVATE_KEY`; push lokal memakai Git Credential Manager. Token admin tidak disimpan di aplikasi.
-- **User / updater**: fine-grained PAT per pengguna, akses repo `Rizqy666/opencode-todo`, izin `Contents: Read-only` dan `Metadata: Read-only`. Disimpan di SQLite app masing-masing profil Windows (`github_token`), tidak ikut backup, dan tidak bisa push/rilis.
-- Kalau release/repo bisa diakses publik, field token user boleh dikosongkan.
+- **Admin / rilis**: pakai `secrets.GITHUB_TOKEN` bawaan GitHub Actions (permission `contents: write`) plus secret `TAURI_SIGNING_PRIVATE_KEY`; push lokal memakai Git Credential Manager. Secret `HOP_TOKEN` hanya dipakai CI untuk mengunduh sidecar dari repo privat `Rizqy666/opencode-hop`. Token admin tidak pernah masuk aplikasi.
+- **User / updater**: tidak perlu token. Repo `Rizqy666/opencode-todo` publik agar release/latest.json bisa diakses langsung oleh updater.
+- **Data user**: app release memakai profil terisolasi `<app_data>/profile`; tiap akun Windows punya app data sendiri. Build dev memakai folder `dev` + path global operator, jadi dev dan user tidak saling menimpa.
 
