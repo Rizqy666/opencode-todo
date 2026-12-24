@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.11.5 - 24 Des 2026
+
+### Fixed
+
+- **Farm TH tidak di-restart paksa saat masih kerja**: status farm menambah `lastActivityAgeSeconds` (mtime log worker terbaru/pool/harvest); auto-restart app dan indikator Overview hanya menganggap stagnan kalau log worker juga >10 menit. Worker yang masih lewat security check tidak lagi dibunuh tiap 5 menit.
+
 ## v0.11.4 - 24 Des 2026
 
 ### Fixed

@@ -2,6 +2,13 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.11.5",
+    date: "24 Des 2026",
+    changes: [
+      "Farm TH tidak di-restart paksa saat worker masih kerja: auto-restart & Overview cek lastActivityAgeSeconds (log worker/pool/harvest), bukan cuma waktu tambah akun terakhir.",
+    ],
+  },
+  {
     version: "0.11.4",
     date: "24 Des 2026",
     changes: [
