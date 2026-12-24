@@ -19,7 +19,7 @@ Dibangun dengan **Tauri 2** (Rust core + WebView2) dan **React + TypeScript + Vi
 - **Log** - tail log hop, farm runner, dan aplikasi (redacted), auto-scroll mengikuti baris terbaru, parsing timestamp/level/pesan, filter level + teks, salin + ekspor file.
 - **Pengaturan** - username, ukuran font, preset, tema terang/gelap, preferensi blok chat, bahasa (ID/EN), default MCP/skill/plugin/paket/mode ruang kerja, timeout tugas, budget per sesi + harian (auto-stop), model fallback, auto-ringkas ke memori, statistik model, auto-restart farm, backup harian, pratinjau live; tersimpan di SQLite dan ikut backup/restore.
 - **Preset development** - Easy / Medium / Expert / Superadvance: otomatis memilih MCP/skill/plugin dan memasang yang belum ada (skills.sh + CLI hop); upload file skill/JSON dengan audit keamanan sebelum diimpor.
-- **Auto-update** - updater bertanda tangan dari release publik GitHub (tanpa token GitHub). Data app/hop dipisah per profil user di app data; build dev memakai folder `dev` sendiri.
+- **Auto-update** - updater bertanda tangan dari release publik GitHub (tanpa token GitHub).
 - **Backup** - ekspor/impor JSON v2 berisi data app (todo, workshop, setting, pin, sampah) + data chat hop (project, session, message, part) dengan backup DB hop otomatis; backup harian ke folder data app (7 terakhir).
 - **Lainnya** — splash auto-bootstrap (menyalakan service hop + farm runner), command palette (`Ctrl+K`), shortcut (`Ctrl+/`), hotkey global `Ctrl+Alt+T` (todo cepat) & `Ctrl+Alt+Space` (chat), tombol Restart aplikasi di sidebar, single-instance (klik ulang memfokuskan window yang ada), tray + notifikasi (menu todo cepat, chat, sesi terbaru), error boundary + diagnostik, changelog di Tentang, cek + install pembaruan rilis GitHub.
 

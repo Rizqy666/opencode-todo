@@ -14,7 +14,7 @@ Tabel yang relevan (dibaca lewat `modules/pool`, `modules/farm`, `modules/overvi
 
 ## 2. DB state app (read-write)
 
-Path: `<app_data_dir>/opencode-todo.db` (Windows: `%APPDATA%\com.rizqy666.opencode-todo\opencode-todo.db`; build dev: `%APPDATA%\com.rizqy666.opencode-todo\dev\opencode-todo.db`).
+Path: `<app_data_dir>/opencode-todo.db` (Windows: `%APPDATA%\com.rizqy666.opencode-todo\opencode-todo.db`).
 
 ### tabel `todos`
 

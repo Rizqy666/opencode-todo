@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.4 - 24 Des 2026
+
+### Fixed
+
+- **Rollback isolasi profil**: release kembali membaca data hop global pengguna (`~/.config/opencode`, `~/.local/share/opencode/opencode-hop.db`) supaya chat/sesi/konfigurasi TH yang sudah ada langsung kebaca dan tidak tampak seperti fresh install. Folder `profile/` dari v0.11.3 tidak dihapus (masih ada sebagai salinan).
+- **Dipertahankan dari v0.11.3**: updater publik tanpa token GitHub, field token GH dihapus, default username dev/placeholder dinetralkan.
+
 ## v0.11.3 - 24 Des 2026
 
 ### Fixed

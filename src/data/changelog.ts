@@ -2,6 +2,14 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.11.4",
+    date: "24 Des 2026",
+    changes: [
+      "Rollback isolasi profil: release kembali membaca data hop global pengguna agar chat/sesi/konfigurasi TH langsung kebaca; folder profile v0.11.3 tidak dihapus.",
+      "Updater publik tanpa token GitHub dan default netral dari v0.11.3 tetap dipakai.",
+    ],
+  },
+  {
     version: "0.11.3",
     date: "24 Des 2026",
     changes: [
