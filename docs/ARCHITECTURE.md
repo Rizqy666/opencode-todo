@@ -43,6 +43,7 @@
 - **DB app**: `<app_data>/opencode-todo.db` — tabel `todos`, `settings`, `pinned_sessions`, `workshops` (kolom `advanced` JSON: mcp, skills, plugins, bundles, mode, memoryProjects), `trashed_sessions`, `detached_sessions`. Detail di `docs/SCHEMA.md`.
 - **DB hop**: `~/.local/share/opencode/opencode-hop.db` — dibaca read-only untuk statistik/credential aktif; ditulis hanya saat impor backup eksplisit (dengan salinan `opencode-hop.db.bak-<ts>`).
 - **Config hop**: `~/.config/opencode/opencode.json` — toggle plugin menulis lewat temp file + rename setelah `opencode.json.bak-<timestamp>`.
+- **Isolasi build dev**: `cfg!(debug_assertions)` (mis. `npm run tauri dev`) memakai app data `<app_data>/dev` + profil `<app_data>/dev/profile` (config/data/state/bin/pool sendiri), spawn `opencode-hop` membawa env `XDG_*` + `OPENCODE_CONFIG_DIR`/`OPENCODE_DB`/`OPENCODE_TJK_POOL`, dan service hop port 20673. Build release tetap memakai path global per akun Windows di atas, jadi data dev tidak mengintip ke release/user lain.
 - **Secret**: password service hop hanya dipakai Rust untuk Basic auth; UI menerima data yang sudah dimask. Log di-redact sebelum dikirim ke UI.
 
 ## Chat pipeline

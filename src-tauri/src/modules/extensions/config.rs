@@ -222,6 +222,7 @@ pub async fn add_mcp(
     valid_flag_values(&headers, "header")?;
     let paths = AppPaths::resolve(app)?;
     let mut cmd = tokio::process::Command::new(&paths.hop_bin);
+    cmd.envs(paths.hop_envs());
     cmd.arg("mcp").arg("add").arg("--global").arg(name);
     if let Some(ref target) = url {
         cmd.arg("--url").arg(target);

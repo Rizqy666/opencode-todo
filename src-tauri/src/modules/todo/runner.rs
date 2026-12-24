@@ -161,6 +161,7 @@ async fn run_one(app: &AppHandle, todo: Todo) {
     let timeout_minutes = read_timeout_minutes(app);
     let duration = Duration::from_secs(timeout_minutes * 60);
     let mut cmd = Command::new(&paths.hop_bin);
+    cmd.envs(paths.hop_envs());
     cmd.arg("run")
         .arg("--format")
         .arg("json")

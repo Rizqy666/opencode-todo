@@ -27,5 +27,5 @@
 
 - **Admin / rilis**: pakai `secrets.GITHUB_TOKEN` bawaan GitHub Actions (permission `contents: write`) plus secret `TAURI_SIGNING_PRIVATE_KEY`; push lokal memakai Git Credential Manager. Secret `HOP_TOKEN` hanya dipakai CI untuk mengunduh sidecar dari repo privat `Rizqy666/opencode-hop`. Token admin tidak pernah masuk aplikasi.
 - **User / updater**: tidak perlu token. Repo `Rizqy666/opencode-todo` publik agar release/latest.json bisa diakses langsung oleh updater.
-- **Data user**: app memakai path hop global per akun Windows (`~/.config/opencode`, `~/.local/share/opencode`). Isolasi profil v0.11.3 di-rollback di v0.11.4; folder `<app_data>/profile` tidak dihapus.
+- **Data user**: app release memakai path hop global per akun Windows (`~/.config/opencode`, `~/.local/share/opencode`); tiap pengguna/device punya datanya sendiri. Build dev (`npm run tauri dev`) otomatis terisolasi di `<app_data>/dev` + `<app_data>/dev/profile` dengan port hop 20673, jadi eksperimen dev tidak mengubah data user/release.
 

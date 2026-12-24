@@ -24,14 +24,29 @@ pub struct AppPaths {
 impl AppPaths {
     pub fn resolve(app: &AppHandle) -> Result<Self, AppError> {
         let resolver = app.path();
-        let home = resolver
+        let real_home = resolver
             .home_dir()
             .map_err(|e| AppError::Path(e.to_string()))?;
-        let config_dir = home.join(".config").join("opencode");
-        let data_dir = home.join(".local").join("share").join("opencode");
-        let app_data_dir = resolver
+        let base_app_data = resolver
             .app_data_dir()
             .map_err(|e| AppError::Path(e.to_string()))?;
+        let (app_data_dir, home, config_dir, data_dir) = if cfg!(debug_assertions) {
+            let app_data_dir = base_app_data.join("dev");
+            let root = app_data_dir.join("profile");
+            (
+                app_data_dir,
+                root.clone(),
+                root.join(".config").join("opencode"),
+                root.join(".local").join("share").join("opencode"),
+            )
+        } else {
+            (
+                base_app_data,
+                real_home.clone(),
+                real_home.join(".config").join("opencode"),
+                real_home.join(".local").join("share").join("opencode"),
+            )
+        };
         Ok(Self {
             hop_bin: home.join("bin").join("opencode-hop.exe"),
             hop_db: data_dir.join("opencode-hop.db"),
@@ -47,5 +62,45 @@ impl AppPaths {
             data_dir,
             app_data_dir,
         })
+    }
+
+    pub fn hop_envs(&self) -> Vec<(String, String)> {
+        if !cfg!(debug_assertions) {
+            return Vec::new();
+        }
+        let config_home = self.home.join(".config");
+        let data_home = self.home.join(".local").join("share");
+        let state_home = self.home.join(".local").join("state");
+        let cache_home = self.home.join(".cache");
+        vec![
+            (
+                "XDG_CONFIG_HOME".to_string(),
+                config_home.to_string_lossy().to_string(),
+            ),
+            (
+                "XDG_DATA_HOME".to_string(),
+                data_home.to_string_lossy().to_string(),
+            ),
+            (
+                "XDG_STATE_HOME".to_string(),
+                state_home.to_string_lossy().to_string(),
+            ),
+            (
+                "XDG_CACHE_HOME".to_string(),
+                cache_home.to_string_lossy().to_string(),
+            ),
+            (
+                "OPENCODE_CONFIG_DIR".to_string(),
+                self.config_dir.to_string_lossy().to_string(),
+            ),
+            (
+                "OPENCODE_DB".to_string(),
+                self.hop_db.to_string_lossy().to_string(),
+            ),
+            (
+                "OPENCODE_TJK_POOL".to_string(),
+                self.pool_file.to_string_lossy().to_string(),
+            ),
+        ]
     }
 }
