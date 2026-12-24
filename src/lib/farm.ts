@@ -21,6 +21,7 @@ export function isFarmStalled(status: FarmStatus): boolean {
   if (!status.runner?.running) return true;
   if (status.runnerAgeSeconds === null || status.runnerAgeSeconds > RUNNER_STALE_SECONDS)
     return true;
-  if (status.lastIngestAgeSeconds === null) return true;
-  return status.lastIngestAgeSeconds > FARM_STALL_SECONDS;
+  const activity = status.lastActivityAgeSeconds ?? status.lastIngestAgeSeconds;
+  if (activity === null) return true;
+  return activity > FARM_STALL_SECONDS;
 }

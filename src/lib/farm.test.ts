@@ -21,6 +21,7 @@ function status(overrides: Partial<FarmStatus> = {}): FarmStatus {
     },
     runnerAgeSeconds: 3,
     lastIngestAgeSeconds: 40,
+    lastActivityAgeSeconds: 40,
     paused: false,
     poolFile: "pool.txt",
     harvestFile: "harvest.txt",
@@ -33,12 +34,22 @@ describe("isFarmStalled", () => {
     expect(isFarmStalled(status())).toBe(false);
   });
 
-  it("treats missing ingest age as stalled", () => {
-    expect(isFarmStalled(status({ lastIngestAgeSeconds: null }))).toBe(true);
+  it("treats missing ingest and activity age as stalled", () => {
+    expect(
+      isFarmStalled(status({ lastIngestAgeSeconds: null, lastActivityAgeSeconds: null })),
+    ).toBe(true);
   });
 
-  it("treats old ingest as stalled", () => {
-    expect(isFarmStalled(status({ lastIngestAgeSeconds: 601 }))).toBe(true);
+  it("treats old ingest as stalled when worker log is also old", () => {
+    expect(
+      isFarmStalled(status({ lastIngestAgeSeconds: 601, lastActivityAgeSeconds: 601 })),
+    ).toBe(true);
+  });
+
+  it("keeps an active worker alive even before the next account is ingested", () => {
+    expect(
+      isFarmStalled(status({ lastIngestAgeSeconds: 900, lastActivityAgeSeconds: 20 })),
+    ).toBe(false);
   });
 
   it("treats stopped or frozen runner as stalled", () => {

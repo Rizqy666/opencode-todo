@@ -29,6 +29,7 @@ pub struct FarmStatus {
     pub runner: Option<RunnerInfo>,
     pub runner_age_seconds: Option<i64>,
     pub last_ingest_age_seconds: Option<i64>,
+    pub last_activity_age_seconds: Option<i64>,
     pub paused: bool,
     pub pool_file: String,
     pub harvest_file: String,
@@ -82,13 +83,24 @@ fn file_age_seconds(path: &std::path::Path) -> Option<i64> {
     Some((chrono::Utc::now() - stamp).num_seconds().max(0))
 }
 
-fn newest_age(candidates: [Option<i64>; 3]) -> Option<i64> {
+fn newest_age(candidates: impl IntoIterator<Item = Option<i64>>) -> Option<i64> {
     candidates.into_iter().flatten().min()
 }
 
 fn last_ingest_age(app: &tauri::AppHandle) -> Option<i64> {
     let paths = AppPaths::resolve(app).ok()?;
     newest_age([
+        ingest_line_age(app),
+        file_age_seconds(&paths.pool_file),
+        file_age_seconds(&paths.harvest_file),
+    ])
+}
+
+fn last_activity_age(app: &tauri::AppHandle) -> Option<i64> {
+    let paths = AppPaths::resolve(app).ok()?;
+    let worker_age = latest_worker_log(&paths).and_then(|path| file_age_seconds(&path));
+    newest_age([
+        worker_age,
         ingest_line_age(app),
         file_age_seconds(&paths.pool_file),
         file_age_seconds(&paths.harvest_file),
@@ -145,6 +157,7 @@ pub fn status(app: &tauri::AppHandle) -> Result<FarmStatus, AppError> {
         runner,
         runner_age_seconds,
         last_ingest_age_seconds: last_ingest_age(app),
+        last_activity_age_seconds: last_activity_age(app),
         paused: crate::modules::farm::control::task_paused(),
         pool_file: paths.pool_file.to_string_lossy().to_string(),
         harvest_file: paths.harvest_file.to_string_lossy().to_string(),

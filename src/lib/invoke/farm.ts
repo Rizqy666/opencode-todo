@@ -18,6 +18,7 @@ export type FarmStatus = {
   runner: FarmRunnerInfo | null;
   runnerAgeSeconds: number | null;
   lastIngestAgeSeconds: number | null;
+  lastActivityAgeSeconds: number | null;
   paused: boolean;
   poolFile: string;
   harvestFile: string;

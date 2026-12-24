@@ -15,7 +15,8 @@ type OverviewStatusProps = {
 export function OverviewStatus({ status, farm, gretong, gretongPool }: OverviewStatusProps) {
   const t = useI18n();
   const serviceOnline = Boolean(status.online);
-  const farmStalled = !farm.runner?.running || (farm.lastIngestAgeSeconds ?? 0) > 600;
+  const farmStalled =
+    !farm.runner?.running || (farm.lastActivityAgeSeconds ?? farm.lastIngestAgeSeconds ?? 0) > 600;
   const totalAccounts = farm.poolTotal + (gretongPool?.total ?? 0);
   return (
     <Card className="overflow-hidden">
