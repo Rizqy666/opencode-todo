@@ -16,5 +16,5 @@ pub async fn service_status(app: AppHandle) -> Result<ServiceStatus, AppError> {
 pub async fn service_action(app: AppHandle, action: String) -> Result<ActionResult, AppError> {
     let paths = AppPaths::resolve(&app)?;
     let hop_bin = paths.hop_bin.to_string_lossy().to_string();
-    Ok(client::run_service_action(&hop_bin, &action, &paths.hop_envs()).await)
+    Ok(client::run_service_action(&hop_bin, &action).await)
 }

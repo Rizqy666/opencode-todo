@@ -7,8 +7,6 @@ use uuid::Uuid;
 
 use crate::core::{error::AppError, paths::AppPaths};
 
-const PROFILE_HOP_PORT: u16 = 20673;
-
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HopProvision {
@@ -61,16 +59,7 @@ pub fn provision(paths: &AppPaths, bundled: Option<&Path>) -> Result<HopProvisio
         if let Some(parent) = paths.service_file.parent() {
             fs::create_dir_all(parent)?;
         }
-        let password = generate_password();
-        let body = if cfg!(debug_assertions) {
-            serde_json::json!({ "password": password })
-        } else {
-            serde_json::json!({
-                "password": password,
-                "port": PROFILE_HOP_PORT,
-                "url": format!("http://127.0.0.1:{PROFILE_HOP_PORT}")
-            })
-        };
+        let body = serde_json::json!({ "password": generate_password() });
         let encoded = serde_json::to_string_pretty(&body)
             .map_err(|error| AppError::Invalid(error.to_string()))?;
         fs::write(&paths.service_file, encoded)?;
