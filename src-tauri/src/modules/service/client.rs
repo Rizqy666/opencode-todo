@@ -101,7 +101,11 @@ fn parse_providers(body: &Value) -> Vec<ProviderInfo> {
         .collect()
 }
 
-pub async fn run_service_action(hop_bin: &str, action: &str) -> ActionResult {
+pub async fn run_service_action(
+    hop_bin: &str,
+    action: &str,
+    envs: &[(String, String)],
+) -> ActionResult {
     let allowed = matches!(action, "start" | "stop" | "restart");
     if !allowed {
         return ActionResult {
@@ -111,6 +115,10 @@ pub async fn run_service_action(hop_bin: &str, action: &str) -> ActionResult {
     }
     let child = Command::new(hop_bin)
         .args(["service", action])
+        .envs(
+            envs.iter()
+                .map(|(key, value)| (key.as_str(), value.as_str())),
+        )
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -174,7 +182,7 @@ mod tests {
         let rt = tokio::runtime::Builder::new_current_thread()
             .build()
             .unwrap();
-        let result = rt.block_on(run_service_action("nonexistent.exe", "nuke"));
+        let result = rt.block_on(run_service_action("nonexistent.exe", "nuke", &[]));
         assert!(!result.ok);
     }
 }
