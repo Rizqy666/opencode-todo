@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.12.0 - 25 Des 2026
+
+### Changed
+
+- **Upstream opencode-hop v2.6.7**: sidecar diambil dari rilis publik `TkgJamuKeliling/opencode-hop` (`opencode-hop-windows-x64.exe` + verifikasi `SHA256SUMS`, tanpa secret `HOP_TOKEN`); `hop_ensure` memperbarui binary di `~/bin` kalau ukuran bundled beda.
+- **Hapus modul Gretong custom**: halaman Gretong, kartu akun Gretong di Pool/Overview, command/backend gretong, dan terjemahan log khusus Gretong dihapus. Gretong sekarang dikelola `opencode-hop` upstream; model `@grt/*` tampil dari service hop.
+
 ## v0.11.5 - 24 Des 2026
 
 ### Fixed

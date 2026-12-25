@@ -2,6 +2,14 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.12.0",
+    date: "25 Des 2026",
+    changes: [
+      "Upstream opencode-hop v2.6.7: sidecar dari rilis publik TkgJamuKeliling/opencode-hop + verifikasi SHA256SUMS, tanpa HOP_TOKEN; binary ~/bin ikut diperbarui jika beda.",
+      "Modul Gretong custom dihapus (halaman, kartu Pool/Overview, command backend, log khusus); Gretong dikelola opencode-hop upstream dan model @grt/* tampil dari service hop.",
+    ],
+  },
+  {
     version: "0.11.5",
     date: "24 Des 2026",
     changes: [
