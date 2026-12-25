@@ -8,7 +8,7 @@
    cd src-tauri; cargo clippy -- -D warnings; cargo test
    ```
 4. Build installer: `npm run tauri build`.
-   - **Fetch sidecar opencode-hop**: workflow Release mengunduh `opencode-hop.exe` dari rilis terbaru `Rizqy666/opencode-hop` ke `src-tauri/resources/opencode-hop.exe` (di-ignore git) lewat `scripts/fetch-hop-sidecar.ps1` memakai secret `HOP_TOKEN` (repo sidecar privat). Untuk build lokal tanpa workflow, unduh/salin file yang sama ke path itu sebelum build.
+   - **Fetch sidecar opencode-hop**: workflow Release/CI mengunduh `opencode-hop-windows-x64.exe` dari rilis publik terbaru `TkgJamuKeliling/opencode-hop` + verifikasi `SHA256SUMS`, lalu menyimpannya sebagai `src-tauri/resources/opencode-hop.exe` (di-ignore git) lewat `scripts/fetch-hop-sidecar.ps1` (tanpa token/secret). Sidecar ini sudah membundel integrasi Gretong (`@grt/*`); binary Gretong diunduh/dikelola oleh opencode-hop saat pertama jalan.
    - **Catatan rilis**: workflow Release mengambil section `## v<versi>` dari `CHANGELOG.md` lewat `scripts/release-notes.ps1` sebagai body GitHub Release, ditambah link Full Changelog. Tidak memakai catatan otomatis dari commit.
 5. Buat checksum: `pwsh ./scripts/release-checksums.ps1` (menghasilkan `SHA256SUMS.txt`).
 6. Tag dan push: `git tag v<versi> && git push origin main --tags` — workflow `.github/workflows/release.yml` membangun installer, checksum, dan membuat GitHub Release.
@@ -25,7 +25,7 @@
 
 ## Token GitHub: admin vs user
 
-- **Admin / rilis**: pakai `secrets.GITHUB_TOKEN` bawaan GitHub Actions (permission `contents: write`) plus secret `TAURI_SIGNING_PRIVATE_KEY`; push lokal memakai Git Credential Manager. Secret `HOP_TOKEN` hanya dipakai CI untuk mengunduh sidecar dari repo privat `Rizqy666/opencode-hop`. Token admin tidak pernah masuk aplikasi.
+- **Admin / rilis**: pakai `secrets.GITHUB_TOKEN` bawaan GitHub Actions (permission `contents: write`) plus secret `TAURI_SIGNING_PRIVATE_KEY`; push lokal memakai Git Credential Manager. Sidecar diambil dari repo publik upstream `TkgJamuKeliling/opencode-hop`, jadi tidak perlu `HOP_TOKEN`. Token admin tidak pernah masuk aplikasi.
 - **User / updater**: tidak perlu token. Repo `Rizqy666/opencode-todo` publik agar release/latest.json bisa diakses langsung oleh updater.
 - **Data user**: app release memakai path hop global per akun Windows (`~/.config/opencode`, `~/.local/share/opencode`); tiap pengguna/device punya datanya sendiri. Build dev (`npm run tauri dev`) otomatis terisolasi di `<app_data>/dev` + `<app_data>/dev/profile` dengan port hop 20673, jadi eksperimen dev tidak mengubah data user/release.
 

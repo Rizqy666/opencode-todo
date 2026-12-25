@@ -47,13 +47,24 @@ pub fn provision(paths: &AppPaths, bundled: Option<&Path>) -> Result<HopProvisio
     let mut installed_binary = false;
     let mut created_service_config = false;
 
-    if !paths.hop_bin.is_file() {
-        if let Some(source) = bundled.filter(|path| path.is_file()) {
+    if let Some(source) = bundled.filter(|path| path.is_file()) {
+        let needs_copy = !paths.hop_bin.is_file()
+            || fs::metadata(&paths.hop_bin)
+                .ok()
+                .zip(fs::metadata(source).ok())
+                .map(|(target, bundled_file)| target.len() != bundled_file.len())
+                .unwrap_or(true);
+        if needs_copy {
             if let Some(parent) = paths.hop_bin.parent() {
                 fs::create_dir_all(parent)?;
             }
-            fs::copy(source, &paths.hop_bin)?;
-            installed_binary = true;
+            match fs::copy(source, &paths.hop_bin) {
+                Ok(_) => installed_binary = true,
+                Err(err) if paths.hop_bin.is_file() => {
+                    let _ = err;
+                }
+                Err(err) => return Err(err.into()),
+            }
         }
     }
 

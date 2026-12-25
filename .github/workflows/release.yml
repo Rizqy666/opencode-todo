@@ -26,8 +26,6 @@ jobs:
       - run: npm ci
       - name: Fetch opencode-hop sidecar
         shell: pwsh
-        env:
-          HOP_TOKEN: ${{ secrets.HOP_TOKEN }}
         run: ./scripts/fetch-hop-sidecar.ps1
       - name: Build installer + updater artifacts
         run: npm run tauri build
