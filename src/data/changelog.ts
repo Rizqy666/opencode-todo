@@ -2,6 +2,14 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.13.0",
+    date: "25 Des 2026",
+    changes: [
+      "Full migrasi farming ke Gretong upstream: modul Farm TH custom, watchdog/auto-restart, log farm, setting auto-restart, dan kartu Farm/Overview dihapus.",
+      "Farming akun, rotasi, dan exit route ditangani Gretong bawaan opencode-hop v2.6.7+; Log tinggal Hop + Aplikasi, Pool tetap untuk key TH/guard.",
+    ],
+  },
+  {
     version: "0.12.0",
     date: "25 Des 2026",
     changes: [

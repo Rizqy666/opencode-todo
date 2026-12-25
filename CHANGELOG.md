@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.13.0 - 25 Des 2026
+
+### Changed
+
+- **Full migrasi farming ke Gretong upstream**: modul Farm TH custom (backend/frontend, watchdog/auto-restart, log farm, setting auto-restart farm, kartu Farm/akun di Overview) dihapus. Farming akun, rotasi, dan exit route sekarang ditangani Gretong bawaan `opencode-hop` v2.6.7+; app tidak lagi menjalankan `opencode-hop-farm-runner`/`run_headless.js`.
+- Halaman Log tinggal sumber Hop + Aplikasi; modul Pool tetap untuk key TH dan guard.
+
 ## v0.12.0 - 25 Des 2026
 
 ### Changed
