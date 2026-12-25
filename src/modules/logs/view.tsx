@@ -23,12 +23,11 @@ import { explainLine, sourceDescription, summarizeLogLines } from "@/lib/logText
 import { logsExport, logsTail } from "@/lib/invoke";
 import { toast } from "@/components/ui/toast";
 
-type LogSource = "hop" | "farm" | "app";
+type LogSource = "hop" | "app";
 type LevelFilter = "all" | "error" | "warn" | "info" | "debug";
 
 const SOURCES: { value: LogSource; label: string }[] = [
   { value: "hop", label: "Hop (opencode.log)" },
-  { value: "farm", label: "Farm TokenHarbor" },
   { value: "app", label: "Aplikasi" },
 ];
 

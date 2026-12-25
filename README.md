@@ -1,6 +1,6 @@
 # opencode-todo
 
-Aplikasi desktop modular untuk [opencode-hop](https://github.com/TkgJamuKeliling/opencode-hop) — chat & riwayat sesi, kanban todo dengan antrean otomatis, kontrol layanan, pool akun, farm TokenHarbor, manajer ekstensi (skill, MCP, plugin, skills.sh), log viewer, dan pengaturan dalam satu app lokal Windows.
+Aplikasi desktop modular untuk [opencode-hop](https://github.com/TkgJamuKeliling/opencode-hop) - chat & riwayat sesi, kanban todo dengan antrean otomatis, kontrol layanan, pool akun, manajer ekstensi (skill, MCP, plugin, skills.sh), log viewer, dan pengaturan dalam satu app lokal Windows. Gretong/farming sekarang dikelola upstream opencode-hop.
 
 Dibangun dengan **Tauri 2** (Rust core + WebView2) dan **React + TypeScript + Vite + Tailwind CSS v4 + shadcn/ui**. Ringan, lokal, tanpa telemetry.
 
@@ -14,20 +14,20 @@ Dibangun dengan **Tauri 2** (Rust core + WebView2) dan **React + TypeScript + Vi
 - **Alat workspace di chat** — terminal (program langsung tanpa shell, timeout, output redacted), file explorer + editor teks (path dibatasi di dalam workspace, tulis atomik).
 - **Mode agen Kalem / Brutal** - switch di toolbar chat: Kalem = hati-hati dan minta izin, Brutal = red team agresif untuk security testing dengan direktif + skill `red-team` otomatis (konfirmasi + badge RED TEAM); proteksi aplikasi tetap aktif.
 - **Tugas** — kanban prioritas (Antrean / Berjalan / Selesai / Gagal), antrean dieksekusi hop otomatis berurutan di `projectDir`, resume antrean setelah restart.
-- **Pemantauan** - satu halaman bertab: **Layanan** (status, start/stop/restart/reload, provider aktif), **Pool Akun** (key masked unik dari `tjk-pool.txt`, status guard, rotasi key + force rotate), **Farm** (status runner TokenHarbor slot 1, watchdog `INGEST`, start/restart, tail log).
+- **Pemantauan** - satu halaman bertab: **Layanan** (status, start/stop/restart/reload, provider aktif), **Pool Akun** (key masked unik dari `tjk-pool.txt`, status guard, rotasi key + force rotate).
 - **Ekstensi** — on/off skill (folder nonaktif milik app), connect/disconnect MCP, tambah MCP (remote URL / lokal command) via CLI resmi, on/off plugin config dengan backup + tulis atomik, on/off agent & command markdown, katalog skills.sh (trending, cari, pagination, install) dengan audit keamanan sebelum pasang, paket skill bawaan (termasuk Red Team) + custom (multi-select). Perubahan ekstensi memakai satu tombol restart layanan (tidak ada dialog berulang per toggle).
-- **Log** - tail log hop, farm runner, dan aplikasi (redacted), auto-scroll mengikuti baris terbaru, parsing timestamp/level/pesan, filter level + teks, salin + ekspor file.
-- **Pengaturan** - username, ukuran font, preset, tema terang/gelap, preferensi blok chat, bahasa (ID/EN), default MCP/skill/plugin/paket/mode ruang kerja, timeout tugas, budget per sesi + harian (auto-stop), model fallback, auto-ringkas ke memori, statistik model, auto-restart farm, backup harian, pratinjau live; tersimpan di SQLite dan ikut backup/restore.
+- **Log** - tail log hop dan aplikasi (redacted), auto-scroll mengikuti baris terbaru, parsing timestamp/level/pesan, filter level + teks, salin + ekspor file.
+- **Pengaturan** - username, ukuran font, preset, tema terang/gelap, preferensi blok chat, bahasa (ID/EN), default MCP/skill/plugin/paket/mode ruang kerja, timeout tugas, budget per sesi + harian (auto-stop), model fallback, auto-ringkas ke memori, statistik model, backup harian, pratinjau live; tersimpan di SQLite dan ikut backup/restore.
 - **Preset development** - Easy / Medium / Expert / Superadvance: otomatis memilih MCP/skill/plugin dan memasang yang belum ada (skills.sh + CLI hop); upload file skill/JSON dengan audit keamanan sebelum diimpor.
 - **Auto-update** - updater bertanda tangan dari release publik GitHub (tanpa token GitHub).
 - **Backup** - ekspor/impor JSON v2 berisi data app (todo, workshop, setting, pin, sampah) + data chat hop (project, session, message, part) dengan backup DB hop otomatis; backup harian ke folder data app (7 terakhir).
-- **Lainnya** — splash auto-bootstrap (menyalakan service hop + farm runner), command palette (`Ctrl+K`), shortcut (`Ctrl+/`), hotkey global `Ctrl+Alt+T` (todo cepat) & `Ctrl+Alt+Space` (chat), tombol Restart aplikasi di sidebar, single-instance (klik ulang memfokuskan window yang ada), tray + notifikasi (menu todo cepat, chat, sesi terbaru), error boundary + diagnostik, changelog di Tentang, cek + install pembaruan rilis GitHub.
+- **Lainnya** - splash auto-bootstrap (menyalakan service hop), command palette (`Ctrl+K`), shortcut (`Ctrl+/`), hotkey global `Ctrl+Alt+T` (todo cepat) & `Ctrl+Alt+Space` (chat), tombol Restart aplikasi di sidebar, single-instance (klik ulang memfokuskan window yang ada), tray + notifikasi (menu todo cepat, chat, sesi terbaru), error boundary + diagnostik, changelog di Tentang, cek + install pembaruan rilis GitHub.
 
 ## Prasyarat
 
 - Windows 10/11 x64 dengan WebView2.
 - `opencode-hop.exe` di `~/bin/opencode-hop.exe` (atau `%USERPROFILE%\bin\opencode-hop.exe`) beserta service-nya. Installer **membundel opencode-hop.exe sebagai sidecar**; saat first-run aplikasi menyalinnya ke `~/bin`, membuat `service-hop.json` baru (password acak) bila belum ada, dan start service. File/config/DB yang sudah ada tidak ditimpa.
-- Fallback tanpa hop: kalau hop gagal disiapkan, aplikasi tetap terbuka dalam **mode Todo** — hanya modul Tugas & Pengaturan yang tampil, data tersimpan lokal; pasang/provision hop lalu restart untuk membuka Chat, Ringkasan, Pemantauan, Farm, Ekstensi, Git, dan Log.
+- Fallback tanpa hop: kalau hop gagal disiapkan, aplikasi tetap terbuka dalam **mode Todo** — hanya modul Tugas & Pengaturan yang tampil, data tersimpan lokal; pasang/provision hop lalu restart untuk membuka Chat, Ringkasan, Pemantauan, Ekstensi, Git, dan Log.
 - Plugin multi-account opencode-hop (opsional, untuk rotasi akun) di `D:\Software\AI\opencode-multi-account\v2`, terdaftar di `opencode.json`.
 - Untuk build dari source: Node.js 20+ (npm) dan Rust (toolchain `x86_64-pc-windows-msvc` + Visual Studio Build Tools).
 
@@ -64,7 +64,7 @@ cd src-tauri; cargo test
 ```text
 src/                    # frontend React
   app/                  # shell, sidebar, routing, bootstrap
-  modules/              # view per modul (overview, chat, todo, pool, farm, service, extensions, logs, settings)
+  modules/              # view per modul (overview, chat, todo, pool, service, extensions, logs, settings)
   components/           # komponen UI bersama (shadcn/ui base)
   lib/                  # wrapper invoke (src/lib/invoke/*), tipe share, settings, i18n
 src-tauri/src/

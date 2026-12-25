@@ -35,7 +35,7 @@ Prinsip: cepat, ringan (Tauri 2, Rust core + WebView2), sumber data = file/DB/AP
   **Solusi**: app adalah proses terpisah → setelah toggle, app minta konfirmasi lalu panggil `opencode-hop service restart`, poll `opencode-hop service status` sampai siap. Toggle beruntun di-debounce jadi satu restart.
 - CLI resmi tersedia dan dipakai untuk mutasi: `opencode-hop mcp list/add`, `opencode-hop plugin list/add/remove`, `opencode-hop service start|restart|status|stop`, `opencode-hop session list|export`, `opencode-hop run`.
 - Skill tidak punya CLI → app kelola folder: nonaktif = pindah ke folder disabled milik app (state dicatat), aktif = pindah balik ke `skills/`.
-- Farm slot wajib 1; app tidak pernah menawarkan slot > 1.
+- Farming akun dikelola Gretong upstream (`opencode-hop`); app tidak menjalankan farm runner sendiri.
 - Service hop tidak boleh direstart dari proses hop sendiri; app desktop adalah proses terpisah (aman).
 
 ## 5. Scope MVP (v0.1)
@@ -52,14 +52,14 @@ Prinsip: cepat, ringan (Tauri 2, Rust core + WebView2), sumber data = file/DB/AP
 
 - v0.2 **Extensions**: list/tambah/on-off/hapus skills, MCP, plugins, agents + restart flow terkonfirmasi.
 - v0.3 **Chat**: sesi percakapan hop (list sesi, buka sesi, kirim pesan, stream jawaban, pilih model/combo) via API/CLI hop.
-- v0.4 **Pool / Rotation / Farm**: daftar key masked, status cooldown, guard state, force rotate, status runner farm, start/stop.
+- v0.4 **Pool / Rotation**: daftar key masked, status cooldown, guard state, force rotate (farm akun dipindah ke Gretong upstream `opencode-hop`).
 - v0.5 Packaging: installer (`tauri build`), ikon.
 
 ## 7. Non-goal
 
 - Bukan fork engine hop; tidak mengubah DB/skema hop, tidak mengubah plugin multi-account.
 - Tidak multi-user, tidak cloud sync, tidak telemetry.
-- Tidak menawarkan farm paralel > 1 slot.
+- Tidak menawarkan farm runner custom di app.
 - Tidak menulis key/secret ke disk milik app dalam bentuk plaintext yang tidak perlu.
 
 ## 8. Alur utama

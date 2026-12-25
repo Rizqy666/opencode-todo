@@ -128,12 +128,6 @@ export function BehaviorSettingsCard() {
             onChange={(next) => setSetting("resumeQueue", next)}
           />
           <SwitchRow
-            label="Restart farm otomatis"
-            description="Restart runner (maks sekali per 5 menit) bila ingest >10 menit."
-            checked={settings.autoRestartFarm}
-            onChange={(next) => setSetting("autoRestartFarm", next)}
-          />
-          <SwitchRow
             label="Backup harian"
             description="Simpan backup lengkap ke folder data app sekali sehari (7 terakhir)."
             checked={settings.dailyBackup}

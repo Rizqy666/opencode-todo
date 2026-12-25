@@ -52,8 +52,8 @@ const FEATURES = [
   },
   {
     icon: ServerIcon,
-    title: "Service & farm",
-    text: "Kontrol service, pool akun, guard, dan runner farm.",
+    title: "Service & pool",
+    text: "Kontrol service, pool akun, dan guard.",
   },
   {
     icon: PuzzleIcon,
@@ -183,7 +183,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
               <Badge variant="outline">v{version}</Badge>
             </DialogTitle>
             <DialogDescription className="max-w-md text-balance">
-              Desktop modular untuk opencode-hop — chat, todo kanban, kontrol service, farm, dan
+              Desktop modular untuk opencode-hop — chat, todo kanban, kontrol service, dan
               extensions dalam satu tempat. Cepat, ringan, lokal.
             </DialogDescription>
           </DialogHeader>

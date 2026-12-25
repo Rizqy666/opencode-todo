@@ -32,15 +32,13 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { toast, Toaster } from "@/components/ui/toast";
+import { Toaster } from "@/components/ui/toast";
 import appIcon from "@/assets/app-icon.svg";
 import {
   backupDaily,
   chatListSessions,
-  farmRestartRunner,
   getAppInfo,
   hopEnsure,
-  getFarmStatus,
   getServiceStatus,
   isTauri,
   runServiceAction,
@@ -49,7 +47,6 @@ import {
 } from "@/lib/invoke";
 import { hideBootSplash, setBootText } from "@/lib/boot";
 import { isHopAvailable, visibleModulesFor } from "@/lib/hopMode";
-import { claimFarmAutoRestart, isFarmStalled } from "@/lib/farm";
 import { applyDomTranslation, useI18n } from "@/lib/i18n";
 import { hydrateSettings, useAppSettings } from "@/lib/settings";
 import { modules } from "@/modules/registry";
@@ -105,34 +102,6 @@ export default function App() {
     }, 500);
     return () => window.clearTimeout(timer);
   }, [settings.dailyBudgetUsd]);
-
-  useEffect(() => {
-    if (!isTauri() || !settings.autoRestartFarm) return undefined;
-    let cancelled = false;
-    const check = async () => {
-      try {
-        const farm = await getFarmStatus();
-        if (!isFarmStalled(farm)) return;
-        if (!claimFarmAutoRestart()) return;
-        const result = await farmRestartRunner();
-        if (cancelled) return;
-        toast.add({
-          title: result.ok ? "Farm direstart otomatis" : "Auto-restart farm gagal",
-          description: result.message,
-          type: result.ok ? "success" : "error",
-        });
-      } catch {
-        // abaikan error sementara
-      }
-    };
-    const initial = window.setTimeout(() => void check(), 15000);
-    const timer = window.setInterval(() => void check(), 60_000);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(initial);
-      window.clearInterval(timer);
-    };
-  }, [settings.autoRestartFarm]);
 
   useEffect(() => {
     if (!isTauri()) return undefined;
@@ -213,13 +182,6 @@ export default function App() {
             status = await getServiceStatus();
             if (status.online) break;
           }
-        }
-        setBootText("memeriksa farm…");
-        const farm = await getFarmStatus();
-        if (isFarmStalled(farm) && claimFarmAutoRestart()) {
-          setBootText("menyalakan farm runner…");
-          await farmRestartRunner();
-          await sleep(1500);
         }
         setBootText("siap");
       } catch {
@@ -420,7 +382,7 @@ export default function App() {
                   <AlertTitle>Mode Todo — opencode-hop belum terpasang</AlertTitle>
                   <AlertDescription>
                     Tugas dan Pengaturan tetap bisa dipakai secara lokal. Pasang opencode-hop lalu
-                    restart aplikasi untuk membuka Chat, Ringkasan, Pemantauan, Farm, Ekstensi, Git,
+                    restart aplikasi untuk membuka Chat, Ringkasan, Pemantauan, Ekstensi, Git,
                     dan Log.
                   </AlertDescription>
                 </Alert>

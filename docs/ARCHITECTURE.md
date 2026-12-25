@@ -19,7 +19,7 @@
 
 | Modul | Backend | Fungsi |
 | --- | --- | --- |
-| overview | core + chat/todo/farm/service | Dashboard status, token, biaya, aktivitas 7 hari; kartu status Layanan hop + Farm TokenHarbor + pool akun + provider |
+| overview | core + chat/todo/service | Dashboard status, token, biaya, aktivitas 7 hari; kartu status Layanan hop + provider |
 | chat | modules/chat | Sesi, SSE, pesan + pagination, inbox, permission (+ preset izin per workspace), model + variant + fallback chain + banding model, statistik model, fork, undo, compaction, trash, lampiran, antrean, mode Kalem/Brutal (injeksi instruksi + skill red-team), draft tersimpan per sesi, pencarian full-text pesan, pratinjau artefak, split view, prompt library, jadikan todo, simpan .md, tangkap layar + OCR, input suara, auto-title, memori workspace, hooks workspace, auto-ringkas konteks (compaction otomatis saat ambang terlewati), indikator latar rinci (script/shell/sesi), konteks format terpakai/limit + persen |
 | search | modules/search | Cari isi pesan lintas sesi (DB hop read-only), statistik biaya/token per model, biaya harian |
 | git | modules/git | Status/diff/stage/unstage/commit/restore per ruang kerja (arg array, path relatif aman); preview file baru (untracked) + ringkasan statistik diff |
@@ -29,10 +29,9 @@
 | hooks | modules/hooks | Hook per workspace (`turn_end` / manual) di setting `workspace_hooks` |
 | capture | modules/capture | Tangkap layar, OCR (Windows.Media.Ocr), input suara (System.Speech) |
 | todo | modules/todo | Kanban per workspace, runner hop CLI berurutan, progress event, timeout dari Pengaturan |
-| monitor | gabungan pool + farm + service | Layanan hop, pool akun (+ rotasi key otomatis via tugas terjadwal guard, rotasi manual) |
-| farm | modules/farm | Halaman Farm TH: runner TokenHarbor, jeda/lanjutkan via tugas terjadwal, aktivitas terakhir + log tail gabungan worker (`runs/run-*.log`) dan runner dengan terjemahan bahasa sehari-hari |
+| monitor | gabungan pool + service | Layanan hop, pool akun (+ rotasi key otomatis via tugas terjadwal guard, rotasi manual) |
 | extensions | modules/extensions | Skill on/off, MCP connect/add, plugin toggle, agent & command markdown on/off, katalog skills.sh + audit, paket skill (bawaan + custom, termasuk Red Team); setiap tab punya pencarian + pagination (8 item/halaman) |
-| logs | modules/logs | Tail log hop/farm/app (redacted), terjemahan baris ke bahasa sehari-hari + ringkasan tone, sumber farm menggabungkan worker terbaru + runner, salin + ekspor file |
+| logs | modules/logs | Tail log hop/app (redacted), terjemahan baris ke bahasa sehari-hari + ringkasan tone, salin + ekspor file |
 | cron | modules/cron | Daftar scheduled task Windows, jalankan, jeda/lanjutkan (`cron_set_enabled`), stop (`cron_stop`), log cron diterjemahkan + filter/cari |
 | settings | frontend + settings SQLite | Preferensi UI, default ruang kerja (mode default, paket), timeout tugas |
 | about | core/backup + core/commands | Changelog, backup/restore, cek update + install |
@@ -68,17 +67,17 @@
 - **Agent/Command markdown**: file `.md` di `~/.config/opencode/{agents,agent}` dan `{commands,command}`; on/off memindahkan file ke `disabled-agents` / `disabled-commands` di app data.
 - **Restart service**: toggle ekstensi hanya menandai perubahan tertunda; tombol "Restart layanan (N)" membuka satu dialog konfirmasi (tidak ada popup per toggle). Restart hanya aksi eksplisit user; app tidak me-restart service dari proses yang dijalaninya.
 
-## Proses, updater, dan farm
+## Proses dan updater
 
 - **Single instance**: `lib.rs` membuka listener TCP `127.0.0.1:49517`; instance kedua mengirim `show` lalu keluar, instance pertama menampilkan/memfokuskan window.
 - **Provisioning hop / sidecar**: installer membawa `opencode-hop.exe` (resource Tauri); `hop_ensure` menyalin binary ke `~/bin`, membuat `service-hop.json` berpassword acak bila belum ada, lalu App menyalakan service. Bila binary/config hop belum siap, App masuk mode Todo.
 - **Backup file**: `backup_export_file` / `backup_import_file` memakai dialog Simpan/Buka Rust (maks 512 MB), tanpa textarea JSON besar di renderer.
 - **Updater**: `app_update_install` mengambil release terbaru dari repo publik tanpa token GitHub, mengunduh manifest `latest.json` lewat API asset (strip BOM), menukar URL installer ke API asset, lalu verifikasi signature + install.
 - **Restart aplikasi**: tombol di sidebar footer + command palette memanggil `relaunch()` (plugin-process).
-- **Farm**: watchdog app memakai klaim cooldown 5 menit bersama (`claimFarmAutoRestart`); helper eksternal `hop-helpers/farm/runner.mjs` + `watchdog.ps1` membunuh worker macet dan restart runner.
+- **Farm (lama)**: modul Farm TH custom + watchdog app + helper `hop-helpers/farm` sudah dihapus dari app; farming akun sekarang ditangani Gretong milik `opencode-hop` upstream.
 - **Pool/Rotasi**: `pool_status` juga membaca `hop-helpers/guard-last-result.json` (label dimask); `pool_force_rotate` menjalankan `hop-keykeeper/rotate_now.py` (timeout 90 dtk, hanya lewat konfirmasi). Halaman Pool menampilkan pool TH (`tjk-pool.txt`) dan guard.
 - **Cron**: `cron_set_enabled` memakai `Enable-ScheduledTask` / `Disable-ScheduledTask`, `cron_stop` memakai `Stop-ScheduledTask`; validasi nama/path sama dengan `cron_run`.
-- **Log readable**: `src/lib/logText.ts` + `ReadableLogList` menerjemahkan baris log hop/farm/cron ke judul + keterangan, dengan badge tone (Kesalahan/Peringatan/Berhasil/Info/Catatan).
+- **Log readable**: `src/lib/logText.ts` + `ReadableLogList` menerjemahkan baris log hop/cron ke judul + keterangan, dengan badge tone (Kesalahan/Peringatan/Berhasil/Info/Catatan).
 - **Gretong (upstream)**: modul Gretong custom + panel Pool/Overview-nya sudah dihapus. Sidecar `opencode-hop` diambil dari rilis publik `TkgJamuKeliling/opencode-hop` (v2.6.7+) yang sudah membundel/menjalankan Gretong otomatis; model `@grt/*` muncul lewat service hop dan `pricing.ts` tetap mengenali prefix `@grt/`.
 
 ## Aturan keamanan

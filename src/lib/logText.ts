@@ -69,109 +69,6 @@ type Rule = {
 
 const RULES: Rule[] = [
   {
-    re: /slot\d+ start pid=(\d+)/i,
-    tone: "info",
-    title: "Runner memulai worker farm",
-    hint: (m) => `PID ${m[1]}`,
-  },
-  {
-    re: /slot\d+ exit code=(-?\d+) after (\d+)s/i,
-    tone: "info",
-    title: "Worker farm selesai",
-    hint: (m) => `kode ${m[1]} · ${m[2]} detik`,
-  },
-  {
-    re: /INGEST \+(\d+) -> pool total thk=(\d+)/i,
-    tone: "ok",
-    title: (m) => `${m[1]} key baru masuk pool`,
-    hint: (m) => `total key TH sekarang ${m[2]}`,
-  },
-  {
-    re: /import credentials=(\d+) harvested=(\d+) new=(\d+) added=(\d+)/i,
-    tone: "ok",
-    title: "Key baru diimpor ke kredensial hop",
-    hint: (m) => `${m[3]} baru · ${m[4]} ditambahkan · total kredensial ${m[1]}`,
-  },
-  {
-    re: /INBOX (\S+) via (\S+)/i,
-    tone: "info",
-    title: "Inbox verifikasi siap",
-    hint: (m) => `layanan ${m[2]}`,
-  },
-  {
-    re: /TRY (\d+) email=(\S+)/i,
-    tone: "info",
-    title: (m) => `Percobaan daftar ke-${m[1]}`,
-    hint: "Menyiapkan akun TokenHarbor baru",
-  },
-  {
-    re: /signup ok ->/i,
-    tone: "ok",
-    title: "Pendaftaran TokenHarbor berhasil",
-  },
-  {
-    re: /verification e-mail requested/i,
-    tone: "info",
-    title: "Meminta email verifikasi",
-  },
-  {
-    re: /verified ->/i,
-    tone: "ok",
-    title: "Email berhasil diverifikasi",
-  },
-  {
-    re: /SAVED .*\|thk_live_/i,
-    tone: "ok",
-    title: "API key baru tersimpan",
-    hint: "Key sudah tercatat di file harvest (disamarkan)",
-  },
-  {
-    re: /free_routes_on_key=(\d+)/i,
-    tone: "ok",
-    title: "Key siap dipakai",
-    hint: (m) => `${m[1]} rute gratis tersedia`,
-  },
-  {
-    re: /PROGRESS (\d+)\/(\d+)/i,
-    tone: "info",
-    title: (m) => `Progres farm ${m[1]} dari ${m[2]} akun`,
-  },
-  {
-    re: /DONE (\d+) account/i,
-    tone: "ok",
-    title: (m) => `Selesai: ${m[1]} akun diproses`,
-  },
-  {
-    re: /inbox provider .*rate limited|inbox provider .*unavailable/i,
-    tone: "warn",
-    title: "Layanan email sibuk / rate limit",
-    hint: "Farm akan mencoba provider lain",
-  },
-  {
-    re: /signup rejected:.*throwaway/i,
-    tone: "warn",
-    title: "Ditolak: domain email dianggap sementara",
-    hint: "Ganti domain atau pakai mode CooperEmail",
-  },
-  {
-    re: /verification email never arrived/i,
-    tone: "warn",
-    title: "Email verifikasi tidak masuk",
-    hint: "Alamat email dilewati",
-  },
-  {
-    re: /warp.*hopping|warp.*rotated|warp.*registered/i,
-    tone: "info",
-    title: "Mengganti jalur jaringan WARP",
-    hint: "Mencari alamat IP baru untuk pendaftaran",
-  },
-  {
-    re: /capped|Too many sign-ups|another account from this network/i,
-    tone: "warn",
-    title: "Kena batas pendaftaran jaringan",
-    hint: "Farm akan memutar jaringan lalu mencoba lagi",
-  },
-  {
     re: /rate_limit_exceeded|Rate limit reached/i,
     tone: "warn",
     title: "Kena batas permintaan (rate limit)",
@@ -235,7 +132,6 @@ export function summarizeLogLines(lines: string[]) {
 
 export function sourceDescription(source: string): string {
   if (source === "hop") return "Log layanan hop (OpenCode): aktivitas sesi, model, dan rotasi key.";
-  if (source === "farm") return "Log farm TokenHarbor: pembuatan email, pendaftaran akun, dan penyimpanan key.";
   if (source === "app") return "Log aplikasi opencode-todo sendiri.";
   return "Log aktivitas.";
 }

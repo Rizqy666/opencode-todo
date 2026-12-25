@@ -2,7 +2,6 @@ pub mod capture;
 pub mod chat;
 pub mod cron;
 pub mod extensions;
-pub mod farm;
 pub mod files;
 pub mod git;
 pub mod hooks;

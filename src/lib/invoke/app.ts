@@ -134,7 +134,7 @@ export function settingsSet(key: string, value: string): Promise<void> {
   return invoke<void>("settings_set", { key, value });
 }
 
-export function logsTail(source: "hop" | "farm" | "app", lines = 120): Promise<string[]> {
+export function logsTail(source: "hop" | "app", lines = 120): Promise<string[]> {
   return invoke<string[]>("logs_tail", { source, lines });
 }
 

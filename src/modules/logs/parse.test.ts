@@ -13,11 +13,6 @@ describe("parseLine", () => {
     expect(line.time).not.toBe("");
   });
 
-  it("parses farm runner lines", () => {
-    const line = parseLine("[2026-12-19T03:33:24.902Z] INGEST +1 -> pool total thk=1272");
-    expect(line.message).toContain("INGEST +1");
-  });
-
   it("falls back to raw text for plain lines", () => {
     const line = parseLine("plain line without structure");
     expect(line.message).toBe("plain line without structure");

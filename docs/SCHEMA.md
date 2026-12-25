@@ -6,7 +6,7 @@ Dua database terpisah. Jangan dicampur.
 
 Path: `~/.local/share/opencode/opencode-hop.db` — milik opencode-hop. App hanya membaca (`SQLITE_OPEN_READ_ONLY`). Skema tidak boleh diubah app.
 
-Tabel yang relevan (dibaca lewat `modules/pool`, `modules/farm`, `modules/overview`):
+Tabel yang relevan (dibaca lewat `modules/pool`, `modules/overview`):
 
 - sesi & pesan hop (chat)
 - kredensial/credential provider (key aktif dimask)

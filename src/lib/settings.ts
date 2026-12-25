@@ -18,7 +18,6 @@ export type AppSettings = {
   dailyBackup: boolean;
   budgetUsd: number;
   resumeQueue: boolean;
-  autoRestartFarm: boolean;
   defaultMcp: string[];
   defaultSkills: string[];
   defaultPlugins: string[];
@@ -50,7 +49,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   dailyBackup: true,
   budgetUsd: 0,
   resumeQueue: true,
-  autoRestartFarm: true,
   defaultMcp: [],
   defaultSkills: [],
   defaultPlugins: [],
