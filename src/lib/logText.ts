@@ -172,69 +172,10 @@ const RULES: Rule[] = [
     hint: "Farm akan memutar jaringan lalu mencoba lagi",
   },
   {
-    re: /model=(\S+)\s+raw=\S+\s+status=(\d+)\s+OK\s+latency_ms=(\d+)/i,
-    tone: "ok",
-    title: (m) => `Model ${m[1]} berhasil (${m[2]} OK)`,
-    hint: (m) => `respon ${m[3]} ms`,
-  },
-  {
-    re: /model=(\S+)\s+raw=\S+\s+status=(\d+)\s+ERROR\s+latency_ms=(\d+)\s+error="(.*)"/i,
-    tone: "error",
-    title: (m) => `Model ${m[1]} gagal (${m[2]})`,
-    hint: (m) => `${m[3]} ms - ${m[4]}`,
-  },
-  {
     re: /rate_limit_exceeded|Rate limit reached/i,
     tone: "warn",
     title: "Kena batas permintaan (rate limit)",
     hint: "Tunggu sebentar sebelum mencoba lagi",
-  },
-  {
-    re: /evt-farm-failed class=(\S+) reason=(.*)/i,
-    tone: "error",
-    title: "Farm Gretong gagal",
-    hint: (m) => `alasan: ${m[2]}`,
-  },
-  {
-    re: /evt-farm-limit wait_s=(\d+) reason=(.*)/i,
-    tone: "warn",
-    title: "Farm Gretong menunggu",
-    hint: (m) => `tunggu ${m[1]} detik · ${m[2]}`,
-  },
-  {
-    re: /evt-farm-round/i,
-    tone: "info",
-    title: "Putaran farm Gretong baru",
-  },
-  {
-    re: /evt-farm-mail-cooled/i,
-    tone: "warn",
-    title: "Inbox Gretong didinginkan sementara",
-  },
-  {
-    re: /evt-farm-mail-exhausted/i,
-    tone: "warn",
-    title: "Inbox Gretong habis untuk sementara",
-  },
-  {
-    re: /evt-farm-mail-hop/i,
-    tone: "info",
-    title: "Farm Gretong pindah jalur email",
-  },
-  {
-    re: /evt-farm-domain-skip/i,
-    tone: "warn",
-    title: "Domain email dilewati",
-  },
-  {
-    re: /evt-farm-hop-refused/i,
-    tone: "warn",
-    title: "Jalur jaringan Gretong ditolak",
-  },
-  {
-    re: /evt-port|evt-catalog|evt-config|evt-pool/i,
-    tone: "muted",
-    title: "Diagnostik layanan Gretong",
   },
   {
     re: /Failed to drain Session/i,

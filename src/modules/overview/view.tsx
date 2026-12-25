@@ -10,16 +10,12 @@ import {
   getAppInfo,
   getFarmStatus,
   getServiceStatus,
-  gretongAccounts,
-  gretongStatus,
   isTauri,
   revealPath,
   todoList,
   type AppInfo,
   type ChatSession,
   type FarmStatus,
-  type GretongAccounts,
-  type GretongStatus,
   type ServiceStatus,
   type Todo,
 } from "@/lib/invoke";
@@ -38,8 +34,6 @@ export default function OverviewView() {
   const [status, setStatus] = useState<ServiceStatus | null>(null);
   const [todos, setTodos] = useState<Todo[] | null>(null);
   const [farm, setFarm] = useState<FarmStatus | null>(null);
-  const [gretong, setGretong] = useState<GretongStatus | null>(null);
-  const [gretongPool, setGretongPool] = useState<GretongAccounts | null>(null);
   const [sessions, setSessions] = useState<ChatSession[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,30 +45,18 @@ export default function OverviewView() {
     }
     if (manual) setLoading(true);
     try {
-      const [
-        appInfo,
-        serviceStatus,
-        todoItems,
-        farmStatus,
-        chatSessions,
-        gretongInfo,
-        gretongAccountsData,
-      ] = await Promise.all([
+      const [appInfo, serviceStatus, todoItems, farmStatus, chatSessions] = await Promise.all([
         getAppInfo(),
         getServiceStatus(),
         todoList(),
         getFarmStatus(),
         chatListSessions().catch(() => [] as ChatSession[]),
-        gretongStatus().catch(() => null),
-        gretongAccounts().catch(() => null),
       ]);
       setInfo(appInfo);
       setStatus(serviceStatus);
       setTodos(todoItems);
       setFarm(farmStatus);
       setSessions(chatSessions);
-      setGretong(gretongInfo);
-      setGretongPool(gretongAccountsData);
       setError(null);
     } catch (err: unknown) {
       setError(String(err));
@@ -189,7 +171,7 @@ export default function OverviewView() {
               </AlertDescription>
             </Alert>
           )}
-          <OverviewStatus status={status} farm={farm} gretong={gretong} gretongPool={gretongPool} />
+          <OverviewStatus status={status} farm={farm} />
           <OverviewKpis
             totalTokens={totalTokens}
             sessionCount={sessionList.length}

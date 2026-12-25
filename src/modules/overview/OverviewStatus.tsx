@@ -1,23 +1,21 @@
-import { ActivityIcon, BotIcon, DatabaseIcon, LandmarkIcon, ServerIcon, SproutIcon } from "lucide-react";
+import { ActivityIcon, DatabaseIcon, LandmarkIcon, ServerIcon, SproutIcon } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/lib/i18n";
-import type { FarmStatus, GretongAccounts, GretongStatus, ServiceStatus } from "@/lib/invoke";
+import type { FarmStatus, ServiceStatus } from "@/lib/invoke";
 import { StatusTile } from "./OverviewParts";
 
 type OverviewStatusProps = {
   status: ServiceStatus;
   farm: FarmStatus;
-  gretong: GretongStatus | null;
-  gretongPool: GretongAccounts | null;
 };
 
-export function OverviewStatus({ status, farm, gretong, gretongPool }: OverviewStatusProps) {
+export function OverviewStatus({ status, farm }: OverviewStatusProps) {
   const t = useI18n();
   const serviceOnline = Boolean(status.online);
   const farmStalled =
     !farm.runner?.running || (farm.lastActivityAgeSeconds ?? farm.lastIngestAgeSeconds ?? 0) > 600;
-  const totalAccounts = farm.poolTotal + (gretongPool?.total ?? 0);
+  const totalAccounts = farm.poolTotal;
   return (
     <Card className="overflow-hidden">
       <CardHeader className="pb-3">
@@ -27,7 +25,7 @@ export function OverviewStatus({ status, farm, gretong, gretongPool }: OverviewS
         </CardTitle>
         <CardDescription>{t("overview.statusDesc")}</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatusTile
           icon={ServerIcon}
           label="Layanan hop"
@@ -47,23 +45,10 @@ export function OverviewStatus({ status, farm, gretong, gretongPool }: OverviewS
           tone={farmStalled ? "warn" : "ok"}
         />
         <StatusTile
-          icon={BotIcon}
-          label="Farm Gretong"
-          value={!gretong?.installed ? "Belum ada" : gretong.running ? "Berjalan" : "Berhenti"}
-          detail={
-            gretong
-              ? `${gretongPool?.total ?? 0} slot · ${gretongPool?.active ?? 0} aktif · farm ${
-                  gretong.farmingEnabled ? "aktif" : "nonaktif"
-                }`
-              : "status Gretong tidak tersedia"
-          }
-          tone={gretong?.running ? "ok" : "warn"}
-        />
-        <StatusTile
           icon={DatabaseIcon}
           label="Pool akun"
           value={`${totalAccounts} akun`}
-          detail={`${farm.poolThk} key TH · ${gretongPool?.total ?? 0} slot Gretong`}
+          detail={`${farm.poolThk} key TH`}
           tone={totalAccounts > 0 ? "ok" : "muted"}
         />
         <StatusTile
