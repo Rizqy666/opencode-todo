@@ -17,6 +17,7 @@ fn log_path(app: &tauri::AppHandle, source: &str) -> Result<PathBuf, AppError> {
             .join("opencode")
             .join("log")
             .join("opencode.log")),
+        "gretong" => Ok(paths.home.join(".gretong").join("logs").join("serve.out")),
         "app" => Ok(paths.app_data_dir.join("logs").join("app.log")),
         other => Err(AppError::Invalid(format!(
             "sumber log tidak dikenal: {other}"

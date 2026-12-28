@@ -30,6 +30,7 @@
 | capture | modules/capture | Tangkap layar, OCR (Windows.Media.Ocr), input suara (System.Speech) |
 | todo | modules/todo | Kanban per workspace, runner hop CLI berurutan, progress event, timeout dari Pengaturan |
 | monitor | gabungan pool + service | Layanan hop, pool akun (+ rotasi key otomatis via tugas terjadwal guard, rotasi manual) |
+| gretong | modules/gretong | Monitor Gretong upstream (read-only): status/versi/farming/routes/model, slot/key didapat dari `slots.json`+`catalog.json` (masked, `pool.enc` size/updated), log `serve.out` terbaca |
 | extensions | modules/extensions | Skill on/off, MCP connect/add, plugin toggle, agent & command markdown on/off, katalog skills.sh + audit, paket skill (bawaan + custom, termasuk Red Team); setiap tab punya pencarian + pagination (8 item/halaman) |
 | logs | modules/logs | Tail log hop/app (redacted), terjemahan baris ke bahasa sehari-hari + ringkasan tone, salin + ekspor file |
 | cron | modules/cron | Daftar scheduled task Windows, jalankan, jeda/lanjutkan (`cron_set_enabled`), stop (`cron_stop`), log cron diterjemahkan + filter/cari |

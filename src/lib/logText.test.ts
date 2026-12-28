@@ -9,6 +9,13 @@ describe("explainLine", () => {
     expect(line.tone).toBe("error");
   });
 
+  it("explains gretong farm events", () => {
+    const line = explainLine("evt-farm-failed class=Unknown reason=verification was refused");
+    expect(line.title).toBe("Farm Gretong gagal");
+    expect(line.hint).toContain("verification was refused");
+    expect(line.tone).toBe("error");
+  });
+
   it("summarizes tones", () => {
     const summary = summarizeLogLines([
       "Failed to drain Session: upstream refused",
