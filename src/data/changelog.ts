@@ -2,6 +2,14 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.14.0",
+    date: "28 Des 2026",
+    changes: [
+      "Monitor Gretong upstream: status layanan/versi/farming/routes, daftar slot/key didapat (masked slots+catalog, ukuran/waktu pool.enc), dan log serve.out yang diterjemahkan.",
+      "Halaman Log: sumber baru Gretong (serve.out) dengan terjemahan event evt-farm-* dan diagnostik.",
+    ],
+  },
+  {
     version: "0.13.0",
     date: "25 Des 2026",
     changes: [

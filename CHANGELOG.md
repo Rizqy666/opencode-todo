@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.14.0 - 28 Des 2026
+
+### Added
+
+- **Monitor Gretong upstream**: modul Gretong read-only kembali di app — status layanan/versi/farming/routes/model, daftar slot/key yang didapat (masked dari `slots.json` + `catalog.json`, ukuran & waktu update `pool.enc`), dan log `serve.out` yang diterjemahkan (event farm/rotasi/diagnostik).
+- **Log Gretong di halaman Log**: sumber log baru `Gretong (serve.out)` dengan aturan terjemahan event `evt-farm-*` dan `evt-port/catalog/config/pool`.
+- Backend: command `gretong_status`, `gretong_accounts`, `gretong_doctor` (baca saja; start/stop tetap lewat opencode-hop upstream).
+
 ## v0.13.0 - 25 Des 2026
 
 ### Changed
