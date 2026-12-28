@@ -5,10 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
   gretongDoctor,
-  gretongProxyAdd,
+  gretongProxyAddBulk,
   gretongProxyRemove,
   gretongProxyState,
   gretongProxyUse,
@@ -27,7 +28,7 @@ export function GretongProxyCard() {
   const [state, setState] = useState<ProxyState | null>(null);
   const [health, setHealth] = useState("");
   const [pool, setPool] = useState("");
-  const [proxy, setProxy] = useState("");
+  const [bulk, setBulk] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -68,11 +69,11 @@ export function GretongProxyCard() {
   };
 
   const add = () => {
-    if (!proxy.trim()) return;
+    if (!bulk.trim()) return;
     void run(
-      () => gretongProxyAdd(pool.trim() || null, proxy.trim()),
+      () => gretongProxyAddBulk(pool.trim() || null, bulk),
       "Proxy ditambahkan",
-    ).then(() => setProxy(""));
+    ).then(() => setBulk(""));
   };
 
   return (
@@ -109,25 +110,26 @@ export function GretongProxyCard() {
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Input
-            value={pool}
-            onChange={(event) => setPool(event.target.value)}
-            placeholder={state?.activePool || "warp"}
-            className="w-32"
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Pool tujuan:</span>
+            <Input
+              value={pool}
+              onChange={(event) => setPool(event.target.value)}
+              placeholder={state?.activePool || "warp"}
+              className="w-40"
+            />
+            <Button size="sm" disabled={busy || !bulk.trim()} onClick={add}>
+              <PlusIcon data-icon="inline-start" />
+              Tambah semua
+            </Button>
+          </div>
+          <Textarea
+            value={bulk}
+            onChange={(event) => setBulk(event.target.value)}
+            placeholder={"Tempel banyak proxy, 1 per baris:\nuser:pass@host:port\nsocks5://user:pass@host:port\n# baris komentar diabaikan"}
+            className="min-h-24 font-mono text-xs"
           />
-          <Input
-            type="password"
-            autoComplete="off"
-            value={proxy}
-            onChange={(event) => setProxy(event.target.value)}
-            placeholder="user:pass@host:port atau socks5://..."
-            className="min-w-60 flex-1"
-          />
-          <Button size="sm" disabled={busy || !proxy.trim()} onClick={add}>
-            <PlusIcon data-icon="inline-start" />
-            Tambah
-          </Button>
         </div>
 
         <div className="flex flex-col gap-1">

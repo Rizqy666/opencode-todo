@@ -35,6 +35,15 @@ pub fn gretong_proxy_add(
 }
 
 #[tauri::command]
+pub fn gretong_proxy_add_bulk(
+    app: AppHandle,
+    pool: Option<String>,
+    text: String,
+) -> Result<ProxyState, AppError> {
+    proxies::add_bulk(&app, pool, text)
+}
+
+#[tauri::command]
 pub fn gretong_proxy_remove(app: AppHandle, index: usize) -> Result<ProxyState, AppError> {
     proxies::remove(&app, index)
 }

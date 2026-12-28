@@ -51,6 +51,10 @@ export function gretongProxyAdd(pool: string | null, proxy: string): Promise<Pro
   return invoke<ProxyState>("gretong_proxy_add", { pool, proxy });
 }
 
+export function gretongProxyAddBulk(pool: string | null, text: string): Promise<ProxyState> {
+  return invoke<ProxyState>("gretong_proxy_add_bulk", { pool, text });
+}
+
 export function gretongProxyRemove(index: number): Promise<ProxyState> {
   return invoke<ProxyState>("gretong_proxy_remove", { index });
 }

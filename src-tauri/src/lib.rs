@@ -241,6 +241,7 @@ pub fn run() {
             modules::gretong::commands::gretong_accounts,
             modules::gretong::commands::gretong_proxy_state,
             modules::gretong::commands::gretong_proxy_add,
+            modules::gretong::commands::gretong_proxy_add_bulk,
             modules::gretong::commands::gretong_proxy_remove,
             modules::gretong::commands::gretong_proxy_use,
             modules::pool::commands::pool_status,

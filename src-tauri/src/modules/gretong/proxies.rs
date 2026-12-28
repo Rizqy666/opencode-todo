@@ -200,24 +200,65 @@ pub fn state(app: &AppHandle) -> Result<ProxyState, AppError> {
     })
 }
 
-pub fn add(app: &AppHandle, pool: Option<String>, proxy: String) -> Result<ProxyState, AppError> {
-    let dir = gretong_dir(app)?;
+fn append_to_pool(dir: &Path, pool: Option<String>, items: Vec<String>) -> Result<(), AppError> {
+    if items.is_empty() {
+        return Err(AppError::Invalid("tidak ada proxy valid".to_string()));
+    }
     let pool_name = pool
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| active_pool(&dir));
-    let path = pool_path(&dir, &pool_name)?;
-    let normalized = normalize_proxy(&proxy)?;
-    fs::create_dir_all(pools_dir(&dir))?;
+        .unwrap_or_else(|| active_pool(dir));
+    let path = pool_path(dir, &pool_name)?;
+    fs::create_dir_all(pools_dir(dir))?;
     let current = fs::read_to_string(&path).unwrap_or_default();
     let mut lines: Vec<String> = current.lines().map(ToString::to_string).collect();
-    lines.push(normalized);
+    let existing: Vec<String> = proxy_lines(&current);
+    for item in items {
+        if existing.iter().any(|line| line == &item) || lines.iter().any(|line| line == &item) {
+            continue;
+        }
+        lines.push(item);
+    }
     let mut body = lines.join("\n");
     body.push('\n');
     fs::write(&path, body)?;
-    if pool_name == active_pool(&dir) || !active_path(&dir).is_file() {
-        write_active_from_pool(&dir, &pool_name)?;
+    if pool_name == active_pool(dir) || !active_path(dir).is_file() {
+        write_active_from_pool(dir, &pool_name)?;
     }
+    Ok(())
+}
+
+fn parse_bulk(text: &str) -> Result<Vec<String>, AppError> {
+    let mut items: Vec<String> = Vec::new();
+    for (idx, raw) in text.lines().enumerate() {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let normalized = normalize_proxy(trimmed)
+            .map_err(|err| AppError::Invalid(format!("baris {}: {err}", idx + 1)))?;
+        if !items.iter().any(|item| item == &normalized) {
+            items.push(normalized);
+        }
+    }
+    Ok(items)
+}
+
+pub fn add(app: &AppHandle, pool: Option<String>, proxy: String) -> Result<ProxyState, AppError> {
+    let dir = gretong_dir(app)?;
+    let normalized = normalize_proxy(&proxy)?;
+    append_to_pool(&dir, pool, vec![normalized])?;
+    state(app)
+}
+
+pub fn add_bulk(
+    app: &AppHandle,
+    pool: Option<String>,
+    text: String,
+) -> Result<ProxyState, AppError> {
+    let dir = gretong_dir(app)?;
+    let items = parse_bulk(&text)?;
+    append_to_pool(&dir, pool, items)?;
     state(app)
 }
 
@@ -266,6 +307,14 @@ mod tests {
             mask_proxy("socks5h://127.0.0.1:50201"),
             "socks5h://127.0.0.1:50201"
         );
+    }
+
+    #[test]
+    fn parses_bulk_lines_and_rejects_bad_line() {
+        let parsed =
+            parse_bulk("user:pass@a.example:8000\n# comment\nsocks5://127.0.0.1:1080\n").unwrap();
+        assert_eq!(parsed.len(), 2);
+        assert!(parse_bulk("ok:pass@a.example:8000\nbad").is_err());
     }
 
     #[test]
