@@ -2,6 +2,13 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.16.0",
+    date: "28 Des 2026",
+    changes: [
+      "Tambah proxy bulk di Gretong: textarea multi-baris, validasi + deduplikasi, komentar # diabaikan.",
+    ],
+  },
+  {
     version: "0.15.0",
     date: "28 Des 2026",
     changes: [

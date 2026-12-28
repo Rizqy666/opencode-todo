@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.16.0 - 28 Des 2026
+
+### Added
+
+- **Tambah proxy bulk di Gretong**: textarea multi-baris (1 proxy per baris, komentar `#` diabaikan) di kartu Proxy/Exit route; semua proxy divalidasi lalu deduplikasi sebelum masuk pool. Ada command `gretong_proxy_add_bulk`.
+
 ## v0.15.0 - 28 Des 2026
 
 ### Added
