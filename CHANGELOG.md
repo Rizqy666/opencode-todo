@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.15.0 - 28 Des 2026
+
+### Added
+
+- **Manajemen proxy Gretong di app**: kartu Proxy/Exit route di halaman Gretong — daftar pool (`~/.gretong/pools/<nama>.txt`), tombol pakai pool (salin ke `~/.gretong/proxies.txt`, live-reload), tambah proxy (input `user:pass@host:port`/URL) ke pool aktif/baru, hapus proxy, dan status health `proxies: N/M good` dari `gretong doctor`. Proxy dimask (`http://***@host:port`).
+- Command backend: `gretong_proxy_state`, `gretong_proxy_add`, `gretong_proxy_remove`, `gretong_proxy_use`.
+
 ## v0.14.0 - 28 Des 2026
 
 ### Added

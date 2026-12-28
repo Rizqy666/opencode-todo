@@ -2,6 +2,13 @@ export type ChangelogEntry = { version: string; date: string; changes: string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.15.0",
+    date: "28 Des 2026",
+    changes: [
+      "Manajemen proxy Gretong di app: pool proxy (~/.gretong/pools), pakai pool live-reload ke proxies.txt, tambah/hapus proxy, dan health proxies: N/M good dari gretong doctor.",
+    ],
+  },
+  {
     version: "0.14.0",
     date: "28 Des 2026",
     changes: [
