@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gretongAccounts, gretongStatus, logsTail, type GretongAccounts, type GretongStatus } from "@/lib/invoke";
+import { GretongProxyCard } from "./GretongProxyCard";
 
 function formatBytes(bytes: number) {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -129,6 +130,8 @@ export default function GretongView() {
               </CardContent>
             </Card>
           </div>
+
+          <GretongProxyCard />
 
           <Card>
             <CardHeader>

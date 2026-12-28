@@ -27,6 +27,10 @@ export type GretongAccounts = {
   accounts: GretongAccount[];
 };
 
+export type ProxyPool = { name: string; count: number; active: boolean };
+export type ProxyEntry = { index: number; masked: string };
+export type ProxyState = { activePool: string; pools: ProxyPool[]; proxies: ProxyEntry[] };
+
 export function gretongStatus(): Promise<GretongStatus> {
   return invoke<GretongStatus>("gretong_status");
 }
@@ -37,4 +41,20 @@ export function gretongAccounts(): Promise<GretongAccounts> {
 
 export function gretongDoctor(): Promise<string> {
   return invoke<string>("gretong_doctor");
+}
+
+export function gretongProxyState(): Promise<ProxyState> {
+  return invoke<ProxyState>("gretong_proxy_state");
+}
+
+export function gretongProxyAdd(pool: string | null, proxy: string): Promise<ProxyState> {
+  return invoke<ProxyState>("gretong_proxy_add", { pool, proxy });
+}
+
+export function gretongProxyRemove(index: number): Promise<ProxyState> {
+  return invoke<ProxyState>("gretong_proxy_remove", { index });
+}
+
+export function gretongProxyUse(pool: string): Promise<ProxyState> {
+  return invoke<ProxyState>("gretong_proxy_use", { pool });
 }
