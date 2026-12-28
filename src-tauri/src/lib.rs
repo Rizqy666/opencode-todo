@@ -13,6 +13,9 @@ use tauri::{Emitter, Manager, WindowEvent};
 use crate::core::state::AppState;
 use crate::modules::todo::runner::QueueControl;
 
+#[cfg(debug_assertions)]
+const INSTANCE_ADDR: &str = "127.0.0.1:49518";
+#[cfg(not(debug_assertions))]
 const INSTANCE_ADDR: &str = "127.0.0.1:49517";
 const INSTANCE_GREETING: &str = "opencode-todo";
 

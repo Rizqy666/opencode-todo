@@ -36,6 +36,12 @@ fn find_bundled_hop(app: &AppHandle) -> Option<PathBuf> {
             candidates.push(dir.join("resources").join("opencode-hop.exe"));
         }
     }
+    #[cfg(debug_assertions)]
+    candidates.push(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("opencode-hop.exe"),
+    );
     candidates.into_iter().find(|path| path.is_file())
 }
 
